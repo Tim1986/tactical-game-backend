@@ -10,10 +10,14 @@
 // Guarantees, or it exits non-zero and yells:
 //   1) Forces a CLEAN rebuild (CACHE_BUST = commit SHA, unique every deploy).
 //   2) Sets every Railway var with --skip-deploys so only OUR build deploys.
-//   3) VERIFIES the live server reports our exact commit.
-//   4) SETTLE re-check: waits, then verifies it STAYED our commit (catches
+//   3) VERIFIES the live server reports our exact BUILD — commit AND the
+//      builtAt time this run stamped. Commit alone is not enough: redeploying
+//      the same commit (e.g. to pick up rotated secrets, 2026-10-22) "matched"
+//      instantly while the OLD container was still serving.
+//   4) SETTLE re-check: waits, then verifies it STAYED our build (catches
 //      Railway/GitHub auto-reverting to a stale image).
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -98,6 +102,9 @@ run(`git push standalone ${DEPLOY_BRANCH}`);
 // 2) Stamp buildInfo.json so /version can report this commit.
 console.log('\n▶ npm run stamp');
 run('npm run stamp');
+const stampedAt = JSON.parse(readFileSync(join(root, 'buildInfo.json'), 'utf8')).builtAt;
+if (!stampedAt) die('✖ buildInfo.json has no builtAt after stamping — cannot tell this build from the last one.');
+const isOurs = (d) => d.commit === head && d.builtAt === stampedAt;
 
 // 3) Set Railway vars WITHOUT triggering a deploy. CACHE_BUST=SHA forces a
 //    clean rebuild; the optional gate is set here too so it can never be a
@@ -119,7 +126,7 @@ run('railway up');
 // re-run would have started a SECOND build racing the first. The old image
 // serving `/version` during a build is CORRECT behaviour, not a stale-cache
 // bug — so the deployment's own status has to be part of the verdict.
-console.log(`\n▶ Verifying /version reports ${head}...`);
+console.log(`\n▶ Verifying /version reports ${head} built ${stampedAt}...`);
 const start = Date.now();
 let seen = '(unreachable)';
 let verified = false;
@@ -129,8 +136,8 @@ while (Date.now() - start < STUCK_TIMEOUT_MS) {
   await sleep(POLL_EVERY_MS);
   try {
     const d = await fetchVersion();
-    seen = d.commit ?? '(no commit field — server predates build stamping)';
-    if (d.commit === head) { console.log(`\n✅ Live at ${head} (built ${d.builtAt}).`); verified = true; break; }
+    seen = d.commit ? `${d.commit} built ${d.builtAt}` : '(no commit field — server predates build stamping)';
+    if (isOurs(d)) { console.log(`\n✅ Live at ${head} (built ${d.builtAt}).`); verified = true; break; }
   } catch (e) { seen = `(unreachable: ${e.message})`; }
 
   const status = deploymentStatus();
@@ -145,7 +152,7 @@ while (Date.now() - start < STUCK_TIMEOUT_MS) {
         `   Fix the error, commit, and re-run \`npm run ship\`.`);
   }
   if (!building && Date.now() - start > VERIFY_TIMEOUT_MS) break;   // settled on the WRONG commit
-  console.log(`  …still ${seen}, waiting for ${head}${building ? ` (${status.toLowerCase()})` : ''}`);
+  console.log(`  …still ${seen}, waiting for this build${building ? ` (${status.toLowerCase()})` : ''}`);
 }
 if (!verified) {
   if (building) {
@@ -154,10 +161,10 @@ if (!verified) {
         `   ⚠ Do NOT re-run \`npm run ship\` — that starts a SECOND build racing this one.\n` +
         `   Watch it instead:   railway deployment list      (wait for SUCCESS)\n` +
         `   Then confirm:       curl -s ${URL_BASE}/version\n` +
-        `   If it reports ${head}, you are shipped and can carry on with the app builds.`);
+        `   If it reports ${head} built ${stampedAt}, you are shipped and can carry on with the app builds.`);
   }
   die(`❌ NOT VERIFIED. Railway reports the deployment as ${lastStatus ?? 'an unknown state'} but /version\n` +
-      `   still says '${seen}', expected '${head}'. A finished deploy serving the WRONG commit is the\n` +
+      `   still says '${seen}', expected '${head} built ${stampedAt}'. A finished deploy serving the WRONG build is the\n` +
       `   stale-image bug: check that GitHub auto-deploy is disconnected (see the settle-check note\n` +
       `   below), then re-run \`npm run ship\`.`);
 }
@@ -170,8 +177,8 @@ for (let i = 1; i <= SETTLE_CHECKS; i++) {
   await sleep(SETTLE_MS);
   let d = {};
   try { d = await fetchVersion(); } catch (e) { console.log(`  (${i}/${SETTLE_CHECKS}) unreachable: ${e.message}`); continue; }
-  if (d.commit !== head) {
-    die(`❌ REVERTED. Live dropped back to '${d.commit ?? '(no commit field)'}' ${SETTLE_MS * i / 1000}s after deploy.\n` +
+  if (!isOurs(d)) {
+    die(`❌ REVERTED. Live dropped back to '${d.commit ?? '(no commit field)'} built ${d.builtAt}' ${SETTLE_MS * i / 1000}s after deploy.\n` +
         `   Something is redeploying a STALE cached image out of band. Almost certainly the\n` +
         `   Railway service still has GitHub auto-deploy connected, OR a dashboard variable was\n` +
         `   changed. FIX ONCE: Railway → service → Settings → disconnect the GitHub repo (source\n` +
