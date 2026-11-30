@@ -783,7 +783,8 @@ function processMove(state: MatchState, action: MoveAction, playerId: string, ev
   }
   unit.position = action.destination;
   unit.hasMovedThisTurn = true;
-  events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination });
+  // A zero-distance MOVE is "hold position" (MOV-4); tag it so the log can say so (GX-007).
+  events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination, ...(distance === 0 ? { message: `${unit.definitionSlug} held position` } : {}) });
   applyEntryHazard(state, unit, events); // walked into a hazard (A2)
 }
 
