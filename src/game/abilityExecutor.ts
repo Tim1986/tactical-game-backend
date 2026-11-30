@@ -650,7 +650,7 @@ function applyPush(ctx: ExecutionContext, target: UnitInstance, effect: PushEffe
 function applyPull(ctx: ExecutionContext, target: UnitInstance, effect: PullEffect): void {
   if (!target.isAlive) return;
   if (isImmovable(target)) {
-    ctx.events.push({ type: 'PUSH_RESISTED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Resisted' });
+    ctx.events.push({ type: 'PUSH_RESISTED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Resisted pull' });
     return;
   }
   const options = calculatePullOptions(
