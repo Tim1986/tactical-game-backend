@@ -98,7 +98,7 @@ export const RULEBOOK: RuleSection[] = [
     title: 'Status Effects',
     rules: [
       { id: 'STA-1', text: "A status lasting \"N turns\" is in force for N of the affected unit's own turns. It wears off at the end of that unit's Nth turn — so a 1-turn debuff still affects that whole turn." },
-      { id: 'STA-2', text: "BURNING deals 7 damage per stack at the START of the burning unit's turn (before it acts). Burning stacks up to 3 times. A unit can die to its own burn before it gets to act." },
+      { id: 'STA-2', text: "BURNING deals 7 damage per stack at the START of the burning unit's turn (before it acts). From round 2 that is the moment its turn begins. In round 1, where you choose which unit takes the turn, it burns only once that unit is committed (moves, holds or acts); picking or moving a unit and then undoing does not burn it, and it never burns twice for one turn. Burning stacks up to 3 times. A unit can die to its own burn before it gets to act." },
       { id: 'STA-3', text: "ROOTED: cannot move or Charge; can still use abilities." },
       { id: 'STA-4', text: "FROZEN: the unit's turns are skipped completely while frozen." },
       { id: 'STA-5', text: "WEAKENED: the unit's outgoing damage is reduced by 4 (never below 0)." },

@@ -335,7 +335,7 @@ const STALWART_IMMUNE = new Set(['rooted', 'weakened', 'exposed']);
 /** Displacement immunity. Merged Stalwart (2026-08-13) absorbed the old Anchor,
  *  so push/pull is now resisted by the 'stalwart' flag; 'immovable' is kept for
  *  any legacy Anchor flag still in play (test fixtures, un-migrated data). */
-function isImmovable(u: UnitInstance): boolean {
+export function isImmovable(u: UnitInstance): boolean {
   return hasPassive(u, 'immovable') || hasPassive(u, 'stalwart');
 }
 

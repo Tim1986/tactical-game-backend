@@ -1124,6 +1124,30 @@ export const RULE_CHECKS: RuleCheck[] = [
     },
   },
   {
+    rule: 'STA-2', name: 'round 1: burn ticks only on the committed unit, once (an undone tentative pick never burns)',
+    run: () => {
+      // A tentative move of the burning unit that the player undoes never reaches
+      // the engine; the turn that IS submitted commits a different unit. The
+      // burning unit must be untouched by that turn, then burn exactly once when
+      // it is itself committed.
+      let state = mkRound1State();
+      const mine = state.units.filter((u) => u.ownerPlayerId === P1);
+      const burner = mine[0], other = mine[1];
+      burner.statusEffects.push({ slug: 'burning', turnsRemaining: 3, stacks: 1, sourceUnitInstanceId: 'x' });
+      const hp0 = burner.currentHealth;
+      let r = processTurn(state, [{ type: 'MOVE', unitInstanceId: other.instanceId, destination: other.position }, { type: 'END_TURN' }], P1, P1, P2, new Map());
+      assert(r.updatedState.units.find((u) => u.instanceId === burner.instanceId)!.currentHealth === hp0, 'an uncommitted burning unit must not burn');
+      state = r.updatedState;
+      const foe = state.units.find((u) => u.ownerPlayerId === P2 && !state.initiative!.order.includes(u.instanceId))!;
+      r = processTurn(state, [{ type: 'MOVE', unitInstanceId: foe.instanceId, destination: foe.position }, { type: 'END_TURN' }], P2, P1, P2, new Map());
+      state = r.updatedState;
+      const b = state.units.find((u) => u.instanceId === burner.instanceId)!;
+      r = processTurn(state, [{ type: 'MOVE', unitInstanceId: b.instanceId, destination: b.position }, { type: 'END_TURN' }], P1, P1, P2, new Map());
+      const after = r.updatedState.units.find((u) => u.instanceId === burner.instanceId)!;
+      assert(after.currentHealth === hp0 - 7, `committing the burning unit must burn it exactly once (got ${hp0 - after.currentHealth})`);
+    },
+  },
+  {
     rule: 'STA-3', name: 'rooted: no move/charge, abilities still allowed',
     run: () => {
       // Same behavior as MOV-4 — asserted again under the status rule id so
