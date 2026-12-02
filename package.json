@@ -50,7 +50,10 @@
     "supertest": "^7.0.0",
     "tsx": "^4.16.2",
     "typescript": "^5.5.3",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
   },
-  "_cacheBust": 1782934835108
+  "_cacheBust": 1782934835108,
+  "overrides": {
+    "qs": "^6.16.2"
+  }
 }
