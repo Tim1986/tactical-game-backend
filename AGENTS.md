@@ -11,6 +11,10 @@ Node/TypeScript/Express server for **Edenmar** (called "Dungeon Combat" before 2
    `.env` points at the PRODUCTION database. Tests (`npx vitest run`) and `npx tsc --noEmit` are safe and need no server.
 2. **Never deploy or push:** no `npm run deploy`, `npm run ship`, `npm run deploy:raw`, `railway up`, `git push`, and never
    `/Users/timot/Claude/deploy.sh`. The owner deploys. Commit locally only.
+   **Branches (one rule, 2026-12-01):** work on **`main`**, always. The owner's `npm run ship` pushes `HEAD` to GitHub
+   **`master`** (the GitHub default branch; remote name `standalone`) and deploys with `railway up`; a deploy is confirmed by
+   `/version`'s `commit`. GitHub's `main` branch is a stale leftover (deletion pending the owner): never compare against it,
+   never push to it. Do not use or recreate a local `master` branch.
 3. Never touch `.env`, secrets, Railway variables, DNS or any external account.
 4. After ANY change under `src/` that is engine, campaign or puzzle code: `cd ../mobile && npm run sync-engine` before
    committing mobile, or the app's offline engine drifts from the server.
