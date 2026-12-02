@@ -47,7 +47,7 @@ const head = out('git rev-parse --short HEAD');
 const branch = out('git rev-parse --abbrev-ref HEAD');
 console.log(`\n▶ Shipping ${branch} @ ${head} → ${URL_BASE}${gate ? `  (gate → ${gate})` : ''}\n`);
 
-if (branch !== 'master') console.warn(`⚠ On '${branch}', not 'master'. Deploying it anyway.\n`);
+if (branch !== 'main') console.warn(`⚠ On '${branch}', not 'main' (the working branch). Deploying it anyway; HEAD is pushed to GitHub master.\n`);
 
 // Refuse to ship tracked, uncommitted changes — they'd deploy but never reach
 // GitHub, guaranteeing a future "why is prod different from my code" mystery.
@@ -96,8 +96,11 @@ try {
   console.warn('⚠ Could not check GitHub default branch (gh unavailable?) — continuing.\n');
 }
 
-console.log(`▶ git push standalone ${DEPLOY_BRANCH}`);
-run(`git push standalone ${DEPLOY_BRANCH}`);
+// Push the commit being DEPLOYED (HEAD), not the local `master` branch. Work
+// happens on `main`; pushing a stale local `master` left GitHub 4 commits behind
+// production on 2026-12-01. A non-fast-forward fails loudly.
+console.log(`▶ git push standalone HEAD:${DEPLOY_BRANCH}`);
+run(`git push standalone HEAD:${DEPLOY_BRANCH}`);
 
 // 2) Stamp buildInfo.json so /version can report this commit.
 console.log('\n▶ npm run stamp');
