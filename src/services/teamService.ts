@@ -1,3 +1,4 @@
+import { applyLoadoutRule } from '../game/teamLoadout.js';
 import { query } from '../db/pool.js';
 import { Team, UnitCustomization, UUID } from '../types/index.js';
 import { validateUnitAccess } from './unitService.js';
@@ -172,7 +173,7 @@ function resolveCustomizations(
   units: import('../types/index.js').UnitDefinition[],
 ): UnitCustomization[] {
   const unitMap = new Map(units.map((u) => [u.id, u]));
-  return unitIds.map((id, i) => {
+  const resolved = unitIds.map((id, i) => {
     const def = unitMap.get(id);
     const given = provided[i];
     const defaultSpecial = def?.specialOptions[0] ?? def?.abilities.find(() => true) ?? '';
@@ -193,6 +194,8 @@ function resolveCustomizations(
       ? { specialSlug, passiveSlug }
       : { specialSlug, passiveSlug, skinSetNum };
   });
+  // PAS-11: per-unit loadouts, or (flag off) twins share the first one's choice.
+  return applyLoadoutRule(unitIds.map((id) => unitMap.get(id)?.slug), resolved);
 }
 
 // ---------------------------------------------------------------

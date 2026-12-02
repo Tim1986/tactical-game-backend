@@ -119,6 +119,7 @@ export const RULEBOOK: RuleSection[] = [
       { id: 'PAS-8', text: "Stalwart: this unit can never be pushed or pulled, and is immune to Rooted, Weakened, and Exposed. It also gains extra maximum health, the amount depending on the class. A negated push, pull, or status is announced as \"Resisted\". Frozen and Burning still apply normally." },
       { id: 'PAS-9', text: "Channeler: this unit deals +2 damage with its damage-dealing abilities on any turn it did not move. Abilities that only apply a status, like Ring of Frost, don't benefit. Offered to the Wizard." },
       { id: 'PAS-10', text: "Siphon: whenever one of this unit's abilities damages an enemy, it heals 1 (never above its maximum). Offered to the Warlock." },
+      { id: 'PAS-11', text: "Every unit chooses its own special and passive. Two units of the same class on one team may carry different ones." },
     ],
   },
   {

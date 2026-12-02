@@ -582,3 +582,11 @@ export const UNIT_DEFS = [
   { slug: 'sorcerer',  name: 'Sorcerer',  max_health: 34, armor_class: 9, movement_range: 3, abilities: ['bolt',     'ffh'],         passives: [], special_options: ['ffh', 'flame_jet', 'ignite'],           passive_options: SORCERER_PASSIVES,  unlock_level: 3, asset_key: 'unit_sorcerer',  is_active: true },
   { slug: 'warlock',   name: 'Warlock',   max_health: 43, armor_class: 9, movement_range: 3, abilities: ['eldritch', 'fear'],        passives: [], special_options: ['fear', 'grasp', 'drain'],               passive_options: WARLOCK_PASSIVES,  unlock_level: 3, asset_key: 'unit_warlock',   is_active: true },
 ];
+
+/**
+ * Loadout rule for two units of the same class on one team (owner, 2026-12-02,
+ * tester request). true: each unit picks its own special and passive. false: the
+ * old rule, the twins share the FIRST one's choice (applied when a team is saved
+ * and again when a match builds its units). Rulebook PAS-11.
+ */
+export const PER_UNIT_LOADOUTS = true;

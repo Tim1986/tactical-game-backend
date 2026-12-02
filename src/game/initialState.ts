@@ -5,6 +5,7 @@
  * pulling in any server dependencies (Postgres, auth, etc.).
  * No external dependencies — works in both Node.js and React Native.
  */
+import { applyLoadoutRule } from './teamLoadout.js';
 
 import {
   MatchState, UnitInstance, InitiativeState, BoardPosition,
@@ -133,10 +134,13 @@ export function buildInitialState(
   const p2Raw       = sanitizePlacements(p2Requested, p2Units.length);
   const p2Positions = p2Raw.map(pos => ({ x: BOARD_WIDTH - 1 - pos.x, y: pos.y }));
 
+  // PAS-11: per-unit loadouts, or (PER_UNIT_LOADOUTS off) same-class twins share the first one's choice.
+  const p1C = p1Customizations && applyLoadoutRule(p1Units.map(d => d.slug), p1Customizations);
+  const p2C = p2Customizations && applyLoadoutRule(p2Units.map(d => d.slug), p2Customizations);
   const units: UnitInstance[] = [
-    ...p1Units.map((def, i) => buildUnitInstance(def, playerOneId, p1Positions[i], p1Customizations?.[i])),
+    ...p1Units.map((def, i) => buildUnitInstance(def, playerOneId, p1Positions[i], p1C?.[i])),
     ...p2Units.map((def, i) => {
-      const inst = buildUnitInstance(def, playerTwoId, p2Positions[i], p2Customizations?.[i]);
+      const inst = buildUnitInstance(def, playerTwoId, p2Positions[i], p2C?.[i]);
       if (playerTwoId === FABLE_PLAYER_ID && fableHpScale !== 1) {
         const scaled = Math.max(1, Math.round(inst.maxHealth * fableHpScale));
         inst.maxHealth = scaled;

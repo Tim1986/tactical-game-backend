@@ -26,7 +26,9 @@ import {
 import { checkWinCondition } from './winCondition.js';
 import { isInBounds, isCorner } from './boardUtils.js';
 import { reachableFrom, findPath, isCorner as geoIsCorner } from '../ai/geometry.js';
-import { buildUnitInstance } from './initialState.js';
+import { buildUnitInstance, buildInitialState } from './initialState.js';
+import { applyLoadoutRule } from './teamLoadout.js';
+import { PER_UNIT_LOADOUTS } from '../config/gameData.js';
 import { buildCampaignPlayerInstance, GIFT_MOVEMENT_BONUS, GIFT_ARMOR_BONUS } from '../campaigns/runtime.js';
 import { GIFT_DAMAGE_BONUS } from './abilityExecutor.js';
 import { DEFAULT_UNITS, DEFAULT_ABILITIES } from '../ai/defaultData.js';
@@ -1611,6 +1613,27 @@ export const RULE_CHECKS: RuleCheck[] = [
       assert(over.isOver && over.winnerId === P1 && over.loserId === P2, 'wiping a team must end the match');
       const ongoing = checkWinCondition(mkLegacyState([mkUnit(P1, 1, 1), mkUnit(P2, 2, 1)]), P1, P2);
       assert(!ongoing.isOver, 'match must continue while both sides have units');
+    },
+  },
+  {
+    rule: 'PAS-11', name: 'two units of the same class keep different specials and passives',
+    run: () => {
+      assert(PER_UNIT_LOADOUTS === true, 'PAS-11 text says each unit chooses its own loadout, but PER_UNIT_LOADOUTS is off');
+      const f = defOf('fighter');
+      const [s1, s2] = f.specialOptions;
+      const [p1, p2] = f.passiveOptions.map((p) => p.slug);
+      assert(!!s1 && !!s2 && !!p1 && !!p2, 'fighter needs two specials and two passives for this check');
+      const st = buildInitialState('pA', 'pB', [f, f], [f, f],
+        [{ x: 1, y: 2 }, { x: 1, y: 4 }], [{ x: 1, y: 2 }, { x: 1, y: 4 }], 'pA',
+        [{ specialSlug: s1, passiveSlug: p1 }, { specialSlug: s2, passiveSlug: p2 }]);
+      const mine = st.units.filter((u) => u.ownerPlayerId === 'pA');
+      assert(mine[0].abilities.includes(s1) && !mine[0].abilities.includes(s2), 'twin 1 lost its own special');
+      assert(mine[1].abilities.includes(s2) && !mine[1].abilities.includes(s1), 'twin 2 did not keep its different special');
+      assert(mine[0].passiveSlug === p1 && mine[1].passiveSlug === p2, 'twins did not keep different passives');
+      // The switch back to "shared" still works: the second twin copies the first.
+      const shared = applyLoadoutRule(['fighter', 'fighter'],
+        [{ specialSlug: s1, passiveSlug: p1 }, { specialSlug: s2, passiveSlug: p2 }], false);
+      assert(shared[1].specialSlug === s1 && shared[1].passiveSlug === p1, 'shared mode did not mirror the first twin');
     },
   },
 ];
