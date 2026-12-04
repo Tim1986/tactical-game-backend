@@ -91,7 +91,7 @@ export function createApp(): express.Application {
   app.use('/leaderboard', apiLimiter, leaderboardRouter);
   app.use('/version', apiLimiter, versionRouter);
   // API paths get a JSON 404; everything else gets the branded web 404.
-  const API_PREFIXES = ['/auth', '/users', '/units', '/teams', '/matches', '/matchmaking', '/challenges', '/achievements', '/leaderboard', '/version'];
+  const API_PREFIXES = ['/auth', '/users', '/units', '/teams', '/matches', '/matchmaking', '/challenges', '/achievements', '/leaderboard', '/version', '/puzzles'];
   app.use((req, res, next) => {
     if (API_PREFIXES.some(p => req.path.startsWith(p))) return notFoundHandler(req, res);
     webNotFound(req, res);

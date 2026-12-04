@@ -86,9 +86,7 @@ describe('puzzles routes', () => {
     const res = await request(app).post('/puzzles/sync').set('Authorization', auth).send({ solves: [] });
     expect(res.status).toBe(500);
   });
-  // BUG (audit #8): API_PREFIXES in src/app.ts omits '/puzzles', so an unknown
-  // /puzzles/* path gets the HTML web 404 instead of the JSON API 404.
-  it.fails('unknown /puzzles/* path returns a JSON 404', async () => {
+  it('unknown /puzzles/* path returns a JSON 404', async () => {
     const res = await request(app).get('/puzzles/nope').set('Authorization', auth);
     expect(res.status).toBe(404);
     expect(res.headers['content-type']).toMatch(/json/);
