@@ -54,6 +54,14 @@ if (branch !== 'main') console.warn(`⚠ On '${branch}', not 'main' (the working
 const dirty = out('git status --porcelain --untracked-files=no').split('\n').filter((l) => l && !/ buildInfo\.json$/.test(l));
 if (dirty.length) die(`✋ Uncommitted TRACKED changes — commit or stash first so GitHub matches production:\n${dirty.map((l) => `    ${l}`).join('\n')}`);
 
+// R3 (audit 2026-12-04): `railway up` uploads the WORKING TREE and the
+// Dockerfile does `COPY . .`, so an untracked new file under src/ (a migration
+// especially: it would run against production on boot) ships even though it
+// is not in git. Refuse untracked files in anything that is built or served.
+const untracked = out('git status --porcelain --untracked-files=all -- src scripts web package.json package-lock.json Dockerfile tsconfig.json')
+  .split('\n').filter((l) => l.startsWith('??'));
+if (untracked.length) die(`✋ Untracked files would ship (railway up uploads the working tree) — commit or delete them first:\n${untracked.map((l) => `    ${l}`).join('\n')}`);
+
 /** Railway's own view of the newest deployment: BUILDING / DEPLOYING / SUCCESS /
  *  FAILED / CRASHED. Best-effort — an old CLI, a login expiry or a changed output
  *  format must never turn a healthy deploy into a hard failure, so anything

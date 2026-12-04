@@ -107,6 +107,9 @@ async function seed(): Promise<void> {
 
   try {
     await client.query('BEGIN');
+    // R5: same key as migrate.ts (MIGRATION_LOCK_KEY), transaction-scoped:
+    // two booting containers seed one after the other, never interleaved.
+    await client.query('SELECT pg_advisory_xact_lock(815204001)');
 
     // Status effects
     logger.info('Seeding status effects...');
