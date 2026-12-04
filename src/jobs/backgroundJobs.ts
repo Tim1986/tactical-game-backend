@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { runMatchmakingJob, runDeadlineEnforcer } from '../services/matchmakingService.js';
 import { refreshLeaderboardSnapshot } from '../services/leaderboardService.js';
+import { pruneFriendRequests } from '../services/friendService.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
 import { captureError } from '../observability/sentry.js';
@@ -20,6 +21,7 @@ export function startBackgroundJobs(): void {
   // Refresh leaderboard snapshot once per day at 00:05 UTC
   cron.schedule('5 0 * * *', () => {
     refreshLeaderboardSnapshot().catch((err: unknown) => { logger.error({ err }, 'Leaderboard refresh failed'); captureError(err, { msg: 'Leaderboard refresh failed' }); });
+    pruneFriendRequests().catch((err: unknown) => { logger.error({ err }, 'Friend request prune failed'); captureError(err, { msg: 'Friend request prune failed' }); });
   });
   logger.info('Leaderboard daily refresh started (00:05 UTC)');
 

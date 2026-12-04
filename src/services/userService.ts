@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { query, withTransaction } from '../db/pool.js';
 import { PublicUser, User } from '../types/index.js';
 import * as matchService from './matchService.js';
+import { deleteFriendDataTx } from './friendService.js';
 
 // ---------------------------------------------------------------
 // Get current user's full profile (private — for /users/me)
@@ -168,5 +169,7 @@ export async function deleteAccount(userId: string, password: string): Promise<v
        WHERE status = 'pending' AND (challenger_id = $1 OR opponent_id = $1)`, [userId]);
     await client.query(
       `UPDATE challenge_invites SET status = 'expired' WHERE status = 'open' AND challenger_id = $1`, [userId]);
+    // Friends (FRIENDS_DESIGN.md section 10): soft delete never cascades, so delete explicitly.
+    await deleteFriendDataTx(client, userId);
   });
 }

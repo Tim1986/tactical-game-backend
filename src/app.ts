@@ -14,6 +14,7 @@ import { challengeRouter } from './routes/challenges.js';
 import { achievementRouter } from './routes/achievements.js';
 import { puzzleRouter } from './routes/puzzles.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
+import { createFriendRouter } from './routes/friends.js';
 import { versionRouter } from './routes/version.js';
 import { webRouter, WEB_ROOT, webNotFound } from './routes/web.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -89,9 +90,11 @@ export function createApp(): express.Application {
   // client must not silently lose a streak while waiting to update.
   app.use('/puzzles', apiLimiter, puzzleRouter);
   app.use('/leaderboard', apiLimiter, leaderboardRouter);
+  // Friends: no requireAppVersion (not gameplay; an old app should still see its list).
+  app.use('/friends', apiLimiter, createFriendRouter());
   app.use('/version', apiLimiter, versionRouter);
   // API paths get a JSON 404; everything else gets the branded web 404.
-  const API_PREFIXES = ['/auth', '/users', '/units', '/teams', '/matches', '/matchmaking', '/challenges', '/achievements', '/leaderboard', '/version', '/puzzles'];
+  const API_PREFIXES = ['/auth', '/users', '/units', '/teams', '/matches', '/matchmaking', '/challenges', '/achievements', '/leaderboard', '/version', '/puzzles', '/friends'];
   app.use((req, res, next) => {
     if (API_PREFIXES.some(p => req.path.startsWith(p))) return notFoundHandler(req, res);
     webNotFound(req, res);

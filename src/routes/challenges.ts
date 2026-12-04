@@ -11,8 +11,11 @@ challengeRouter.use(requireAuth);
 const inviteLimiter = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
 
 const IssueChallengeSchema = z.object({
-  opponentUsername: z.string().min(3).max(20),
+  opponentUsername: z.string().min(3).max(20).optional(),
+  opponentId: z.string().uuid().optional(),
   teamId: z.string().uuid(),
+}).refine((b) => (b.opponentUsername === undefined) !== (b.opponentId === undefined), {
+  message: 'Send exactly one of opponentUsername or opponentId',
 });
 
 const AcceptChallengeSchema = z.object({
@@ -59,7 +62,8 @@ challengeRouter.post('/', async (req: Request, res: Response): Promise<void> => 
     const result = await challengeService.issueChallenge(
       req.user!.id,
       parsed.data.teamId,
-      parsed.data.opponentUsername
+      parsed.data.opponentUsername,
+      parsed.data.opponentId
     );
     sendSuccess(res, result);
   } catch (err) {
@@ -91,6 +95,19 @@ challengeRouter.post('/:id/decline', async (req: Request, res: Response): Promis
   } catch (err) {
     if (err instanceof challengeService.ChallengeNotFoundError) { Errors.notFound(res, 'Challenge'); return; }
     if (err instanceof challengeService.ChallengeAccessError) { Errors.forbidden(res); return; }
+    if (err instanceof challengeService.ChallengeError) { Errors.conflict(res, err.message); return; }
+    throw err;
+  }
+});
+
+// DELETE /challenges/:id — the challenger cancels a pending challenge
+challengeRouter.delete('/:id', async (req: Request, res: Response): Promise<void> => {
+  if (!z.string().uuid().safeParse(req.params.id).success) { Errors.validation(res, 'Invalid challenge id'); return; }
+  try {
+    await challengeService.cancelChallenge(req.params.id, req.user!.id);
+    sendSuccess(res, { message: 'Challenge cancelled' });
+  } catch (err) {
+    if (err instanceof challengeService.ChallengeNotFoundError) { Errors.notFound(res, 'Challenge'); return; }
     if (err instanceof challengeService.ChallengeError) { Errors.conflict(res, err.message); return; }
     throw err;
   }

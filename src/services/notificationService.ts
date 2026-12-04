@@ -13,7 +13,9 @@ export type NotificationType =
   | 'MATCH_COMPLETED'
   | 'CHALLENGE_RECEIVED'
   | 'CHALLENGE_ACCEPTED'
-  | 'ACHIEVEMENT_UNLOCKED';
+  | 'ACHIEVEMENT_UNLOCKED'
+  | 'FRIEND_REQUEST_RECEIVED'
+  | 'FRIEND_REQUEST_ACCEPTED';
 
 interface NotificationPayload {
   title: string;
@@ -35,6 +37,11 @@ function buildPayload(type: NotificationType, data: Record<string, string>): Not
       return { title: 'Challenge accepted!', body: (data.opponentUsername ?? 'Your opponent') + ' accepted your challenge.', data: { type, matchId: data.matchId ?? '' } };
     case 'ACHIEVEMENT_UNLOCKED':
       return { title: 'Achievement unlocked!', body: data.achievementName ?? 'You earned a new achievement.', data: { type, achievementSlug: data.achievementSlug ?? '' } };
+    // Friends: real username only, never a nickname or note.
+    case 'FRIEND_REQUEST_RECEIVED':
+      return { title: 'Friend request', body: (data.fromUsername ?? 'Someone') + ' wants to be your friend.', data: { type, requestId: data.requestId ?? '' } };
+    case 'FRIEND_REQUEST_ACCEPTED':
+      return { title: 'Friend added', body: (data.username ?? 'Someone') + ' accepted your friend request.', data: { type, userId: data.userId ?? '' } };
   }
 }
 

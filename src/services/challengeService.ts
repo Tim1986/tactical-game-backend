@@ -6,6 +6,10 @@ import { createMatch } from './matchService.js';
 import { notifyUser } from './notificationService.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { FABLE_PLAYER_ID } from '../game/initialState.js';
+import { blockedEitherWay, areFriends } from './friendService.js';
+
+export const NOT_ACCEPTING_CHALLENGES = "This player isn't accepting challenges right now.";
 
 export class ChallengeNotFoundError extends Error { constructor() { super('Challenge not found'); this.name = 'ChallengeNotFoundError'; } }
 export class ChallengeAccessError extends Error { constructor() { super('You are not part of this challenge'); this.name = 'ChallengeAccessError'; } }
@@ -18,28 +22,41 @@ interface ChallengeRow {
   opponent_id: string;
   opponent_username: string;
   challenger_team_id: string;
-  status: 'pending' | 'accepted' | 'declined' | 'expired';
+  status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled';
   match_id: string | null;
   created_at: string;
   expires_at: string;
 }
 
-// Issue a challenge to an opponent by their username
+// Issue a challenge to an opponent by username, or by user id (friends list).
 export async function issueChallenge(
   challengerId: string,
   challengerTeamId: string,
-  opponentUsername: string
+  opponentUsername: string | undefined,
+  opponentId?: string
 ): Promise<{ challengeId: string; opponentUsername: string; status: string }> {
-  if (!opponentUsername?.trim()) throw new ChallengeError('Opponent username is required');
+  if (!opponentId && !opponentUsername?.trim()) throw new ChallengeError('Opponent username is required');
 
-  // Look up opponent by username
-  const opponentResult = await query<{ id: string; username: string }>(
-    'SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)',
-    [opponentUsername.trim()]
-  );
+  // Gap 1: deleted accounts and the Fable bot are "not found".
+  const opponentResult = opponentId
+    ? await query<{ id: string; username: string; challenge_policy?: string }>(
+        'SELECT id, username, challenge_policy FROM users WHERE id = $1 AND deleted_at IS NULL',
+        [opponentId])
+    : await query<{ id: string; username: string; challenge_policy?: string }>(
+        'SELECT id, username, challenge_policy FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL',
+        [opponentUsername!.trim()]);
   const opponent = opponentResult.rows[0];
-  if (!opponent) throw new ChallengeError('Player "' + opponentUsername + '" not found');
+  if (!opponent || opponent.id === FABLE_PLAYER_ID) {
+    throw new ChallengeError(opponentId ? 'Player not found' : 'Player "' + opponentUsername + '" not found');
+  }
   if (opponent.id === challengerId) throw new ChallengeError('You cannot challenge yourself');
+
+  // Friends: blocks either way, and the opponent's "who can challenge me" policy.
+  const db = { query };
+  if (await blockedEitherWay(db, challengerId, opponent.id)) throw new ChallengeError(NOT_ACCEPTING_CHALLENGES);
+  if (opponent.challenge_policy === 'friends' && !(await areFriends(db, opponent.id, challengerId))) {
+    throw new ChallengeError(NOT_ACCEPTING_CHALLENGES);
+  }
 
   // Verify challenger owns the team
   const teamResult = await query<{ id: string }>(
@@ -173,6 +190,19 @@ export async function declineChallenge(
   logger.info({ challengeId }, 'Challenge declined');
 }
 
+// Cancel a pending challenge (challenger only). Gap 2.
+export async function cancelChallenge(challengeId: string, userId: string): Promise<void> {
+  const result = await query<ChallengeRow>('SELECT * FROM challenges WHERE id = $1', [challengeId]);
+  const challenge = result.rows[0];
+  if (!challenge || challenge.challenger_id !== userId) throw new ChallengeNotFoundError();
+  if (challenge.status !== 'pending') throw new ChallengeError('This challenge is no longer pending');
+  const upd = await query(
+    "UPDATE challenges SET status = 'cancelled' WHERE id = $1 AND challenger_id = $2 AND status = 'pending'",
+    [challengeId, userId]);
+  if (!upd.rowCount) throw new ChallengeError('This challenge is no longer pending');
+  logger.info({ challengeId }, 'Challenge cancelled');
+}
+
 // ── Challenge invites (open-token flow) ──────────────────────────────────────
 
 export class InviteNotFoundError extends Error { constructor() { super('Invite not found or expired'); this.name = 'InviteNotFoundError'; } }
@@ -252,6 +282,8 @@ export async function claimInvite(
       throw new InviteError('This invite has expired');
     }
     if (inv.challenger_id === claimerId) throw new InviteError('You cannot accept your own challenge');
+    // Friends: a blocked player cannot claim your invite link (either way).
+    if (await blockedEitherWay(client, inv.challenger_id, claimerId)) throw new InviteError(NOT_ACCEPTING_CHALLENGES);
 
     // Verify claimer team ownership
     const teamResult = await client.query<{ id: string }>(
