@@ -369,10 +369,11 @@ describe('HARDEN1204 review fixes (B1, B3, B4, queue nit)', () => {
     await pveSetup(false);
     const st = db.matches.get(MID)!.match_state as MatchState;
     const { OptimalBrain } = await import('../src/ai/aiBrain.js');
-    // Round 1: a bare END_TURN fallback is illegal, so the request fails...
+    // Round 1: a bare END_TURN fallback is illegal, so Fable's plan fails —
+    // but the human's committed turn answers OK, not 500 (AUDIT RC124 #6)...
     const spy = vi.spyOn(OptimalBrain.prototype, 'selectActions').mockImplementationOnce(() => { throw new Error('brain boom'); });
     try {
-      await expect(matchService.submitTurn(MID, P1, [firstMove(st), { type: 'END_TURN' }])).rejects.toThrow();
+      await expect(matchService.submitTurn(MID, P1, [firstMove(st), { type: 'END_TURN' }])).resolves.toBeDefined();
     } finally { spy.mockRestore(); }
     const fable = db.matches.get(MID)!.player_two_id;
     expect(db.matches.get(MID)!.active_player_id).toBe(fable);

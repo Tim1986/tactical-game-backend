@@ -60,7 +60,13 @@ export function createApp(): express.Application {
   app.use('/', webRouter);
   app.use(express.static(WEB_ROOT, { extensions: ['html'], maxAge: '1h' }));
 
-  app.use('/auth', authLimiter, authRouter);
+  // AUDIT RC124 #7: the strict limiter guards only credential guessing. Session
+  // housekeeping (refresh, logout, push-token register/unregister) runs on every
+  // launch and account switch and gets the general API limit instead, so a few
+  // account switches cannot lock out login.
+  const AUTH_HOUSEKEEPING = new Set(['/refresh', '/logout', '/logout-all', '/push-token']);
+  app.use('/auth', (req: express.Request, res: express.Response, next: express.NextFunction) =>
+    (AUTH_HOUSEKEEPING.has(req.path) ? apiLimiter : authLimiter)(req, res, next), authRouter);
   app.use('/users', apiLimiter, userRouter);
   app.use('/units', apiLimiter, unitRouter);
   app.use('/teams', apiLimiter, teamRouter);

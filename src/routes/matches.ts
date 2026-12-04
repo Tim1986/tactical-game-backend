@@ -23,7 +23,8 @@ const ROD_ONLINE_ENABLED = process.env.ROD_ONLINE_ENABLED === 'true';
 matchRouter.get('/', async (req: Request, res: Response): Promise<void> => {
   const matches = await matchService.getUserMatches(req.user!.id);
   const summary = matches.map((m) => ({ id: m.id, playerOneId: m.player_one_id, playerTwoId: m.player_two_id, playerOneUsername: m.player_one_username, playerTwoUsername: m.player_two_username, status: m.status, activePlayerId: m.active_player_id, turnNumber: m.turn_number, turnDeadline: m.turn_deadline, winnerId: m.winner_id, eloDeltaP1: m.elo_delta_p1, eloDeltaP2: m.elo_delta_p2, createdAt: m.created_at, updatedAt: m.updated_at, completedAt: m.completed_at, isPve: m.is_pve, isMyTurn: m.active_player_id === req.user!.id && m.status === 'active' }));
-  sendSuccess(res, { matches: summary });
+  // allActive: every active match is listed (AUDIT RC124 #5) — the client may prune logs of the rest.
+  sendSuccess(res, { matches: summary, allActive: true });
 });
 
 matchRouter.get('/:id', async (req: Request, res: Response): Promise<void> => {

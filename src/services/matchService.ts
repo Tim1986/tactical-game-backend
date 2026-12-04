@@ -195,8 +195,13 @@ export async function getUserMatches(userId: string): Promise<(MatchRow & { play
      FROM matches m
      JOIN users u1 ON u1.id = m.player_one_id
      JOIN users u2 ON u2.id = m.player_two_id
-     WHERE m.player_one_id = $1 OR m.player_two_id = $1
-     ORDER BY m.created_at DESC LIMIT 20`,
+     WHERE (m.player_one_id = $1 OR m.player_two_id = $1)
+       -- AUDIT RC124 #5: every active match, plus the 20 newest of any status
+       -- (the client prunes combat logs of matches not listed as active).
+       AND (m.status = 'active' OR m.id IN (
+         SELECT x.id FROM matches x WHERE x.player_one_id = $1 OR x.player_two_id = $1
+         ORDER BY x.created_at DESC LIMIT 20))
+     ORDER BY m.created_at DESC`,
     [userId],
   );
   return result.rows;
@@ -308,13 +313,35 @@ async function applyFableTurns(
 ): Promise<{ state: MatchState; events: unknown[]; matchOver: boolean; winnerId: string | null; match: MatchRow | null }> {
   // B1: a throw in the brain or engine must not orphan the match on Fable's
   // turn (the human's turn is already committed). Fall back to plain END_TURNs.
-  let plan: ReturnType<typeof planFableTurns>;
-  fableInflight.add(matchId);
+  // AUDIT RC124 #6: the in-flight mark spans the plan AND its write (it used
+  // to wrap only the synchronous plan, so no request could ever see it).
+  fableInflight.set(matchId, (fableInflight.get(matchId) ?? 0) + 1);
   try {
-    plan = planFableTurns(state, humanPlayerId, fablePlayerId, abilityMap);
+    let plan: ReturnType<typeof planFableTurns>;
+    try {
+      plan = planFableTurns(state, humanPlayerId, fablePlayerId, abilityMap);
+    } catch (err) {
+      // The human's turn is already committed: do not answer 500. Leave the
+      // match on Fable to move; a later GET / the deadline job heals it.
+      logger.error({ err, matchId }, 'Fable turn plan failed; left for the heal path');
+      return { state, events: [], matchOver: false, winnerId: null, match: null };
+    }
+    return await writeFablePlan(matchId, expectedTurnNumber, state, humanPlayerId, fablePlayerId, plan, priorEvents);
   } finally {
-    fableInflight.delete(matchId);
+    const n = (fableInflight.get(matchId) ?? 1) - 1;
+    if (n > 0) fableInflight.set(matchId, n); else fableInflight.delete(matchId);
   }
+}
+
+async function writeFablePlan(
+  matchId: string,
+  expectedTurnNumber: number,
+  state: MatchState,
+  humanPlayerId: string,
+  fablePlayerId: string,
+  plan: ReturnType<typeof planFableTurns>,
+  priorEvents: unknown[],
+): Promise<{ state: MatchState; events: unknown[]; matchOver: boolean; winnerId: string | null; match: MatchRow | null }> {
   return withTransaction(async (client) => {
     const row = (await client.query<MatchRow>('SELECT * FROM matches WHERE id = $1 FOR UPDATE', [matchId])).rows[0];
     if (!row || row.status !== 'active' || row.active_player_id !== fablePlayerId || Number(row.turn_number) !== expectedTurnNumber) {
@@ -747,7 +774,7 @@ async function loadAbilityMapDirect(): Promise<Map<string, AbilityDefinition>> {
 }
 
 /** Matches whose Fable turn is being planned by THIS process right now. */
-const fableInflight = new Set<string>();
+const fableInflight = new Map<string, number>();
 
 /**
  * B1 self-heal: a PvE match left with Fable to move (process restart or a
