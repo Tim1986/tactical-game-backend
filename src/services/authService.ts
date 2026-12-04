@@ -378,6 +378,11 @@ export async function resetPassword(email: string, code: string, newPassword: st
 // Register/save push token
 // ---------------------------------------------------------------
 
+/** Logout: stop pushes to this device. Keyed by the token itself (the app may already have dropped its session). */
+export async function deactivatePushToken(token: string): Promise<void> {
+  await query(`UPDATE push_tokens SET is_active = FALSE, updated_at = NOW() WHERE token = $1`, [token]);
+}
+
 export async function savePushToken(
   userId: string,
   token: string,

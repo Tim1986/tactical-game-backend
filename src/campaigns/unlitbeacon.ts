@@ -88,7 +88,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     { slug: 'held_the_gate',      name: 'Held the Gate',       description: 'Turn back the first column without losing anyone.' },
     { slug: 'every_lantern_lit',  name: 'Every Lantern Lit',   description: 'Hold both bridgeheads with the whole party still standing.' },
     { slug: 'dry_boots',          name: 'Dry Boots',           description: 'Cross the Frozen Mere by round 6.' },
-    { slug: 'reader_unharmed',    name: 'The Reading',         description: 'Bring Tam to the parley ring without a scratch on anyone.' },
+    { slug: 'reader_unharmed',    name: 'The Reading',         description: 'Bring Tam to the parley ring without losing anyone.' },
     { slug: 'answered_alone',     name: 'Answered Alone',      description: 'Let the hero personally strike down the Adjutant.' },
     { slug: 'whole_line_home',    name: 'The Whole Line Home', description: 'Face the Marshal and lose no one.' },
   ],
@@ -1114,7 +1114,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 6, y: 1 }, { x: 6, y: 6 }, { x: 5, y: 4 }, { x: 7, y: 2 }],
       playerPlacement: [{ x: 1, y: 3 }, { x: 1, y: 5 }, { x: 2, y: 3 }, { x: 2, y: 5 }],
       goals: [
-        { slug: 'reader_unharmed', name: 'The Reading', description: 'Bring Tam to the parley ring without a scratch on anyone.', check: { kind: 'no_party_deaths' } },
+        { slug: 'reader_unharmed', name: 'The Reading', description: 'Bring Tam to the parley ring without losing anyone.', check: { kind: 'no_party_deaths' } },
       ],
       // ⚠ Gate 1 re-walk: 96/92/72/44%. Raised, but MODESTLY at the top —
       // the trilogy's escort lesson applies: the VIP's HP does not scale with

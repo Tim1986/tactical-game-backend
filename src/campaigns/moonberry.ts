@@ -66,6 +66,7 @@ export const moonberryCampaign: CampaignDefinition = {
     { slug: 'quiet_landing',   name: 'Quiet Landing',   description: 'Take the canal dock without losing anyone.' },
     { slug: 'unremarked',      name: 'Unremarked',      description: 'Bring the specialist through the market untouched.' },
     { slug: 'cased_it',        name: 'Cased It',        description: 'Hold the Silver Arch with the whole party standing.' },
+    { slug: 'clean_hands',     name: 'Clean Hands',     description: 'Take the colours without losing anyone.' },
     { slug: 'good_audition',   name: 'A Good Audition',  description: 'Take the ferry stage without losing anyone.' },
     { slug: 'below_stairs',    name: 'Below Stairs',    description: 'Cross the servants\' wing with the whole party standing.' },
     { slug: 'guest_list',      name: 'The Guest List',   description: 'Intercept the courier by round 5.' },

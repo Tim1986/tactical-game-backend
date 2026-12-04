@@ -186,6 +186,19 @@ authRouter.post('/logout-all', requireAuth, async (req: Request, res: Response):
 });
 
 // ---------------------------------------------------------------
+// DELETE /auth/push-token  (logout: stop pushes to this device; no auth, the token is the key)
+// ---------------------------------------------------------------
+authRouter.delete('/push-token', async (req: Request, res: Response): Promise<void> => {
+  const token = req.body?.token;
+  if (typeof token !== 'string' || token.length === 0 || token.length > 500) {
+    Errors.validation(res, 'Invalid push token', {});
+    return;
+  }
+  await authService.deactivatePushToken(token);
+  sendSuccess(res, { message: 'Push token removed' });
+});
+
+// ---------------------------------------------------------------
 // POST /auth/push-token  (register device push token)
 // ---------------------------------------------------------------
 authRouter.post('/push-token', requireAuth, async (req: Request, res: Response): Promise<void> => {

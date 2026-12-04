@@ -73,7 +73,7 @@ export const lanternCampaign: CampaignDefinition = {
     { slug: 'not_a_spark_lost',   name: 'Not a Spark Lost',   description: 'Bring the ember-cart through with its brazier untouched.' },
     { slug: 'through_the_smoke',  name: 'Through the Smoke',  description: 'Cross the burning orchard without losing anyone.' },
     { slug: 'held_the_hollow',    name: 'Held the Hollow',    description: 'Hold the wolfpelt camp with the whole party standing.' },
-    { slug: 'cut_them_off',       name: 'Cut Them Off',       description: 'Catch the lantern-carriers on the ridge by round 6.' },
+    { slug: 'cut_them_off',       name: 'Cut Them Off',       description: 'Catch the lantern-carriers on the ridge by round 5.' },
     { slug: 'last_one_through',   name: 'Last One Through',   description: 'Escape the cave mouth without losing anyone.' },
     { slug: 'both_ends_held',     name: 'Both Ends Held',     description: 'Hold both ends of the Underbridge with nobody down.' },
     { slug: 'kept_the_dark_out',  name: 'Kept the Dark Out',  description: 'Survive the Dark Between without a single loss.' },
@@ -556,7 +556,7 @@ export const lanternCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 7, y: 1 }, { x: 7, y: 6 }, { x: 4, y: 3 }, { x: 4, y: 4 }],
       playerPlacement: [{ x: 1, y: 3 }, { x: 1, y: 4 }, { x: 0, y: 3 }, { x: 0, y: 4 }],
       goals: [
-        { slug: 'cut_them_off', name: 'Cut Them Off', description: 'Reach the ridge by round 5.', check: { kind: 'win_by_round', round: 5 } },
+        { slug: 'cut_them_off', name: 'Cut Them Off', description: 'Catch the lantern-carriers on the ridge by round 5.', check: { kind: 'win_by_round', round: 5 } },
       ],
       // PROVISIONAL. A race is won by ARRIVING, so hpScale is a weak lever
       // here (see the difficulties-scoped-wave note in types.ts) — if the

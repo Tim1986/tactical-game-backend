@@ -69,9 +69,9 @@ export const sealedDeepCampaign: CampaignDefinition = {
     // Battle goals (A7) — slug must match the encounter goal's slug.
     { slug: 'clean_descent',      name: 'Clean Descent',       description: 'Clear the barrow steps without losing anyone.' },
     { slug: 'quiet_gallery',      name: 'Quiet Gallery',       description: 'Carve through the collapsed gallery without the hero taking a scratch.' },
-    { slug: 'kept_the_watch',     name: 'Kept the Watch',      description: 'Keep the whistling survivor alive to the very end.' },
+    { slug: 'kept_the_watch',     name: 'Kept the Watch',      description: 'Keep your whole party standing to the very end.' },
     { slug: 'outpaced_the_dead',  name: 'Outpaced the Dead',   description: 'Win the counting song by round 8.' },
-    { slug: 'crew_intact',        name: 'Crew Intact',         description: 'Bring the whole survey crew out alive.' },
+    { slug: 'crew_intact',        name: 'Crew Intact',         description: 'Bring your whole party out alive.' },
     { slug: 'final_note',         name: 'The Final Note',      description: 'Let the hero personally silence the bone choir.' },
   ],
 
@@ -364,7 +364,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 3, y: 3 }, { x: 2, y: 4 }, { x: 3, y: 5 }],
       playerPlacement: [{ x: 4, y: 2 }, { x: 4, y: 3 }, { x: 4, y: 4 }, { x: 5, y: 5 }],
       goals: [
-        { slug: 'kept_the_watch', name: 'Kept the Watch', description: 'Keep the whistling survivor alive to the very end.', check: { kind: 'unit_survives', scope: 'all' } },
+        { slug: 'kept_the_watch', name: 'Kept the Watch', description: 'Keep your whole party standing to the very end.', check: { kind: 'unit_survives', scope: 'all' } },
       ],
       // With the VIP at 85 HP the walls collapsed: easy 0.90 -> 89% and 0%
       // walled, where 60 HP gave 69% mean with 26% walled. Walk: hard 0.90 -> 81
@@ -795,7 +795,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 4, y: 4 }, { x: 5, y: 3 }, { x: 5, y: 5 }, { x: 5, y: 2 }],
       playerPlacement: [{ x: 2, y: 3 }, { x: 2, y: 4 }, { x: 2, y: 5 }, { x: 1, y: 4 }],
       goals: [
-        { slug: 'crew_intact', name: 'Crew Intact', description: 'Bring the whole survey crew out alive.', check: { kind: 'unit_survives', scope: 'all' } },
+        { slug: 'crew_intact', name: 'Crew Intact', description: 'Bring your whole party out alive.', check: { kind: 'unit_survives', scope: 'all' } },
       ],
       // Walk with the 105 HP crew: easy 1.25 -> 90 (4% walled) ·
       // hard 1.70 -> 72 · 2.00 -> 65 · 2.30 -> 58 (24% walled) ·
