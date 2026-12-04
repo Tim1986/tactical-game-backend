@@ -1,4 +1,5 @@
 import express from 'express';
+import './middleware/asyncErrors.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -47,9 +48,11 @@ export function createApp(): express.Application {
   // CORS allowlist: only browser-based clients (web) are restricted by this; native iOS/Android apps are unaffected.
   const corsOrigins = ['http://localhost:8081', config.web.origin].filter(Boolean);
   app.use(cors({ origin: corsOrigins, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-App-Version'] }));
-  app.use(express.json({ limit: '100kb' }));
   const authLimiter = rateLimit({ windowMs: config.rateLimit.auth.windowMs, max: config.rateLimit.auth.max, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } });
   const apiLimiter = rateLimit({ windowMs: config.rateLimit.api.windowMs, max: config.rateLimit.api.max, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } });
+  // Coarse per-IP limiter before body parsing so malformed bodies are rate limited too (audit S3).
+  app.use(rateLimit({ windowMs: 60_000, max: 600, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } }));
+  app.use(express.json({ limit: '100kb' }));
   app.get('/health', (_req: express.Request, res: express.Response) => { sendSuccess(res, { status: 'ok', timestamp: new Date().toISOString() }); });
 
   // Public website: dynamic routes (smart links, support, config, association files)

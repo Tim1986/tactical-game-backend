@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
+import { isReservedUsername } from '../utils/username.js';
 import * as authService from '../services/authService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
@@ -16,7 +17,8 @@ const RegisterSchema = z.object({
     .string()
     .min(3, 'Username must be at least 3 characters')
     .max(20, 'Username must be at most 20 characters')
-    .regex(/^[a-zA-Z0-9_]+$/, 'Username may only contain letters, numbers, and underscores'),
+    .regex(/^[a-zA-Z0-9_]+$/, 'Username may only contain letters, numbers, and underscores')
+    .refine((n) => !isReservedUsername(n), 'That username is not available'),
   email: z.string().email('Invalid email address'),
   password: z
     .string()

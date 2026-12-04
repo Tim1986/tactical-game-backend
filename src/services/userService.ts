@@ -75,6 +75,11 @@ export class UsernameConflictError extends Error {
 }
 
 export async function updateUsername(userId: string, newUsername: string): Promise<void> {
+  const clash = await query(
+    'SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2 LIMIT 1',
+    [newUsername, userId]
+  );
+  if (clash.rowCount) throw new UsernameConflictError();
   try {
     await query(
       'UPDATE users SET username = $1, last_active_at = NOW() WHERE id = $2',
@@ -139,7 +144,8 @@ export async function deleteAccount(userId: string, password: string): Promise<v
   // rejects deleted accounts, so the app logs out on its next call).
   await withTransaction(async (client) => {
     const anonSuffix = userId.replace(/-/g, '').slice(0, 12);
-    const anonUsername = `deleted_${anonSuffix}`;
+    // '-' is outside the username regex, so nobody can squat the tombstone (audit S5).
+    const anonUsername = `deleted-${anonSuffix}`;
     const anonEmail = `deleted+${userId}@deleted.invalid`;
     const deadHash = await bcrypt.hash(crypto.randomUUID(), 12);
 

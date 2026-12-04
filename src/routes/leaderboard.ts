@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess } from '../utils/response.js';
-import { getLeaderboard, refreshLeaderboardSnapshot } from '../services/leaderboardService.js';
+import { getLeaderboard } from '../services/leaderboardService.js';
 
 export const leaderboardRouter = Router();
 leaderboardRouter.use(requireAuth);
@@ -12,8 +12,4 @@ leaderboardRouter.get('/', async (_req: Request, res: Response): Promise<void> =
   sendSuccess(res, { leaderboard: entries });
 });
 
-// POST /leaderboard/refresh — trigger manual snapshot (admin use / cron)
-leaderboardRouter.post('/refresh', async (_req: Request, res: Response): Promise<void> => {
-  await refreshLeaderboardSnapshot();
-  sendSuccess(res, { refreshed: true });
-});
+// POST /leaderboard/refresh removed (audit S6): the daily cron calls refreshLeaderboardSnapshot.
