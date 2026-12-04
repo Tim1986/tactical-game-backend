@@ -85,6 +85,21 @@ Health check: `GET http://localhost:3000/health`
 
 ---
 
+## Schema check (before a release)
+
+Tests use a fake DB, so SQL is never checked against the real schema by them. `scripts/schemaCheck.mjs` PREPAREs every
+SQL statement in `src/` against a scratch Postgres with all migrations applied. Never point it at production (it refuses
+non-local hosts) and never use the repo `.env`:
+
+```
+initdb -D /tmp/sc -U postgres -A trust && LC_ALL=C pg_ctl -D /tmp/sc -o "-p 55432" -w start
+createdb -h localhost -p 55432 -U postgres sc
+SCHEMA_CHECK_DATABASE_URL=postgres://postgres@localhost:55432/sc node scripts/schemaCheck.mjs --migrate
+pg_ctl -D /tmp/sc stop && rm -rf /tmp/sc
+```
+
+Exit 1 lists each failing statement with its file:line. SQL assembled at runtime goes in the script's `EXTRA` list.
+
 ## Project Structure
 
 ```
