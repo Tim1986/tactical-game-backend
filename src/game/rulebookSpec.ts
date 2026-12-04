@@ -29,7 +29,9 @@ import { reachableFrom, findPath, isCorner as geoIsCorner } from '../ai/geometry
 import { buildUnitInstance, buildInitialState } from './initialState.js';
 import { applyLoadoutRule } from './teamLoadout.js';
 import { PER_UNIT_LOADOUTS } from '../config/gameData.js';
-import { buildCampaignPlayerInstance, GIFT_MOVEMENT_BONUS, GIFT_ARMOR_BONUS } from '../campaigns/runtime.js';
+import { buildCampaignPlayerInstance, buildEncounterState, campaignGrowthFor, GIFT_MOVEMENT_BONUS, GIFT_ARMOR_BONUS } from '../campaigns/runtime.js';
+import { sealedDeepCampaign } from '../campaigns/sealeddeep.js';
+import { CAMPAIGN_SPECIAL_DAMAGE, CAMPAIGN_TUNING_MIN_LEVEL } from './abilityOverrides.js';
 import { GIFT_DAMAGE_BONUS } from './abilityExecutor.js';
 import { DEFAULT_UNITS, DEFAULT_ABILITIES } from '../ai/defaultData.js';
 import { isInAoe, getLineTiles } from './boardUtils.js';
@@ -1503,6 +1505,44 @@ export const RULE_CHECKS: RuleCheck[] = [
       const base = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
       const gifted = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash', deepGiftSlug: 'armor' });
       assert(gifted.armorClass === base.armorClass + GIFT_ARMOR_BONUS, 'Stone must add its bonus over the ungifted build');
+    },
+  },
+  {
+    rule: 'GFT-6', name: 'campaign growth: field and Rogue rows exactly as the rule states; nothing below L6',
+    run: () => {
+      const row = (c: string) => [5, 6, 7, 8, 9, 10].map((l) => campaignGrowthFor(c, l)).map((g) => `${g.maxHp}/${g.basicDamage}`).join(' ');
+      assert(row('fighter') === '0/0 3/0 3/1 6/1 9/1 9/2', `field row was ${row('fighter')}`);
+      assert(row('rogue') === '0/0 3/0 5/0 7/0 9/0 9/1', `rogue row was ${row('rogue')}`);
+      const def = DEFAULT_UNITS['fighter'];
+      const l5 = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 5, { specialSlug: 'shield_bash' });
+      const l10 = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 10, { specialSlug: 'shield_bash' });
+      assert(l10.maxHealth === l5.maxHealth + 9, 'L10 must carry +9 max HP over L5');
+    },
+  },
+  {
+    rule: 'GFT-7', name: 'campaign special damage starts at level 6 and covers damaging specials only',
+    run: () => {
+      assert(CAMPAIGN_TUNING_MIN_LEVEL === 6, 'tuning must start at level 6');
+      for (const s of ['heal', 'fear', 'freeze', 'purify']) assert(!(s in CAMPAIGN_SPECIAL_DAMAGE), `${s} must not be tuned`);
+      assert('whirlwind' in CAMPAIGN_SPECIAL_DAMAGE, 'damaging specials are tuned');
+    },
+  },
+  {
+    rule: 'GFT-8', name: 'boons apply to the whole party for the encounter: HP, movement, armor, shield',
+    run: () => {
+      const c = sealedDeepCampaign;
+      const enc = Object.keys(c.encounters)[0];
+      const party = ['fighter', 'cleric'];
+      const build = (boons: string[]) => buildEncounterState(c, enc, party, [undefined, undefined], 6, 'medium', P1, P2, undefined, boons).state.units.filter((u) => u.ownerId === P1);
+      const base = build([]);
+      const boosted = build(['seal_her_out', 'swift_footing', 'iron_resolve', 'stand_with_vessa']);
+      base.forEach((b, i) => {
+        const u = boosted[i];
+        assert(u.maxHealth === b.maxHealth + 6, 'partyMaxHp must add to every unit');
+        assert(u.movementRange === b.movementRange + 1, 'partyMovement must add to every unit');
+        assert(u.armorClass === b.armorClass + 3, 'partyArmorClass must add to every unit');
+        assert(has(u, 'shielded'), 'startShielded all must shield every unit');
+      });
     },
   },
   {

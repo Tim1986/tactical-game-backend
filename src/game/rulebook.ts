@@ -131,6 +131,9 @@ export const RULEBOOK: RuleSection[] = [
       { id: 'GFT-3', text: "Deep Gift of Stone: +3 armor class." },
       { id: 'GFT-5', text: "Rooms: once a room's exit door is open, each of your units takes 1 damage at the end of each of its turns until the party moves on. A room whose door opens only when it is cleared does not tick while enemies remain in it; enemies never take this damage." },
       { id: 'GFT-4', text: "Second Charge (max level): this unit's special can be used twice per encounter instead of once. The two uses may come on back-to-back turns; after the second, the special is done for the encounter." },
+      { id: 'GFT-6', text: "Campaign growth: from level 6 every unit grows on its own, with no pick. Most classes gain +3 max HP at level 6, +1 basic-attack damage at 7, +3 more max HP at 8 and at 9, and +1 more basic-attack damage at 10 (+9 max HP and +2 damage in all). The Rogue gains +3, +2, +2 and +2 max HP at levels 6 to 9 and +1 basic-attack damage at level 10. The damage bonus applies to each damaging effect of the basic attack only, never to specials." },
+      { id: 'GFT-7', text: "From level 6, damaging specials hit harder in campaigns: each uses its campaign damage number, which its description shows. Status-only specials (heals, shields, fear, freeze and the like) do not change." },
+      { id: 'GFT-8', text: "Deep Gifts are chosen once per unit (Fangs, Stride or Stone, GFT-1 to GFT-3). Boons come from story choices and last the rest of the run, for the whole party: extra max HP, extra movement, extra armor class, or starting every remaining encounter shielded, exactly as each boon's description says." },
     ],
   },
   {
