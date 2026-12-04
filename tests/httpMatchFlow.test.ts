@@ -55,8 +55,17 @@ function fakeQuery(text: string, params: unknown[] = []): { rows: Row[]; rowCoun
     return ok(db.unitDefs.filter((u) => ids.includes(u.id as string)));
   }
   if (t.includes('FROM ability_definitions')) return ok(db.abilityDefs);
+  if (t.startsWith('SELECT id FROM teams WHERE id = ANY($1) AND user_id = $2')) {
+    const [ids, uid] = params as [string[], string];
+    return ok(ids.filter((id) => db.teams.get(id)?.user_id === uid && db.teams.get(id)?.is_active !== false).map((id) => ({ id })));
+  }
+  if (t.startsWith('SELECT COUNT(*) AS count FROM matches WHERE player_one_id = $1 AND is_pve')) {
+    const n = [...db.matches.values()].filter((m) => m.player_one_id === params[0] && m.is_pve && m.status === 'active').length;
+    return ok([{ count: String(n) }]);
+  }
   if (t.startsWith('INSERT INTO matches')) {
-    const id = `match-${++db.matchSeq}`;
+    // M11: match ids must be UUIDs now (the :id param is validated).
+    const id = `aaaaaaaa-aaaa-4aaa-8aaa-${String(++db.matchSeq).padStart(12, '0')}`;
     const isPve = t.includes('is_pve');
     const [p1, p2, t1, t2, active, deadline, state] = params as string[];
     db.matches.set(id, {
@@ -126,11 +135,13 @@ beforeAll(async () => {
   db.users.set(HUMAN, { id: HUMAN, username: 'tester' });
   db.users.set(FABLE, { id: FABLE, username: 'Fable' });
   db.teams.set(HUMAN_TEAM, {
+    user_id: HUMAN,
     unit_ids: ['fighter', 'barbarian', 'ranger', 'rogue'].map(idOf),
     placement: [{ x: 1, y: 1 }, { x: 1, y: 3 }, { x: 1, y: 5 }, { x: 1, y: 7 }],
     unit_customizations: [],
   });
   db.teams.set(FABLE_TEAM, {
+    user_id: HUMAN,
     unit_ids: ['wizard', 'cleric', 'sorcerer', 'warlock'].map(idOf),
     placement: [{ x: 1, y: 0 }, { x: 1, y: 2 }, { x: 1, y: 4 }, { x: 1, y: 6 }],
     unit_customizations: [],
@@ -243,5 +254,47 @@ describe('PvE match over HTTP (create → move+charge → Fable replies)', () =>
     const after = await request(app).post(`/matches/${matchId}/turn`).set('Authorization', authHeader)
       .send({ actions: [{ type: 'END_TURN' }] });
     expect(after.status).toBe(409);
+  });
+});
+
+describe('Hardening 2026-12-04 (HTTP)', () => {
+  const OTHER = '44444444-4444-4444-8444-444444444444';
+  const FOREIGN_TEAM = '55555555-5555-4555-8555-555555555555';
+
+  it('M4: POST /matchmaking/challenge is gone (404)', async () => {
+    const res = await request(app).post('/matchmaking/challenge').set('Authorization', authHeader)
+      .send({ teamId: HUMAN_TEAM, opponentId: OTHER });
+    expect(res.status).toBe(404);
+  });
+
+  it('M8: /matches/pve with someone else\'s team → 404, not 500', async () => {
+    db.teams.set(FOREIGN_TEAM, { ...db.teams.get(HUMAN_TEAM)!, user_id: OTHER });
+    const mine = await request(app).post('/matches/pve').set('Authorization', authHeader)
+      .send({ myTeamId: FOREIGN_TEAM, fableTeamId: FABLE_TEAM });
+    expect(mine.status).toBe(404);
+    const theirs = await request(app).post('/matches/pve').set('Authorization', authHeader)
+      .send({ myTeamId: HUMAN_TEAM, fableTeamId: FOREIGN_TEAM });
+    expect(theirs.status).toBe(404);
+  });
+
+  it('M8: unknown team id → 404', async () => {
+    const res = await request(app).post('/matches/pve').set('Authorization', authHeader)
+      .send({ myTeamId: '66666666-6666-4666-8666-666666666666', fableTeamId: FABLE_TEAM });
+    expect(res.status).toBe(404);
+  });
+
+  it('M11: GET /matches/not-a-uuid → 404, not a 500', async () => {
+    const res = await request(app).get('/matches/not-a-uuid').set('Authorization', authHeader);
+    expect(res.status).toBe(404);
+  });
+
+  it('M7: per-user cap on active online PvE matches → 429', async () => {
+    let last = 200;
+    for (let i = 0; i < 8 && last === 200; i++) {
+      const r = await request(app).post('/matches/pve').set('Authorization', authHeader)
+        .send({ myTeamId: HUMAN_TEAM, fableTeamId: FABLE_TEAM });
+      last = r.status;
+    }
+    expect(last).toBe(429);
   });
 });

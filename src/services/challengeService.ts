@@ -113,7 +113,9 @@ export async function acceptChallenge(
       challenge.opponent_id,
       challenge.challenger_team_id,
       acceptingTeamId,
-      config.game.turnDeadlineHours
+      config.game.turnDeadlineHours,
+      false,
+      client, // M6: same transaction as the challenge UPDATE
     );
 
     await client.query(
@@ -242,7 +244,9 @@ export async function claimInvite(
     const { matchId } = await createMatch(
       inv.challenger_id, claimerId,
       inv.challenger_team_id, claimerTeamId,
-      config.game.turnDeadlineHours
+      config.game.turnDeadlineHours,
+      false,
+      client, // M6: same transaction as the invite UPDATE
     );
 
     await client.query(

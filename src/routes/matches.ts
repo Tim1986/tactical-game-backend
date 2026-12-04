@@ -8,7 +8,15 @@ import { FABLE_RANDOM_TEAM_ID } from '../config/fableTeams.js';
 export const matchRouter = Router();
 matchRouter.use(requireAuth);
 
-import { SubmitTurnSchema, SubmitRodActionSchema } from './turnActionSchema.js';
+import { SubmitTurnSchema, SubmitRodActionSchema, SubmitRodEndTurnSchema } from './turnActionSchema.js';
+
+// M11: a non-UUID :id used to reach Postgres (22P02) and surface as a 500 +
+// Sentry event. Every :id route answers 404 instead.
+const MatchIdSchema = z.string().uuid();
+matchRouter.param('id', (_req: Request, res: Response, next, id: string) => {
+  if (!MatchIdSchema.safeParse(id).success) { Errors.notFound(res, 'Match'); return; }
+  next();
+});
 
 const ROD_ONLINE_ENABLED = process.env.ROD_ONLINE_ENABLED === 'true';
 
@@ -49,7 +57,7 @@ matchRouter.post('/:id/action', async (req: Request, res: Response): Promise<voi
   const parsed = SubmitRodActionSchema.safeParse(req.body);
   if (!parsed.success) { Errors.validation(res, 'Invalid action data', parsed.error.flatten()); return; }
   try {
-    const r = await matchService.submitRodAction(req.params.id, req.user!.id, parsed.data.action, parsed.data.seq);
+    const r = await matchService.submitRodAction(req.params.id, req.user!.id, parsed.data.action, parsed.data.seq, parsed.data.turnNumber);
     sendSuccess(res, r);
   } catch (err) {
     if (err instanceof matchService.MatchNotFoundError) { Errors.notFound(res, 'Match'); return; }
@@ -57,6 +65,7 @@ matchRouter.post('/:id/action', async (req: Request, res: Response): Promise<voi
     if (err instanceof matchService.MatchNotActiveError) { Errors.conflict(res, 'This match is no longer active'); return; }
     if (err instanceof matchService.NotYourTurnError) { Errors.forbidden(res); return; }
     if (err instanceof matchService.SeqMismatchError) { Errors.conflict(res, err.message); return; }
+    if (err instanceof matchService.ActionConflictError) { Errors.conflict(res, err.message); return; }
     if (err instanceof matchService.TurnValidationError) { Errors.validation(res, err.message); return; }
     throw err;
   }
@@ -64,14 +73,17 @@ matchRouter.post('/:id/action', async (req: Request, res: Response): Promise<voi
 
 matchRouter.post('/:id/end-turn', async (req: Request, res: Response): Promise<void> => {
   if (!ROD_ONLINE_ENABLED) { sendError(res, 501, 'NOT_IMPLEMENTED', 'Roll-on-demand is not enabled'); return; }
+  const parsedEnd = SubmitRodEndTurnSchema.safeParse(req.body ?? {});
+  if (!parsedEnd.success) { Errors.validation(res, 'Invalid end-turn data', parsedEnd.error.flatten()); return; }
   try {
-    const r = await matchService.submitRodEndTurn(req.params.id, req.user!.id);
-    sendSuccess(res, { events: r.events, matchOver: r.matchOver, winnerId: r.winnerId, updatedState: r.updatedState, match: { id: r.match.id, status: r.match.status, activePlayerId: r.match.active_player_id, turnNumber: r.match.turn_number, turnDeadline: r.match.turn_deadline, winnerId: r.match.winner_id, isPve: r.match.is_pve ?? false } });
+    const r = await matchService.submitRodEndTurn(req.params.id, req.user!.id, parsedEnd.data.turnNumber);
+    sendSuccess(res, { replayed: r.replayed ?? false, events: r.events, matchOver: r.matchOver, winnerId: r.winnerId, updatedState: r.updatedState, match: { id: r.match.id, status: r.match.status, activePlayerId: r.match.active_player_id, turnNumber: r.match.turn_number, turnDeadline: r.match.turn_deadline, winnerId: r.match.winner_id, isPve: r.match.is_pve ?? false } });
   } catch (err) {
     if (err instanceof matchService.MatchNotFoundError) { Errors.notFound(res, 'Match'); return; }
     if (err instanceof matchService.MatchAccessError) { Errors.forbidden(res); return; }
     if (err instanceof matchService.MatchNotActiveError) { Errors.conflict(res, 'This match is no longer active'); return; }
     if (err instanceof matchService.NotYourTurnError) { Errors.forbidden(res); return; }
+    if (err instanceof matchService.ActionConflictError) { Errors.conflict(res, err.message); return; }
     if (err instanceof matchService.TurnValidationError) { Errors.validation(res, err.message); return; }
     throw err;
   }
@@ -118,8 +130,15 @@ matchRouter.post('/pve', async (req: Request, res: Response): Promise<void> => {
   const parsed = CreatePveMatchSchema.safeParse(req.body);
   if (!parsed.success) { Errors.validation(res, parsed.error.message); return; }
   const { myTeamId, fableTeamId, difficulty } = parsed.data;
-  const { matchId, state } = await matchService.createPveMatch(req.user!.id, myTeamId, fableTeamId, difficulty ?? 'hard');
-  sendSuccess(res, { matchId, state });
+  try {
+    const { matchId, state } = await matchService.createPveMatch(req.user!.id, myTeamId, fableTeamId, difficulty ?? 'hard');
+    sendSuccess(res, { matchId, state });
+  } catch (err) {
+    // M8: unknown / foreign / inactive team → 404, not a 500.
+    if (err instanceof matchService.MatchTeamNotFoundError) { Errors.notFound(res, 'Team'); return; }
+    if (err instanceof matchService.PveLimitError) { sendError(res, 429, 'PVE_LIMIT', err.message); return; }
+    throw err;
+  }
 });
 
 matchRouter.post('/:id/forfeit', async (req: Request, res: Response): Promise<void> => {
