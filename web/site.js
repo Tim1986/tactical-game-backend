@@ -66,7 +66,8 @@
         name: form.name.value.trim(),
         email: form.email.value.trim(),
         topic: form.topic.value,
-        message: form.message.value.trim()
+        message: form.message.value.trim(),
+        website: form.website ? form.website.value : ''
       };
       if (!data.name || !data.email || !data.message) {
         setStatus('Please fill in your name, email, and message.', 'err');

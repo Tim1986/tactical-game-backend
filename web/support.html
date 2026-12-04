@@ -60,6 +60,10 @@
           <label for="message">Message</label>
           <textarea id="message" name="message" maxlength="4000" required placeholder="Tell us what's going on. For bugs, include your device and what you were doing."></textarea>
         </div>
+        <div class="field" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+          <label for="website">Leave this field empty</label>
+          <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+        </div>
         <button type="submit" class="btn" id="support-submit">Send Message</button>
         <div class="form-status" id="support-status" role="status" aria-live="polite"></div>
       </form>

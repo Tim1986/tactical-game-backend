@@ -7,6 +7,7 @@ import { config } from '../config/index.js';
 import { sendSuccess, sendError } from '../utils/response.js';
 import { sendSupportMessage, isEmailEnabled } from '../services/email.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 
 // Compiles to CommonJS, so __dirname is available natively.
 // backend/dist/routes/web.js -> backend/web  (and src/routes -> backend/web in dev)
@@ -62,7 +63,13 @@ const supportSchema = z.object({
 });
 
 webRouter.post('/api/support', supportLimiter, async (req: Request, res: Response): Promise<void> => {
-  const parsed = supportSchema.safeParse(req.body ?? {});
+  // A filled honeypot gets a fake success so the bot learns nothing (audit WEB 3).
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    sendSuccess(res, { sent: true });
+    return;
+  }
+  const parsed = supportSchema.safeParse(body);
   if (!parsed.success) {
     sendError(res, 422, 'VALIDATION_ERROR', 'Please provide your name, a valid email, and a message.');
     return;
@@ -77,6 +84,7 @@ webRouter.post('/api/support', supportLimiter, async (req: Request, res: Respons
   const result = await sendSupportMessage({ name, email, topic, message });
   if (!result.ok) {
     logger.error({ result }, 'Support message failed to send');
+    captureError(new Error('Support message failed to send'), { result });
     sendError(res, 502, 'SEND_FAILED', `We couldn't send your message. Please email us directly at ${config.web.supportEmail}.`);
     return;
   }
@@ -92,14 +100,18 @@ const KIND_MAP: Record<string, { scheme: string; label: string }> = {
   i: { scheme: 'invite', label: 'Challenge' },
 };
 
-function fallbackUrl(): string {
-  // Prefer a real store; before listings exist, use the download page.
-  return (
-    config.web.appStoreUrl ||
-    config.web.playStoreUrl ||
-    config.web.downloadFallbackUrl ||
-    '/'
-  );
+/**
+ * Store for this visitor: Android → Google Play, iOS → App Store, anything else
+ * the first store that exists. Before listings exist, the download page.
+ */
+export function fallbackUrl(userAgent = ''): string {
+  const ua = userAgent.toLowerCase();
+  const play = config.web.playStoreUrl;
+  const apple = config.web.appStoreUrl;
+  const dl = config.web.downloadFallbackUrl;
+  if (/android/.test(ua)) return play || dl || '/';
+  if (/iphone|ipad|ipod|macintosh.*mobile/.test(ua)) return apple || dl || '/';
+  return apple || play || dl || '/';
 }
 
 webRouter.get('/l/:kind/:token', (req: Request, res: Response): void => {
@@ -114,7 +126,8 @@ webRouter.get('/l/:kind/:token', (req: Request, res: Response): void => {
   }
 
   const appUrl = `${config.web.appScheme}://${kind.scheme}/${token}`;
-  const store = fallbackUrl();
+  const store = fallbackUrl(String(req.headers['user-agent'] ?? ''));
+  res.setHeader('Vary', 'User-Agent');
   const title = `Edenmar — ${kind.label}`;
   const desc =
     kind.scheme === 'invite'
@@ -125,12 +138,12 @@ webRouter.get('/l/:kind/:token', (req: Request, res: Response): void => {
   const nonce = crypto.randomBytes(16).toString('base64');
   res.setHeader(
     'Content-Security-Policy',
-    `default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'`
+    `default-src 'self'; img-src 'self' data:; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'`
   );
   const isInvite = kind.scheme === 'invite';
   const inviteCodeHtml = isInvite
-    ? `<div style="margin:16px 0;padding:12px 20px;background:#e9dcb4;border:1px solid #cdbb8a;border-radius:8px;font-family:monospace;font-size:22px;letter-spacing:3px;color:#2e2013">${esc(token)}</div>
-       <p style="font-size:13px;color:#7a6c50">Already installed? Open the app and tap <strong>Have an invite code?</strong> on the home screen, then enter the code above.</p>`
+    ? `<div class="code">${esc(token)}</div>
+       <p class="hint">Already installed? Open the app and tap <strong>Have an invite code?</strong> on the home screen, then enter the code above.</p>`
     : '';
   res.type('html').send(`<!doctype html>
 <html lang="en">
@@ -143,7 +156,7 @@ webRouter.get('/l/:kind/:token', (req: Request, res: Response): void => {
 <meta property="og:image" content="${esc(config.web.origin)}/assets/icon.png" />
 <meta name="description" content="${esc(desc)}" />
 <link rel="icon" href="/assets/favicon.png" />
-<style>
+<style nonce="${nonce}">
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:#f1e7c9;
          color:#2e2013; font-family:Georgia,serif; text-align:center; padding:24px; }
   .box { max-width:420px; }
@@ -153,6 +166,9 @@ webRouter.get('/l/:kind/:token', (req: Request, res: Response): void => {
   a.btn { display:inline-block; margin-top:18px; padding:13px 26px; border-radius:6px;
           background:#b8892e; color:#2e2013; border:1px solid #8a6a1f; font-weight:bold;
           text-decoration:none; }
+  .code { margin:16px 0; padding:12px 20px; background:#e9dcb4; border:1px solid #cdbb8a; border-radius:8px;
+          font-family:monospace; font-size:22px; letter-spacing:3px; color:#2e2013; }
+  .hint { font-size:13px; }
 </style>
 </head>
 <body>

@@ -1,4 +1,5 @@
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -306,7 +307,7 @@ export async function requestPasswordReset(email: string): Promise<void> {
   // account answers as fast as a missing one (no timing oracle).
   setImmediate(() => {
     issueResetCode(user.id, user.email).catch((err) => {
-      logger.error({ err }, 'Password reset issue failed (non-fatal)');
+      logger.error({ err }, 'Password reset issue failed (non-fatal)'); captureError(err, { msg: 'Password reset issue failed (non-fatal)' });
     });
   });
 }

@@ -19,9 +19,14 @@ import { webRouter, WEB_ROOT, webNotFound } from './routes/web.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requireAppVersion } from './middleware/versionCheck.js';
 import { sendSuccess } from './utils/response.js';
+import { pingDatabase } from './db/pool.js';
 
 export function createApp(): express.Application {
   const app = express();
+  // UNVERIFIED (audit WEB 3, 2026-12-04): 1 hop is right for app traffic that hits
+  // *.up.railway.app directly. Site traffic is Cloudflare → Railway → app, where req.ip
+  // may be a shared Cloudflare edge address. Not changed without seeing req.ip /
+  // X-Forwarded-For in prod logs; see mobile DECISIONS_FOR_REVIEW.md (WEB-TRUST-PROXY).
   app.set('trust proxy', 1);
   // CSP tuned for the marketing site: same-origin scripts, same-origin + Google Fonts
   // styles, self + data images. The /l/ smart-link route overrides this per response
@@ -53,7 +58,13 @@ export function createApp(): express.Application {
   // Coarse per-IP limiter before body parsing so malformed bodies are rate limited too (audit S3).
   app.use(rateLimit({ windowMs: 60_000, max: 600, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } }));
   app.use(express.json({ limit: '100kb' }));
-  app.get('/health', (_req: express.Request, res: express.Response) => { sendSuccess(res, { status: 'ok', timestamp: new Date().toISOString() }); });
+  // Audit WEB 1: /health touches the DB (SELECT 1, 2 s cap) so an uptime monitor sees a dead Postgres.
+  app.get('/health', async (_req: express.Request, res: express.Response) => {
+    const db = await pingDatabase(2000);
+    const body = { status: db ? 'ok' : 'degraded', db: db ? 'ok' : 'down', timestamp: new Date().toISOString() };
+    if (db) sendSuccess(res, body);
+    else res.status(503).json({ success: false, data: body, error: { code: 'DB_UNAVAILABLE', message: 'Database unreachable' } });
+  });
 
   // Public website: dynamic routes (smart links, support, config, association files)
   // first, then static assets from backend/web (serves index.html at '/').

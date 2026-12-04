@@ -3,22 +3,23 @@ import { runMatchmakingJob, runDeadlineEnforcer } from '../services/matchmakingS
 import { refreshLeaderboardSnapshot } from '../services/leaderboardService.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 
 export function startBackgroundJobs(): void {
   const matchmakingIntervalMs = config.game.matchmakingIntervalSeconds * 1000;
   const matchmakingJob = setInterval(() => {
-    runMatchmakingJob().catch((err: unknown) => { logger.error({ err }, 'Matchmaking job failed'); });
+    runMatchmakingJob().catch((err: unknown) => { logger.error({ err }, 'Matchmaking job failed'); captureError(err, { msg: 'Matchmaking job failed' }); });
   }, matchmakingIntervalMs);
   logger.info({ intervalSeconds: config.game.matchmakingIntervalSeconds }, 'Matchmaking job started');
 
   cron.schedule('*/5 * * * *', () => {
-    runDeadlineEnforcer().catch((err: unknown) => { logger.error({ err }, 'Deadline enforcer job failed'); });
+    runDeadlineEnforcer().catch((err: unknown) => { logger.error({ err }, 'Deadline enforcer job failed'); captureError(err, { msg: 'Deadline enforcer job failed' }); });
   });
   logger.info('Deadline enforcer started (every 5 minutes)');
 
   // Refresh leaderboard snapshot once per day at 00:05 UTC
   cron.schedule('5 0 * * *', () => {
-    refreshLeaderboardSnapshot().catch((err: unknown) => { logger.error({ err }, 'Leaderboard refresh failed'); });
+    refreshLeaderboardSnapshot().catch((err: unknown) => { logger.error({ err }, 'Leaderboard refresh failed'); captureError(err, { msg: 'Leaderboard refresh failed' }); });
   });
   logger.info('Leaderboard daily refresh started (00:05 UTC)');
 

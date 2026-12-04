@@ -3,6 +3,7 @@ import { createMatch, timeoutMatch, healStuckFableMatches, TeamUnitsMissingError
 import { notifyMatchPlayers } from './notificationService.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 
 export class AlreadyInQueueError extends Error { constructor() { super('You are already in the matchmaking queue'); this.name = 'AlreadyInQueueError'; } }
 export class NotInQueueError extends Error { constructor() { super('You are not in the matchmaking queue'); this.name = 'NotInQueueError'; } }
@@ -113,7 +114,7 @@ export async function runMatchmakingJob(): Promise<void> {
               if (bad === p1) break;
               continue;
             }
-            logger.error({ err, p1: p1.user_id, p2: p2.user_id }, 'Failed to create match during matchmaking');
+            logger.error({ err, p1: p1.user_id, p2: p2.user_id }, 'Failed to create match during matchmaking'); captureError(err, { msg: 'Failed to create match during matchmaking', p1: p1.user_id, p2: p2.user_id });
           }
         }
       }
@@ -149,7 +150,7 @@ export async function runDeadlineEnforcer(): Promise<void> {
   for (const match of expiredMatches.rows) {
     try {
       await timeoutMatch(match.id);
-    } catch (err) { logger.error({ err, matchId: match.id }, 'Failed to enforce deadline for match'); }
+    } catch (err) { logger.error({ err, matchId: match.id }, 'Failed to enforce deadline for match'); captureError(err, { msg: 'Failed to enforce deadline for match', matchId: match.id }); }
   }
   // B1: re-run Fable's turn for PvE matches orphaned on Fable-to-move.
   await healStuckFableMatches();

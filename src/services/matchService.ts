@@ -10,6 +10,7 @@ import { buildInitialState, buildUnitInstance, FABLE_PLAYER_ID, FABLE_HP_SCALE }
 import { isFableTeamId, resolveFableTeam } from '../config/fableTeams.js';
 import { calculateElo, calculateXpGain } from './eloService.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 import { notifyUser } from './notificationService.js';
 import { evaluateAchievements } from './achievementService.js';
 import { OptimalBrain } from '../ai/aiBrain.js';
@@ -181,7 +182,7 @@ export async function getMatchWithPlayers(matchId: string, requestingUserId: str
         const healed = (await query<MatchRow>('SELECT * FROM matches WHERE id = $1', [matchId])).rows[0];
         if (healed) return { match: { ...row, ...healed }, playerOneUsername: row.p1_username, playerTwoUsername: row.p2_username };
       }
-    } catch (err) { logger.error({ err, matchId }, 'Fable self-heal on GET failed'); }
+    } catch (err) { logger.error({ err, matchId }, 'Fable self-heal on GET failed'); captureError(err, { msg: 'Fable self-heal on GET failed', matchId }); }
   }
   return { match: row, playerOneUsername: row.p1_username, playerTwoUsername: row.p2_username };
 }
@@ -324,7 +325,7 @@ async function applyFableTurns(
     } catch (err) {
       // The human's turn is already committed: do not answer 500. Leave the
       // match on Fable to move; a later GET / the deadline job heals it.
-      logger.error({ err, matchId }, 'Fable turn plan failed; left for the heal path');
+      logger.error({ err, matchId }, 'Fable turn plan failed; left for the heal path'); captureError(err, { msg: 'Fable turn plan failed; left for the heal path', matchId });
       return { state, events: [], matchOver: false, winnerId: null, match: null };
     }
     return await writeFablePlan(matchId, expectedTurnNumber, state, humanPlayerId, fablePlayerId, plan, priorEvents);
@@ -729,7 +730,7 @@ async function finalizeMatch(
   // restarted it. Nothing about awarding a badge should be able to do that.
   const evaluateSafely = (userId: string) => {
     evaluateAchievements(userId).catch((err) => {
-      logger.error({ err, userId }, 'Achievement evaluation failed (non-fatal)');
+      logger.error({ err, userId }, 'Achievement evaluation failed (non-fatal)'); captureError(err, { msg: 'Achievement evaluation failed (non-fatal)', userId });
     });
   };
   // Audit 4: only after the caller's transaction commits (dropped on rollback).
@@ -798,7 +799,7 @@ export async function healStuckFableMatch(row: MatchRow): Promise<boolean> {
 export async function healStuckFableMatches(): Promise<void> {
   const r = await query<MatchRow>('SELECT * FROM matches WHERE status = $1 AND is_pve = TRUE AND active_player_id = $2', ['active', FABLE_PLAYER_ID]);
   for (const row of r.rows) {
-    try { await healStuckFableMatch(row); } catch (err) { logger.error({ err, matchId: row.id }, 'Failed to heal stuck Fable match'); }
+    try { await healStuckFableMatch(row); } catch (err) { logger.error({ err, matchId: row.id }, 'Failed to heal stuck Fable match'); captureError(err, { msg: 'Failed to heal stuck Fable match', matchId: row.id }); }
   }
 }
 
@@ -830,7 +831,7 @@ function planFableTurns(
       // B1: brain/engine failure on this turn: degrade it to a plain END_TURN.
       // (In round 1 a bare END_TURN can itself be illegal; then this rethrows
       // and the deadline-job self-heal retries.)
-      logger.error({ err, turnNumber: currentState.turnNumber }, 'Fable turn failed: falling back to END_TURN');
+      logger.error({ err, turnNumber: currentState.turnNumber }, 'Fable turn failed: falling back to END_TURN'); captureError(err, { msg: 'Fable turn failed: falling back to END_TURN', turnNumber: currentState.turnNumber });
       fableActions = [{ type: 'END_TURN' }];
       turnResult = processTurn(currentState, fableActions, fablePlayerId, humanPlayerId, fablePlayerId, abilityMap);
     }

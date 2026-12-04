@@ -20,6 +20,7 @@
  */
 import { sendEmail } from './email.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 
 export async function sendPasswordResetEmail(to: string, code: string): Promise<boolean> {
   const text =
@@ -56,6 +57,7 @@ export async function sendPasswordResetEmail(to: string, code: string): Promise<
       { disabled: result.disabled, error: result.error },
       'Password reset code was stored but the email could NOT be delivered',
     );
+    if (!result.disabled) captureError(new Error('Password reset email not delivered'), { error: result.error });
   }
   return result.ok;
 }
