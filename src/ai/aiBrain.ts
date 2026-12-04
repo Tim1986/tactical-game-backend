@@ -72,6 +72,7 @@ import { isInAoe } from '../game/boardUtils.js';
 import {
   BURNING_DAMAGE_PER_STACK, missChanceOf, WEAKENED_DAMAGE_REDUCTION,
   OPPORTUNIST_BONUS_BY_CLASS, VENGEFUL_BONUS_BY_CLASS, executeWouldFail, resolveTargets,
+  willDieToStartTick,
 } from '../game/abilityExecutor.js';
 
 // ---------------------------------------------------------------------------
@@ -378,9 +379,9 @@ export function willBlockOwnAction(u: UnitInstance, slug: string): boolean {
  * chosen for a round-1 commitment.
  */
 export function willDieToOwnTick(u: UnitInstance): boolean {
-  const burning = u.statusEffects.find((e) => e.slug === 'burning');
-  if (!burning) return false;
-  return u.currentHealth <= BURNING_DAMAGE_PER_STACK * burning.stacks;
+  // Delegates to the engine's predicate so the two can never disagree
+  // (e.g. the Undying exemption — audit 2026-12-04 finding 1).
+  return willDieToStartTick(u);
 }
 
 /** Whether an ability's effects include damage at all — the only thing a
@@ -2781,6 +2782,15 @@ export class OptimalBrain implements AIBrain {
       // and dead units always, so the brain returns bare END_TURN and the
       // harness/server pre-flight appends the unit to initiative.order
       // directly. (V3 Bug A + v6 engine frozen-join rule.)
+      // Group 1d — hold-position commit for a usable unit that is not
+      // rooted but has nowhere to go and nothing to hit (audit 2026-12-04
+      // finding 2): a zero-distance MOVE is legal and commits it.
+      if (usable.length > 0) {
+        return [
+          { type: 'MOVE', unitInstanceId: usable[0].instanceId, destination: usable[0].position },
+          { type: 'END_TURN' },
+        ];
+      }
       if (uncommitted.length > 0) {
         return [{ type: 'END_TURN' }];
       }
