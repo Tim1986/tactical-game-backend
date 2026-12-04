@@ -95,6 +95,12 @@ function fakeQuery(text: string, params: unknown[] = []) {
     if (team && team.user_id === userId && team.is_active) return { rows: [{ id }], rowCount: 1 };
     return { rows: [], rowCount: 0 };
   }
+  if (t.startsWith('SELECT 1 FROM TEAMS T JOIN USERS U')) {
+    const team = teams[params[0] as string];
+    const user = users[params[1] as string];
+    const ok = !!team && team.user_id === params[1] && team.is_active && !!user && user.deleted_at === null;
+    return { rows: ok ? [{}] : [], rowCount: ok ? 1 : 0 };
+  }
   if (t.startsWith('SELECT * FROM USERS WHERE ID =') || t.startsWith('SELECT ID, USERNAME')) {
     const id = params[0] as string;
     const user = users[id];

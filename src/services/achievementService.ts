@@ -145,21 +145,28 @@ export async function evaluateAchievements(userId: string): Promise<string[]> {
   if (newlyUnlocked.length === 0) return [];
 
   // Insert with notified_at NULL so the client can drain and show banners
-  await withTransaction(async (client) => {
+  // Audit 6: only rows THIS call inserted get a push (a concurrent evaluation
+  // that lost the ON CONFLICT race stays silent).
+  const inserted = await withTransaction(async (client) => {
+    const out: string[] = [];
     for (const slug of newlyUnlocked) {
-      await client.query(
+      const r = await client.query<{ achievement_slug: string }>(
         `INSERT INTO user_achievements (user_id, achievement_slug, notified_at)
          VALUES ($1, $2, NULL)
-         ON CONFLICT DO NOTHING`,
+         ON CONFLICT DO NOTHING
+         RETURNING achievement_slug`,
         [userId, slug]
       );
+      if (r.rows.length > 0) out.push(slug);
     }
+    return out;
   });
 
-  logger.info({ userId, newlyUnlocked }, 'Achievements unlocked');
+  if (inserted.length === 0) return [];
+  logger.info({ userId, newlyUnlocked: inserted }, 'Achievements unlocked');
 
   // Fire-and-forget push notifications
-  for (const slug of newlyUnlocked) {
+  for (const slug of inserted) {
     const def = defsResult.rows.find((d) => d.slug === slug);
     if (def) {
       setImmediate(() => {
@@ -171,7 +178,7 @@ export async function evaluateAchievements(userId: string): Promise<string[]> {
     }
   }
 
-  return newlyUnlocked;
+  return inserted;
 }
 
 // ---------------------------------------------------------------

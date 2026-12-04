@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import crypto from 'node:crypto';
 import { query, withTransaction } from '../db/pool.js';
+import { onCommit } from '../db/afterCommit.js';
 import { createMatch } from './matchService.js';
 import { notifyUser } from './notificationService.js';
 import { config } from '../config/index.js';
@@ -81,6 +82,19 @@ export async function issueChallenge(
   return { challengeId, opponentUsername: opponent.username, status: 'pending' };
 }
 
+async function challengerStillValid(
+  client: { query: (text: string, params?: unknown[]) => Promise<{ rows: unknown[] }> },
+  challengerId: string,
+  teamId: string,
+): Promise<boolean> {
+  const r = await client.query(
+    `SELECT 1 FROM teams t JOIN users u ON u.id = t.user_id
+     WHERE t.id = $1 AND t.user_id = $2 AND t.is_active = TRUE AND u.deleted_at IS NULL`,
+    [teamId, challengerId],
+  );
+  return r.rows.length > 0;
+}
+
 // Accept a challenge — opponent picks their team and the match is created
 export async function acceptChallenge(
   challengeId: string,
@@ -108,6 +122,11 @@ export async function acceptChallenge(
     );
     if (!teamResult.rows[0]) throw new ChallengeError('Team not found');
 
+    // Audit 7: the challenger must still exist and still own an active team.
+    if (!(await challengerStillValid(client, challenge.challenger_id, challenge.challenger_team_id))) {
+      throw new ChallengeError('This challenge is no longer available');
+    }
+
     const { matchId } = await createMatch(
       challenge.challenger_id,
       challenge.opponent_id,
@@ -124,7 +143,7 @@ export async function acceptChallenge(
     );
 
     // Notify challenger their challenge was accepted
-    setImmediate(() => {
+    onCommit(client, () => {
       void notifyUser(challenge.challenger_id, 'CHALLENGE_ACCEPTED', {
         matchId,
         opponentUsername: challenge.opponent_username,
@@ -241,6 +260,11 @@ export async function claimInvite(
     );
     if (!teamResult.rows[0]) throw new InviteError('Team not found');
 
+    // Audit 7: the inviter must still exist and still own an active team.
+    if (!(await challengerStillValid(client, inv.challenger_id, inv.challenger_team_id))) {
+      throw new InviteError('This invite is no longer available');
+    }
+
     const { matchId } = await createMatch(
       inv.challenger_id, claimerId,
       inv.challenger_team_id, claimerTeamId,
@@ -254,7 +278,7 @@ export async function claimInvite(
       [claimerId, matchId, inv.id]
     );
 
-    setImmediate(() => {
+    onCommit(client, () => {
       void notifyUser(inv.challenger_id, 'CHALLENGE_ACCEPTED', { matchId, opponentUsername: '' });
     });
 

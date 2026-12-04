@@ -1,3 +1,4 @@
+import { FABLE_PLAYER_ID } from '../game/initialState.js';
 import { query } from '../db/pool.js';
 
 export interface LeaderboardEntry {
@@ -61,9 +62,12 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
      FROM users u
      LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
        AND m.status = 'completed'
+     WHERE u.deleted_at IS NULL AND u.id <> $1
      GROUP BY u.id
-     ORDER BY u.elo DESC
-     LIMIT 10`
+     HAVING COUNT(m.id) > 0
+     ORDER BY u.elo DESC, u.id
+     LIMIT 10`,
+    [FABLE_PLAYER_ID]
   );
 
   return liveResult.rows.map((r, i) => ({
@@ -92,11 +96,13 @@ export async function refreshLeaderboardSnapshot(): Promise<void> {
        FROM users u
        LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
          AND m.status = 'completed'
+       WHERE u.deleted_at IS NULL AND u.id <> $2
        GROUP BY u.id
+       HAVING COUNT(m.id) > 0
        ORDER BY u.elo DESC, u.id
        LIMIT 10
      ) t`,
-    [new Date().toISOString()]
+    [new Date().toISOString(), FABLE_PLAYER_ID]
   );
 }
 

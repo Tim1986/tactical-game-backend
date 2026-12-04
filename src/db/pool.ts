@@ -1,6 +1,7 @@
 import { Pool, PoolClient } from 'pg';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { beginAfterCommit, flushAfterCommit, discardAfterCommit } from './afterCommit.js';
 
 // Single shared pool — never create more than one.
 export const pool = new Pool({
@@ -34,10 +35,13 @@ export async function withTransaction<T>(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    beginAfterCommit(client);
     const result = await fn(client);
     await client.query('COMMIT');
+    flushAfterCommit(client);
     return result;
   } catch (err) {
+    discardAfterCommit(client);
     await client.query('ROLLBACK');
     throw err;
   } finally {

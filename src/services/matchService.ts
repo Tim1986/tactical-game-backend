@@ -1,4 +1,5 @@
 import { query, withTransaction } from '../db/pool.js';
+import { onCommit } from '../db/afterCommit.js';
 import { MatchState, TurnAction, UnitInstance, BoardPosition, GameEvent, MoveAction, ChargeAction, UseAbilityAction } from '../types/matchState.js';
 import { AbilityDefinition, UnitDefinition } from '../types/index.js';
 // area_shape / self_status have no DB columns — overlay them from gameData or
@@ -731,7 +732,8 @@ async function finalizeMatch(
       logger.error({ err, userId }, 'Achievement evaluation failed (non-fatal)');
     });
   };
-  setImmediate(() => {
+  // Audit 4: only after the caller's transaction commits (dropped on rollback).
+  onCommit(client, () => {
     if (match.player_one_id !== FABLE_PLAYER_ID) evaluateSafely(match.player_one_id);
     if (match.player_two_id !== FABLE_PLAYER_ID) evaluateSafely(match.player_two_id);
   });

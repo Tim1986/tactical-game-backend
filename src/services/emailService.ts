@@ -21,7 +21,7 @@
 import { sendEmail } from './email.js';
 import { logger } from '../utils/logger.js';
 
-export async function sendPasswordResetEmail(to: string, code: string): Promise<void> {
+export async function sendPasswordResetEmail(to: string, code: string): Promise<boolean> {
   const text =
     `Your password reset code is: ${code}\n\n` +
     'Enter this code in the app to choose a new password. ' +
@@ -57,4 +57,5 @@ export async function sendPasswordResetEmail(to: string, code: string): Promise<
       'Password reset code was stored but the email could NOT be delivered',
     );
   }
+  return result.ok;
 }

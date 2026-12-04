@@ -1,5 +1,5 @@
 import { applyLoadoutRule } from '../game/teamLoadout.js';
-import { query } from '../db/pool.js';
+import { query, withTransaction } from '../db/pool.js';
 import { Team, UnitCustomization, UUID } from '../types/index.js';
 import { validateUnitAccess } from './unitService.js';
 
@@ -95,14 +95,26 @@ export async function createTeam(input: CreateTeamInput): Promise<Team> {
   const units = await validateTeamInput({ name, unitIds, userId, accountLevel });
   const customizations = resolveCustomizations(unitIds, unitCustomizations ?? [], units);
 
-  const result = await query<TeamRow>(
+  // Audit 2: the team-count cap applies to creates only, checked under a
+  // per-user advisory lock so parallel POSTs cannot both pass it.
+  const result = await withTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`teams:${userId}`]);
+    const countResult = await client.query<{ count: string }>(
+      'SELECT COUNT(*) as count FROM teams WHERE user_id = $1 AND is_active = TRUE',
+      [userId]
+    );
+    if (parseInt(countResult.rows[0].count, 10) >= MAX_TEAMS_PER_USER) {
+      throw new TeamValidationError(`You can have at most ${MAX_TEAMS_PER_USER} teams`);
+    }
+    return client.query<TeamRow>(
     `INSERT INTO teams (user_id, name, unit_ids, placement, unit_customizations)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING id, user_id, name, unit_ids, placement, unit_customizations, is_active, created_at`,
     [userId, name.trim(), JSON.stringify(unitIds),
      JSON.stringify(placement || [{x:1,y:1},{x:1,y:3},{x:1,y:5},{x:1,y:7}]),
      JSON.stringify(customizations)]
-  );
+    );
+  });
 
   return rowToTeam(result.rows[0]);
 }
@@ -130,7 +142,10 @@ export async function updateTeam(input: UpdateTeamInput): Promise<Team> {
   const newUnitIds = unitIds ?? existing.unitIds;
   const newPlacement = placement ?? existing.placement ?? [{x:1,y:1},{x:1,y:3},{x:1,y:5},{x:1,y:7}];
 
-  const units = await validateTeamInput({ name: newName, unitIds: newUnitIds, userId, accountLevel });
+  const lineupUnchanged = JSON.stringify(newUnitIds) === JSON.stringify(existing.unitIds);
+  const units = await validateTeamInput({
+    name: newName, unitIds: newUnitIds, userId, accountLevel, skipClassCap: lineupUnchanged,
+  });
   const newCustomizations = resolveCustomizations(
     newUnitIds,
     unitCustomizations ?? existing.unitCustomizations ?? [],
@@ -206,8 +221,9 @@ async function validateTeamInput(input: {
   unitIds: string[];
   userId: string;
   accountLevel: number;
+  skipClassCap?: boolean;
 }): Promise<import('../types/index.js').UnitDefinition[]> {
-  const { name, unitIds, userId, accountLevel } = input;
+  const { name, unitIds, accountLevel } = input;
 
   if (!name || name.trim().length < 1 || name.trim().length > 40) {
     throw new TeamValidationError('Team name must be between 1 and 40 characters');
@@ -225,26 +241,29 @@ async function validateTeamInput(input: {
     );
   }
 
-  // Check class duplicate cap
+  // Check class duplicate cap (audit 1: count SLOTS, not distinct rows —
+  // twins are the same unit id repeated, which ANY($1) returns once).
+  // An update that keeps the stored lineup unchanged is exempt, so a legacy
+  // over-cap team can still be renamed or re-placed; only new lineups are checked.
+  if (!input.skipClassCap) assertClassCap(unitIds, units);
+
+  return units;
+}
+
+/** Audit 1: MAX_DUPLICATES_PER_CLASS per slot (matches the app's MAX_PER_CLASS = 2). */
+export function assertClassCap(
+  unitIds: string[],
+  units: Array<{ id: string; slug: string }>,
+): void {
+  const slugById = new Map(units.map((u) => [u.id, u.slug]));
   const slugCounts: Record<string, number> = {};
-  for (const u of units) {
-    slugCounts[u.slug] = (slugCounts[u.slug] ?? 0) + 1;
-    if (slugCounts[u.slug] > MAX_DUPLICATES_PER_CLASS) {
+  for (const id of unitIds) {
+    const slug = slugById.get(id) ?? id;
+    slugCounts[slug] = (slugCounts[slug] ?? 0) + 1;
+    if (slugCounts[slug] > MAX_DUPLICATES_PER_CLASS) {
       throw new TeamValidationError(
-        `A team can have at most ${MAX_DUPLICATES_PER_CLASS} of the same class (too many: ${u.slug})`
+        `A team can have at most ${MAX_DUPLICATES_PER_CLASS} of the same class (too many: ${slug})`
       );
     }
   }
-
-  // Check team count limit (only relevant for creates — checked here for both)
-  const countResult = await query<{ count: string }>(
-    'SELECT COUNT(*) as count FROM teams WHERE user_id = $1 AND is_active = TRUE',
-    [userId]
-  );
-  const count = parseInt(countResult.rows[0].count, 10);
-  if (count >= MAX_TEAMS_PER_USER) {
-    throw new TeamValidationError(`You can have at most ${MAX_TEAMS_PER_USER} teams`);
-  }
-
-  return units;
 }

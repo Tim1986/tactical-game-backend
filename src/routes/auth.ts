@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { isReservedUsername } from '../utils/username.js';
 import * as authService from '../services/authService.js';
 import { requireAuth } from '../middleware/auth.js';
+import jwt from 'jsonwebtoken';
+import type { AccessTokenPayload } from '../types/index.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { config } from '../config/index.js';
 
@@ -194,7 +196,18 @@ authRouter.delete('/push-token', async (req: Request, res: Response): Promise<vo
     Errors.validation(res, 'Invalid push token', {});
     return;
   }
-  await authService.deactivatePushToken(token);
+  // Audit 9: auth is optional here (logout may run after the session is gone);
+  // when a valid bearer or an issuedAt is sent, a re-registered token is spared.
+  let userId: string | undefined;
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) {
+    try {
+      userId = (jwt.verify(header.slice(7), config.jwt.accessSecret) as AccessTokenPayload).sub;
+    } catch { /* expired or bad: fall back to token-only */ }
+  }
+  const rawIssued = req.body?.issuedAt;
+  const issuedAt = typeof rawIssued === 'number' || typeof rawIssued === 'string' ? new Date(rawIssued) : undefined;
+  await authService.deactivatePushToken(token, { userId, issuedAt });
   sendSuccess(res, { message: 'Push token removed' });
 });
 

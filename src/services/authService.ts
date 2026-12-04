@@ -1,3 +1,4 @@
+import { logger } from '../utils/logger.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -301,6 +302,17 @@ export async function requestPasswordReset(email: string): Promise<void> {
   if (p && (p.locked || p.fresh)) return;
   if (p && p.window_fresh && p.request_count >= RESET_MAX_REQUESTS_PER_DAY) return;
 
+  // Audit 8: hashing and delivery run off the request path, so an existing
+  // account answers as fast as a missing one (no timing oracle).
+  setImmediate(() => {
+    issueResetCode(user.id, user.email).catch((err) => {
+      logger.error({ err }, 'Password reset issue failed (non-fatal)');
+    });
+  });
+}
+
+/** Store a fresh code, send it, and give the throttle back if delivery failed. */
+export async function issueResetCode(userId: string, email: string): Promise<void> {
   const code = generateResetCode();
   const codeHash = await bcrypt.hash(code, BCRYPT_ROUNDS);
   await query(
@@ -317,9 +329,21 @@ export async function requestPasswordReset(email: string): Promise<void> {
                                THEN password_reset_codes.failed_total ELSE 0 END,
            window_started_at = CASE WHEN password_reset_codes.window_started_at > NOW() - INTERVAL '24 hours'
                                     THEN password_reset_codes.window_started_at ELSE NOW() END`,
-    [user.id, codeHash]
+    [userId, codeHash]
   );
-  await sendPasswordResetEmail(user.email, code);
+  const ok = await sendPasswordResetEmail(email, code);
+  if (!ok) {
+    // Audit 8: a failed send must not burn the 60 s gate or a daily slot.
+    // The undelivered code is expired too.
+    await query(
+      `UPDATE password_reset_codes
+         SET request_count = GREATEST(request_count - 1, 0),
+             created_at = NOW() - INTERVAL '1 hour',
+             expires_at = NOW()
+       WHERE user_id = $1`,
+      [userId]
+    );
+  }
 }
 
 /**
@@ -379,8 +403,30 @@ export async function resetPassword(email: string, code: string, newPassword: st
 // ---------------------------------------------------------------
 
 /** Logout: stop pushes to this device. Keyed by the token itself (the app may already have dropped its session). */
-export async function deactivatePushToken(token: string): Promise<void> {
-  await query(`UPDATE push_tokens SET is_active = FALSE, updated_at = NOW() WHERE token = $1`, [token]);
+/**
+ * Audit 9: logout must work with the session already gone, but must not
+ * silence a token that was re-registered after the DELETE was issued.
+ *  - userId (from a valid bearer, when the app still has one): only that
+ *    user's row is touched, so a new account's registration is safe.
+ *  - issuedAt (client clock when logout started): rows registered or
+ *    refreshed after that moment are left alone. Clamped to now.
+ */
+export async function deactivatePushToken(
+  token: string,
+  opts: { userId?: string; issuedAt?: Date } = {},
+): Promise<void> {
+  const params: unknown[] = [token];
+  let sql = `UPDATE push_tokens SET is_active = FALSE, updated_at = NOW() WHERE token = $1`;
+  if (opts.userId) {
+    params.push(opts.userId);
+    sql += ` AND user_id = $${params.length}`;
+  }
+  if (opts.issuedAt && !Number.isNaN(opts.issuedAt.getTime())) {
+    const at = opts.issuedAt.getTime() > Date.now() ? new Date() : opts.issuedAt;
+    params.push(at.toISOString());
+    sql += ` AND updated_at <= $${params.length}::timestamptz`;
+  }
+  await query(sql, params);
 }
 
 export async function savePushToken(

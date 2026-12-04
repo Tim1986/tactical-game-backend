@@ -162,5 +162,11 @@ export async function deleteAccount(userId: string, password: string): Promise<v
     await client.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM leaderboard_snapshots WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM password_reset_codes WHERE user_id = $1', [userId]);
+    // Audit 7: nothing pending may turn into a match against a tombstone.
+    await client.query(
+      `UPDATE challenges SET status = 'expired'
+       WHERE status = 'pending' AND (challenger_id = $1 OR opponent_id = $1)`, [userId]);
+    await client.query(
+      `UPDATE challenge_invites SET status = 'expired' WHERE status = 'open' AND challenger_id = $1`, [userId]);
   });
 }
