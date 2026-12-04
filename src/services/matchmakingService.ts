@@ -1,5 +1,5 @@
 import { query, withTransaction } from '../db/pool.js';
-import { createMatch, timeoutMatch } from './matchService.js';
+import { createMatch, timeoutMatch, healStuckFableMatches, TeamUnitsMissingError } from './matchService.js';
 import { notifyMatchPlayers } from './notificationService.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
@@ -12,7 +12,7 @@ export class TeamNotFoundError extends Error { constructor() { super('Team not f
 interface QueueRow { id: string; user_id: string; team_id: string; elo: number; elo_search_range: number; entered_at: string; app_version: string | null; }
 
 /** M9: queue rows older than this are dropped by the job (stale installs, closed apps). */
-export const QUEUE_MAX_AGE_HOURS = 6;
+export const QUEUE_MAX_AGE_HOURS = 48;
 /** M9: the Elo search window stops widening here. */
 export const MAX_ELO_SEARCH_RANGE = 400;
 
@@ -104,6 +104,15 @@ export async function runMatchmakingJob(): Promise<void> {
             break;
           } catch (err) {
             await client.query('ROLLBACK TO SAVEPOINT pair');
+            if (err instanceof TeamUnitsMissingError) {
+              // A team that can never load: drop its row instead of failing every tick.
+              await client.query('DELETE FROM matchmaking_queue WHERE team_id = $1', [err.teamId]);
+              logger.warn({ teamId: err.teamId }, 'Dropped queue row: team cannot be loaded');
+              const bad = p1.team_id === err.teamId ? p1 : p2;
+              matched.add(bad.user_id);
+              if (bad === p1) break;
+              continue;
+            }
             logger.error({ err, p1: p1.user_id, p2: p2.user_id }, 'Failed to create match during matchmaking');
           }
         }
@@ -142,4 +151,6 @@ export async function runDeadlineEnforcer(): Promise<void> {
       await timeoutMatch(match.id);
     } catch (err) { logger.error({ err, matchId: match.id }, 'Failed to enforce deadline for match'); }
   }
+  // B1: re-run Fable's turn for PvE matches orphaned on Fable-to-move.
+  await healStuckFableMatches();
 }

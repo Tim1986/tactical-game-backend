@@ -36,6 +36,8 @@ function fakeQuery(text: string, params: unknown[] = []): { rows: Row[]; rowCoun
   const ok = (rows: Row[] = [], rowCount = rows.length) => ({ rows, rowCount });
   // matches
   if (t.startsWith('SELECT * FROM matches WHERE id')) { const m = db.matches.get(params[0] as string); return ok(m ? [m] : []); }
+  if (t.startsWith('SELECT * FROM matches WHERE status = $1 AND is_pve')) return ok([...db.matches.values()].filter((m) => m.status === params[0] && m.is_pve && m.active_player_id === params[1]));
+  if (t.startsWith('DELETE FROM matchmaking_queue WHERE team_id')) { db.queue = db.queue.filter((q) => q.team_id !== params[0]); return ok(); }
   if (t.startsWith('SELECT id FROM matches WHERE status')) {
     const now = Date.now();
     const rows = [...db.matches.values()].filter((m) => m.status === 'active' && m.turn_deadline && new Date(m.turn_deadline as string).getTime() < now).map((m) => ({ id: m.id }));
@@ -343,5 +345,109 @@ describe('M10: ROD retry semantics', () => {
     await matchService.submitRodAction(MID, actor, firstMove(baseState), 0);
     await matchService.submitRodEndTurn(MID, actor);
     await expect(matchService.submitRodEndTurn(MID, actor)).rejects.toBeInstanceOf(matchService.NotYourTurnError);
+  });
+});
+
+describe('HARDEN1204 review fixes (B1, B3, B4, queue nit)', () => {
+  async function pveSetup(fableToMove: boolean) {
+    const { FABLE_PLAYER_ID } = await import('../src/game/initialState.js');
+    const { DEFAULT_UNITS } = await import('../src/ai/defaultData.js');
+    const team = ['warlock', 'ranger', 'barbarian', 'wizard'].map((s) => DEFAULT_UNITS[s]);
+    const specials = [{ specialSlug: 'fear', passiveSlug: null }, { specialSlug: 'pinning', passiveSlug: null }, { specialSlug: 'roar', passiveSlug: null }, { specialSlug: 'freeze', passiveSlug: null }];
+    const st = buildInitialState(P1, FABLE_PLAYER_ID, team, team,
+      [{ x: 1, y: 1 }, { x: 1, y: 3 }, { x: 1, y: 5 }, { x: 1, y: 7 }],
+      [{ x: 6, y: 0 }, { x: 6, y: 2 }, { x: 6, y: 4 }, { x: 6, y: 6 }], fableToMove ? FABLE_PLAYER_ID : P1, specials, specials);
+    db.matches.set(MID, {
+      id: MID, player_one_id: P1, player_two_id: FABLE_PLAYER_ID, status: 'active', active_player_id: st.activePlayerId,
+      turn_number: st.turnNumber, turn_deadline: new Date(Date.now() + 3600_000).toISOString(), winner_id: null,
+      match_state: st, last_turn_events: [], is_pve: true, is_ranked: false, created_at: new Date().toISOString(),
+    });
+    return FABLE_PLAYER_ID;
+  }
+
+  it('B1: a throwing Fable brain leaves the human turn committed and the deadline job heals Fable\'s turn', async () => {
+    await pveSetup(false);
+    const st = db.matches.get(MID)!.match_state as MatchState;
+    const { OptimalBrain } = await import('../src/ai/aiBrain.js');
+    // Round 1: a bare END_TURN fallback is illegal, so the request fails...
+    const spy = vi.spyOn(OptimalBrain.prototype, 'selectActions').mockImplementationOnce(() => { throw new Error('brain boom'); });
+    try {
+      await expect(matchService.submitTurn(MID, P1, [firstMove(st), { type: 'END_TURN' }])).rejects.toThrow();
+    } finally { spy.mockRestore(); }
+    const fable = db.matches.get(MID)!.player_two_id;
+    expect(db.matches.get(MID)!.active_player_id).toBe(fable);
+    // ...and the next deadline-job tick re-runs Fable's turn.
+    await mm.runDeadlineEnforcer();
+    expect(db.matches.get(MID)!.active_player_id).toBe(P1);
+  });
+
+  it('B1: past round 1, a throwing brain degrades that Fable turn to END_TURN in the same request', async () => {
+    await pveSetup(false);
+    const { OptimalBrain } = await import('../src/ai/aiBrain.js');
+    let calls = 0;
+    const real = OptimalBrain.prototype.selectActions;
+    // Play normally until round 1 is over, then make the brain throw.
+    const spy = vi.spyOn(OptimalBrain.prototype, 'selectActions').mockImplementation(function (this: unknown, ...args: unknown[]) {
+      const s = args[0] as MatchState;
+      if (!s.initiative?.isRound1) { calls++; throw new Error('brain boom'); }
+      return (real as (...a: unknown[]) => never).apply(this, args);
+    });
+    try {
+      for (let i = 0; i < 12 && calls === 0; i++) {
+        const m = db.matches.get(MID)!;
+        if (m.status !== 'active' || m.active_player_id !== P1) break;
+        const st = m.match_state as MatchState;
+        const committed = new Set(st.initiative?.order ?? []);
+        const u = st.units.find((x) => x.ownerPlayerId === P1 && x.isAlive && (!st.initiative?.isRound1 || !committed.has(x.instanceId)));
+        const acts = st.initiative?.isRound1 && u ? [{ type: 'MOVE' as const, unitInstanceId: u.instanceId, destination: { x: u.position.x, y: u.position.y } }, { type: 'END_TURN' as const }] : [{ type: 'END_TURN' as const }];
+        await matchService.submitTurn(MID, P1, acts as never).catch(() => matchService.submitTurn(MID, P1, [{ type: 'END_TURN' }]));
+      }
+    } finally { spy.mockRestore(); }
+    expect(calls).toBeGreaterThan(0);
+    expect(db.matches.get(MID)!.active_player_id).toBe(P1);
+  });
+
+  it('B1: the deadline job heals a PvE match stuck on Fable to move', async () => {
+    await pveSetup(true);
+    await mm.runDeadlineEnforcer();
+    const m = db.matches.get(MID)!;
+    expect(m.status).toBe('active');
+    expect(m.active_player_id).toBe(P1);
+  });
+
+  it('B3: legacy /turn with exactly [END_TURN] during an open ROD turn ends it via end-turn', async () => {
+    seedMatch();
+    const actor = baseState.activePlayerId;
+    await matchService.submitRodAction(MID, actor, firstMove(baseState), 0);
+    await matchService.submitTurn(MID, actor, [{ type: 'END_TURN' }]);
+    const m = db.matches.get(MID)!;
+    expect(m.active_player_id).not.toBe(actor);
+    expect((m.match_state as MatchState).turnContext).toBeFalsy();
+    expect(db.history.filter((h) => h.match_id === MID)).toHaveLength(1);
+  });
+
+  it('B3: any other legacy body during an open ROD turn is still rejected', async () => {
+    seedMatch();
+    const actor = baseState.activePlayerId; const move = firstMove(baseState);
+    await matchService.submitRodAction(MID, actor, move, 0);
+    await expect(matchService.submitTurn(MID, actor, [move, { type: 'END_TURN' }])).rejects.toBeInstanceOf(matchService.TurnValidationError);
+  });
+
+  it('B4: queue rows live 48 hours', async () => {
+    expect(mm.QUEUE_MAX_AGE_HOURS).toBe(48);
+    db.queue.push({ user_id: P1, team_id: T1, elo: 1200, elo_search_range: 100, app_version: '1.0.123', entered_at: new Date(Date.now() - 47 * 3600_000).toISOString() });
+    db.queue.push({ user_id: P2, team_id: T2, elo: 3000, elo_search_range: 100, app_version: '1.0.123', entered_at: new Date(Date.now() - 49 * 3600_000).toISOString() });
+    await mm.runMatchmakingJob();
+    expect(db.queue.map((q) => q.user_id)).toEqual([P1]);
+  });
+
+  it('nit: a queued team referencing a removed unit is dropped, not retried every tick', async () => {
+    (db.teams.get(T2)!.unit_ids as string[])[0] = 'unit-removed';
+    const now = new Date().toISOString();
+    db.queue.push({ user_id: P1, team_id: T1, elo: 1200, elo_search_range: 100, app_version: '1.0.123', entered_at: now });
+    db.queue.push({ user_id: P2, team_id: T2, elo: 1200, elo_search_range: 100, app_version: '1.0.123', entered_at: now });
+    await mm.runMatchmakingJob();
+    expect(db.matches.size).toBe(0);
+    expect(db.queue.map((q) => q.user_id)).toEqual([P1]);
   });
 });

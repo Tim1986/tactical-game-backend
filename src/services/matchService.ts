@@ -27,6 +27,8 @@ export class ActionConflictError extends Error { constructor(message: string) { 
 /** M8: team id unknown, inactive, or not the caller's. Route maps to 404. */
 export class MatchTeamNotFoundError extends Error { constructor() { super('Team not found'); this.name = 'MatchTeamNotFoundError'; } }
 /** M7: per-user cap on concurrently active online PvE matches. */
+/** Nit (M9): a team references a unit definition that no longer exists. */
+export class TeamUnitsMissingError extends MatchTeamNotFoundError { constructor(public teamId: string) { super(); this.name = 'TeamUnitsMissingError'; } }
 export class PveLimitError extends Error { constructor() { super('Too many active Fable matches — finish or forfeit one first'); this.name = 'PveLimitError'; } }
 
 /** M7: cap on concurrently active online PvE matches per user. */
@@ -172,6 +174,14 @@ export async function getMatchWithPlayers(matchId: string, requestingUserId: str
   const row = result.rows[0];
   if (!row) throw new MatchNotFoundError();
   if (row.player_one_id !== requestingUserId && row.player_two_id !== requestingUserId) throw new MatchAccessError();
+  if (row.is_pve && row.status === 'active' && row.active_player_id === FABLE_PLAYER_ID && !fableInflight.has(row.id)) {
+    try {
+      if (await healStuckFableMatch(row)) {
+        const healed = (await query<MatchRow>('SELECT * FROM matches WHERE id = $1', [matchId])).rows[0];
+        if (healed) return { match: { ...row, ...healed }, playerOneUsername: row.p1_username, playerTwoUsername: row.p2_username };
+      }
+    } catch (err) { logger.error({ err, matchId }, 'Fable self-heal on GET failed'); }
+  }
   return { match: row, playerOneUsername: row.p1_username, playerTwoUsername: row.p2_username };
 }
 
@@ -231,7 +241,12 @@ export async function submitTurn(matchId: string, submittingPlayerId: string, ac
     // processTurn would re-run beginTurn, reset the acted flags and re-tick
     // burn — i.e. let the player act twice. The shipped client only uses /turn
     // when it sent no /action this turn, so this never blocks honest play.
-    if (match.match_state.turnContext) throw new TurnValidationError('A turn is already in progress — finish it with end-turn');
+    if (match.match_state.turnContext) {
+      // B3: a 1.0.123 client that lost a /action reply ends its turn via the
+      // legacy /turn with exactly [END_TURN]; finish the open turn for it.
+      if (actions.length === 1 && actions[0].type === 'END_TURN' && match.active_player_id === submittingPlayerId) return { delegate: true } as unknown as Phase1;
+      throw new TurnValidationError('A turn is already in progress — finish it with end-turn');
+    }
     const abilityMap = await loadAbilityMap(client);
     const humanResult = processTurn(match.match_state, actions, submittingPlayerId, match.player_one_id, match.player_two_id, abilityMap);
     await client.query(
@@ -253,6 +268,10 @@ export async function submitTurn(matchId: string, submittingPlayerId: string, ac
     return { result: humanResult, match: updated, fable: fableNext ? { abilityMap, fablePlayerId } : undefined };
   });
 
+  if ((p1 as unknown as { delegate?: boolean }).delegate) {
+    const r = await submitRodEndTurn(matchId, submittingPlayerId);
+    return { result: { updatedState: r.updatedState, events: r.events, matchOver: r.matchOver, winnerId: r.winnerId } as unknown as ReturnType<typeof processTurn>, match: r.match };
+  }
   // M13: push only after COMMIT.
   if (!p1.result.matchOver && !p1.match.is_pve) {
     setImmediate(() => { void notifyUser(p1.result.updatedState.activePlayerId, 'YOUR_TURN', { matchId }); });
@@ -287,7 +306,15 @@ async function applyFableTurns(
   abilityMap: Map<string, AbilityDefinition>,
   priorEvents: unknown[],
 ): Promise<{ state: MatchState; events: unknown[]; matchOver: boolean; winnerId: string | null; match: MatchRow | null }> {
-  const plan = planFableTurns(state, humanPlayerId, fablePlayerId, abilityMap);
+  // B1: a throw in the brain or engine must not orphan the match on Fable's
+  // turn (the human's turn is already committed). Fall back to plain END_TURNs.
+  let plan: ReturnType<typeof planFableTurns>;
+  fableInflight.add(matchId);
+  try {
+    plan = planFableTurns(state, humanPlayerId, fablePlayerId, abilityMap);
+  } finally {
+    fableInflight.delete(matchId);
+  }
   return withTransaction(async (client) => {
     const row = (await client.query<MatchRow>('SELECT * FROM matches WHERE id = $1 FOR UPDATE', [matchId])).rows[0];
     if (!row || row.status !== 'active' || row.active_player_id !== fablePlayerId || Number(row.turn_number) !== expectedTurnNumber) {
@@ -694,12 +721,13 @@ async function loadTeamUnitsWithPlacement(teamId: string, q: Querier = poolQueri
     'SELECT unit_ids, placement, unit_customizations FROM teams WHERE id = $1', [teamId]
   );
   const team = teamResult.rows[0];
-  if (!team) throw new MatchTeamNotFoundError();
+  if (!team) throw new TeamUnitsMissingError(teamId);
   const unitResult = await q.query<{ id: string; slug: string; name: string; max_health: number; armor_class: number; movement_range: number; abilities: string[]; passives: string[]; special_options: string[]; passive_options: import('../types/index.js').PassiveOption[]; unlock_level: number; asset_key: string; is_active: boolean; }>(
     'SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options, unlock_level, asset_key, is_active FROM unit_definitions WHERE id = ANY($1)',
     [team.unit_ids]
   );
   const unitMap = new Map(unitResult.rows.map((r) => [r.id, r]));
+  if (!team.unit_ids.every((id) => unitMap.has(id))) throw new TeamUnitsMissingError(teamId);
   const units = team.unit_ids.map((id) => {
     const row = unitMap.get(id)!;
     return { id: row.id, slug: row.slug, name: row.name, maxHealth: row.max_health, armorClass: row.armor_class, movementRange: row.movement_range, abilities: row.abilities, passives: row.passives, specialOptions: row.special_options ?? [], passiveOptions: row.passive_options ?? [], unlockLevel: row.unlock_level, assetKey: row.asset_key, isActive: row.is_active };
@@ -716,6 +744,33 @@ async function loadAbilityMapDirect(): Promise<Map<string, AbilityDefinition>> {
     map.set(row.slug, { id: row.id, slug: row.slug, name: row.name, description: row.description, targetingType: row.targeting_type as AbilityDefinition['targetingType'], range: row.range, areaRadius: row.area_radius, cooldownTurns: row.cooldown_turns, isSpecial: row.is_special, isUnblockable: row.is_unblockable, excludeAllies: row.exclude_allies, isMultiHit: row.is_multi_hit, effects: row.effects as AbilityDefinition['effects'], ...abilityShape(row.slug) });
   }
   return map;
+}
+
+/** Matches whose Fable turn is being planned by THIS process right now. */
+const fableInflight = new Set<string>();
+
+/**
+ * B1 self-heal: a PvE match left with Fable to move (process restart or a
+ * failed second transaction after the human's commit) gets Fable's turn run
+ * now. Skips matches this process is already planning; applyFableTurns
+ * re-locks and re-checks turn_number, so a race only discards one plan.
+ */
+export async function healStuckFableMatch(row: MatchRow): Promise<boolean> {
+  if (!row.is_pve || row.status !== 'active' || row.active_player_id !== FABLE_PLAYER_ID || fableInflight.has(row.id)) return false;
+  const fablePlayerId = row.active_player_id;
+  const humanPlayerId = row.player_one_id === fablePlayerId ? row.player_two_id : row.player_one_id;
+  logger.warn({ matchId: row.id }, 'Healing PvE match stuck on Fable to move');
+  const abilityMap = await withTransaction((client) => loadAbilityMap(client));
+  await applyFableTurns(row.id, Number(row.turn_number), row.match_state, humanPlayerId, fablePlayerId, abilityMap, (row.last_turn_events as unknown[] | null) ?? []);
+  return true;
+}
+
+/** B1: heal every stuck PvE match (called from the deadline job). */
+export async function healStuckFableMatches(): Promise<void> {
+  const r = await query<MatchRow>('SELECT * FROM matches WHERE status = $1 AND is_pve = TRUE AND active_player_id = $2', ['active', FABLE_PLAYER_ID]);
+  for (const row of r.rows) {
+    try { await healStuckFableMatch(row); } catch (err) { logger.error({ err, matchId: row.id }, 'Failed to heal stuck Fable match'); }
+  }
 }
 
 type PlannedFableTurn = { turnNumber: number; actions: TurnAction[]; state: MatchState; events: unknown[] };
@@ -736,8 +791,20 @@ function planFableTurns(
     iterations++;
     const overBudget = Date.now() - started > FABLE_BRAIN_BUDGET_MS;
     if (overBudget && iterations > 1) logger.warn({ iterations }, 'Fable brain budget spent — remaining Fable turns end immediately');
-    const fableActions: TurnAction[] = overBudget ? [{ type: 'END_TURN' }] : fableBrain.selectActions(currentState, fablePlayerId, abilityMap);
-    const turnResult = processTurn(currentState, fableActions, fablePlayerId, humanPlayerId, fablePlayerId, abilityMap);
+    let fableActions: TurnAction[] = [{ type: 'END_TURN' }];
+    let turnResult: ReturnType<typeof processTurn>;
+    try {
+      if (!overBudget) fableActions = fableBrain.selectActions(currentState, fablePlayerId, abilityMap);
+      turnResult = processTurn(currentState, fableActions, fablePlayerId, humanPlayerId, fablePlayerId, abilityMap);
+    } catch (err) {
+      if (overBudget) throw err;
+      // B1: brain/engine failure on this turn: degrade it to a plain END_TURN.
+      // (In round 1 a bare END_TURN can itself be illegal; then this rethrows
+      // and the deadline-job self-heal retries.)
+      logger.error({ err, turnNumber: currentState.turnNumber }, 'Fable turn failed: falling back to END_TURN');
+      fableActions = [{ type: 'END_TURN' }];
+      turnResult = processTurn(currentState, fableActions, fablePlayerId, humanPlayerId, fablePlayerId, abilityMap);
+    }
     turns.push({ turnNumber: currentState.turnNumber, actions: fableActions, state: turnResult.updatedState, events: turnResult.events as unknown[] });
     allEvents.push(...(turnResult.events as unknown[]));
     currentState = turnResult.updatedState;

@@ -47,7 +47,12 @@ const head = out('git rev-parse --short HEAD');
 const branch = out('git rev-parse --abbrev-ref HEAD');
 console.log(`\n▶ Shipping ${branch} @ ${head} → ${URL_BASE}${gate ? `  (gate → ${gate})` : ''}\n`);
 
-if (branch !== 'main') console.warn(`⚠ On '${branch}', not 'main' (the working branch). Deploying it anyway; HEAD is pushed to GitHub master.\n`);
+// B5: refuse to deploy a feature branch unless explicitly overridden.
+const releaseBranch = process.env.BACKEND_RELEASE_BRANCH || 'main';
+if (branch !== releaseBranch) {
+  if (process.env.SHIP_ALLOW_BRANCH !== branch) die(`✋ On '${branch}', not '${releaseBranch}'. Merge to ${releaseBranch} first, or set SHIP_ALLOW_BRANCH=${branch} to deploy this branch deliberately.`);
+  console.warn(`⚠ On '${branch}' (SHIP_ALLOW_BRANCH override). HEAD is pushed to GitHub master.\n`);
+}
 
 // Refuse to ship tracked, uncommitted changes — they'd deploy but never reach
 // GitHub, guaranteeing a future "why is prod different from my code" mystery.
