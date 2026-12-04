@@ -23,6 +23,8 @@ function walk(c: CampaignDefinition): { node: string; enc: string; level: number
   return out;
 }
 
+// [Owner 12-04] Unlit Beacon = owner-playtested yardstick; keeps its own level pace.
+const UNLIT_PACE: Record<string, number> = { e1: 1, e2: 2, e3: 3, e4: 3, e5: 4, e6: 5, e7: 5, e8: 7, e9: 8, e10: 8, e11: 10, e12: 10 };
 const PACE: Record<string, number> = { e1: 1, e2: 2, e3: 3, e4: 4, e5: 5, e6: 5, e7: 6, e8: 7, e9: 8, e10: 9, e11: 10, e12: 10 };
 
 describe('campaign level parity (stops vs enc.level)', () => {
@@ -34,9 +36,10 @@ describe('campaign level parity (stops vs enc.level)', () => {
         expect(v.level, `${v.enc} via ${v.path}`).toBe(c.encounters[v.enc].level);
       }
     });
-    it(`${c.slug}: even pace`, () => {
+    it(`${c.slug}: expected pace`, () => {
+      const pace = c.slug === 'unlitbeacon' ? UNLIT_PACE : PACE;
       for (const [enc, def] of Object.entries(c.encounters)) {
-        if (enc in PACE) expect(def.level, enc).toBe(PACE[enc]);
+        if (enc in pace) expect(def.level, enc).toBe(pace[enc]);
       }
       // Moonberry e4b is reached from the same stop as e4.
       if (c.encounters.e4b) expect(c.encounters.e4b.level).toBe(c.encounters.e4.level);

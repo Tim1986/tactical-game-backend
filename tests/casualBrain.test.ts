@@ -67,8 +67,8 @@ describe('CasualBrain behaviour', () => {
   it('outperforms the baseline where knowing your kit is what matters', () => {
     // e5/easy: baseline 5%, casual ~70%. Using your abilities at all is the
     // whole difference. Small game count — the gap is enormous.
-    // Pinned at L4 (e5's level before the owner's 12-04 even pace moved it to
-    // L5, where the baseline wins too) — this tests the brain, not the content.
+    // Pinned at L4 (e5's playtested level; at L5 the baseline wins too) —
+    // this tests the brain, not the content.
     const b = simEncounterCell('unlitbeacon', 'e5', 'easy', 'custom', PARTY,
       { games: 16, playerBrain: 'baseline', level: 4 });
     const c = simEncounterCell('unlitbeacon', 'e5', 'easy', 'custom', PARTY,
