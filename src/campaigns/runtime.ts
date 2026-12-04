@@ -944,3 +944,17 @@ export function buildEncounterState(
     ? campaign.abilities : null;
   return { state, unitNames, cooldownOverrides, campaignAbilities, ...(effTerrainSpec?.theme ? { theme: effTerrainSpec.theme } : {}) };
 }
+
+/**
+ * [AUDIT 12-04 P1-1] The party level the run should be at on `nodeId`.
+ * On an encounter node it is the encounter's authored `level` — the level the
+ * sims and battery build at. Only `levelup` nodes used to set the run level,
+ * so the L6/L9 forks (choice nodes) never raised it: e7 played at L5, e10 at
+ * L8, goblinopolis/moonberry e11 at L8. Elsewhere the stored level stands.
+ * Also repairs runs saved mid-campaign by 1.0.123 when they load.
+ */
+export function runLevelAtNode(campaign: CampaignDefinition, nodeId: string, storedLevel: number): number {
+  const node = campaign.nodes[nodeId];
+  if (node?.kind !== 'encounter') return storedLevel;
+  return campaign.encounters[node.encounter]?.level ?? storedLevel;
+}
