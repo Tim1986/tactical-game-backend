@@ -28,12 +28,10 @@
  * "the permission always existed" and Moonberry's "the prize was never in the
  * vault", and it retires the trilogy's spent schemer twist entirely.)
  *
- * ⚠ LEVEL GRAPH TRAP: the live game builds the party at `run.level`, which
+ * LEVEL GRAPH (owner 12-04): the live game builds the party at `run.level`, which
  * advances ONLY at `levelup` nodes — while sims build at `encounter.level`.
- * The two disagree by one across a fork (a choice node carries no level), and
- * that is HARMLESS today only because PLAYER_HP_DELTA is 0 for L4-L10. The
- * one gate that does bite is L10's second special charge, so every level-10
- * encounter MUST sit after a real `lv10` node. It does here (lv10 → e11, e12).
+ * There is a stop before every level (L6/L9 included, before the forks), and
+ * tests/campaignRunLevel.test.ts walks every path to assert the two agree.
  *
  * BALANCE: hpScaleOverride values on reused encounters are their D2-certified
  * numbers as STARTING POINTS ONLY — the party level under several of them
@@ -968,7 +966,7 @@ export const lanternCampaign: CampaignDefinition = {
     e6_pre: {
       kind: 'encounter', encounter: 'e6',
       preText: 'It is a footrace with knives in it. The carriers have the head start and the ridge is seven rounds away at a sprint.\n\nDo not stop to win the fight, {mainName}. Winning the fight IS losing the race — get somebody onto that ridge line.',
-      next: 'fork_woods',
+      next: 'lv6',
     },
     // ── FORK 1 (level 6): the boon fork. Both options are equal-weight and
     //    both lead to the cave mouth. ──────────────────────────────────────
@@ -990,6 +988,7 @@ export const lanternCampaign: CampaignDefinition = {
       preText: 'The snoring stops. An orc bruiser fills the cave mouth like a boulder with shoulders, and he does not intend to move — so do not waste the evening trying to make him.\n\nThe gap beside him is barely wide enough for one. Scrappers slip along the walls to catch you in the squeeze. Get the whole party through to the far side, {mainName}, and let the doorman keep his door.',
       next: 'lv7',
     },
+    lv6: { kind: 'levelup', level: 6, next: 'fork_woods' },
     lv7: { kind: 'levelup', level: 7, next: 'bridge_note' },
     bridge_note: {
       kind: 'story',
@@ -1010,7 +1009,7 @@ export const lanternCampaign: CampaignDefinition = {
     e9_pre: {
       kind: 'encounter', encounter: 'e9',
       preText: 'You cannot see the walls. You can see each other, barely, and that only while somebody keeps a blade raised to catch what light there is.\n\nThings come out of the black, take hold, and pull — and whoever gets pulled out of the circle is alone in a way that does not bear thinking about. Seven rounds until the dark thins, {mainName}. Keep the circle.',
-      next: 'emberheart',
+      next: 'lv9',
     },
     emberheart: {
       kind: 'story',
@@ -1034,6 +1033,7 @@ export const lanternCampaign: CampaignDefinition = {
       preText: '{if tookScullery}Nib leads, and Nib is not quiet. Pans, apparently, are not designed for stealth.{else}The Coalgate goes down in splinters — and the noise brings every scullery in the warren out at once. Nib appears at your elbow anyway, ladle in hand, looking grimly resigned. "Front way. Course it was the front way."{/if}\n\nGet the cook to the throne-room stair, {mainName}. He is armed, he is willing, and he is the only one down here still speaking to you.',
       next: 'lv10',
     },
+    lv9: { kind: 'levelup', level: 9, next: 'emberheart' },
     lv10: { kind: 'levelup', level: 10, next: 'e11_pre' },
     e11_pre: {
       kind: 'encounter', encounter: 'e11',

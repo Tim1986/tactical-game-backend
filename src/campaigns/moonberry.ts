@@ -817,7 +817,7 @@ export const moonberryCampaign: CampaignDefinition = {
     courier_pre: {
       kind: 'encounter', encounter: 'e6',
       preText: 'Two couriers, going in different directions, both faster than anyone in the company.\n\nBoth of them, {mainName}, and quickly. A list that reaches the gate is a list that gets read.',
-      next: 'fork_specialist',
+      next: 'lv6',
     },
     // ── FORK 1 (level 6) ────────────────────────────────────────────────────
     fork_specialist: {
@@ -838,6 +838,7 @@ export const moonberryCampaign: CampaignDefinition = {
       preText: 'The lock is not a lock so much as an opinion — but opinions take time, and the landing is overlooked from three sides.\n\nYour specialist needs six rounds. {mainName} needs to make sure nobody reaches them for six rounds. That is the entire arrangement.',
       next: 'lv7',
     },
+    lv6: { kind: 'levelup', level: 6, next: 'fork_specialist' },
     lv7: { kind: 'levelup', level: 7, next: 'mirrors_pre' },
     mirrors_pre: {
       kind: 'encounter', encounter: 'e8',
@@ -853,7 +854,7 @@ export const moonberryCampaign: CampaignDefinition = {
     unmask_pre: {
       kind: 'encounter', encounter: 'e9',
       preText: 'The palace sweeps the floor for impostors, and the floor is crowded, and every mask looks like every other mask — which is the only thing keeping the company alive.\n\nSeven rounds until the dance changes and the room re-mixes, {mainName}. Do not get cornered. Do not get counted.',
-      next: 'fork_sabotage',
+      next: 'lv9',
     },
     // ── FORK 2 (level 9) ────────────────────────────────────────────────────
     fork_sabotage: {
@@ -864,10 +865,11 @@ export const moonberryCampaign: CampaignDefinition = {
         { label: 'Cut the bells — let them shout all they like.', setFlags: { cutLights: false }, grantAchievement: 'cut_the_bells', grantBoon: 'cut_the_bells', next: 'vault_pre' },
       ],
     },
+    lv9: { kind: 'levelup', level: 9, next: 'fork_sabotage' },
     vault_pre: {
       kind: 'encounter', encounter: 'e10',
       preText: '{if cutLights}The wing goes black between one step and the next, and the company keeps walking, because the company counted the steps on the way in.{else}The bells swing, and hammer, and produce a flat wooden knocking that carries nowhere at all. Somewhere above, a guard captain begins to shout himself hoarse.{/if}\n\nThree rooms stand between the party and the vault door, and the vault door is already open — because the Cartographer, tonight of all nights, has been showing people his collection.',
-      next: 'reveal',
+      next: 'lv10',
     },
     reveal: {
       kind: 'story',
@@ -877,9 +879,9 @@ export const moonberryCampaign: CampaignDefinition = {
     stage_pre: {
       kind: 'encounter', encounter: 'e11',
       preText: 'The company comes down the grand stair in costume, in step, and four hundred masked guests assume — for about six seconds — that this is part of the entertainment.\n\nThe Night Cartographer, to his enormous credit, assumes it too. Then he sees who is under the masks, and smiles, and steps back into the ring of lanterns as though he had planned it.\n\n"Oh, WONDERFUL," he says.\n\nHe is wearing the deed to the night-market like a costume, {mainName}. Take it off him.',
-      next: 'lv10',
+      next: 'roof_pre',
     },
-    lv10: { kind: 'levelup', level: 10, next: 'roof_pre' },
+    lv10: { kind: 'levelup', level: 10, next: 'reveal' },
     roof_pre: {
       kind: 'encounter', encounter: 'e12',
       preText: 'The sash is in {mainName}\'s hand and the alarm is up — {if cutLights}shouted from window to window, since nothing in this wing will light{else}shouted, and only shouted, since nothing in this palace will ring{/if} — and the whole household is between the company and the water.\n\nUp, then. Across the roof line, to the gondola mooring at the east end.\n\nEight rounds, and everyone goes over the edge together, {mainName}. Nobody gets left on this roof.',

@@ -862,7 +862,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
     barge_pre: {
       kind: 'encounter', encounter: 'e6',
       preText: 'Seven rounds until the barge casts off with or without you, {mainName}. The inspectors are not villains — they are people with a job and a checklist, standing exactly where you need to be.\n\nSettle it quickly. The tide is the enemy here.',
-      next: 'fork_district',
+      next: 'lv6',
     },
     // ── FORK 1 (level 6) ────────────────────────────────────────────────────
     fork_district: {
@@ -883,6 +883,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
       preText: 'The city will not issue the final permit without a certified weight, and a certified weight requires both plates of the municipal weighbridge to hold steady for a full reading.\n\nBoth plates, {mainName}. Step off either one and the needle drops and the reading voids — and the Bellrunners have worked out exactly what that means.',
       next: 'lv7',
     },
+    lv6: { kind: 'levelup', level: 6, next: 'fork_district' },
     lv7: { kind: 'levelup', level: 7, next: 'impound_note' },
     impound_note: {
       kind: 'story',
@@ -903,7 +904,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
     audit_pre: {
       kind: 'encounter', encounter: 'e9',
       preText: '"That order," Snagg says, with the first real feeling he has shown all week, "is UNFILED."\n\nHe is not a warrior. He is a middle-clerk with a grasp like a closing drawer and two departments who will do as they are told, and he is standing between {mainName} and eleven years of signed permission.\n\nOnly Snagg has to fall. The clerks are a problem you may solve or simply walk around.',
-      next: 'fork_cabinet',
+      next: 'lv9',
     },
     // ── FORK 2 (level 9) ────────────────────────────────────────────────────
     fork_cabinet: {
@@ -919,17 +920,18 @@ export const goblinopolisCampaign: CampaignDefinition = {
       text: '{if publishedLot}By noon the Records Hall door is papered edge to edge and there is a crowd four deep reading it, and somewhere near the back a woman starts laughing and cannot stop. The city knows the company\'s faces now. Doors open as the wagon passes.{else}It takes until dusk and the company knocks on ninety-one doors. At the fortieth, someone starts following along to help carry. By the ninetieth there are a dozen of them, and every one is fed, soaked, and extremely well informed about where the party is going next.{/if}\n\nAnd the rain does not stop. It is three weeks early and it is not stopping.\n\nAmrun is four days downriver. The bell is here. The lower town is there.\n\nThere is no version of this where the wagon arrives in time.\n\n"Then we don\'t send the bell," says {mainName}. "We send the SOUND. Goblinopolis has a tower."',
       next: 'first_rain_pre',
     },
+    lv9: { kind: 'levelup', level: 9, next: 'fork_cabinet' },
     first_rain_pre: {
       kind: 'encounter', encounter: 'e10',
       preText: 'The lower streets are already shin-deep and the water is still rising. The bell has to get to the tower, and everyone in Goblinopolis with a wet boot and a bad idea is between here and there.\n\nThey are not soldiers, {mainName}. They are frightened people in a flooding city. Keep the bell above the water.',
-      next: 'stair_pre',
+      next: 'lv10',
     },
     stair_pre: {
       kind: 'encounter', encounter: 'e11',
       preText: 'The Stair of Stamps is a switchback of ninety-one steps, and the bell weighs two tons, and it is going UP.\n\nThe yard is filling behind you with everyone who would rather this did not happen. Get the whole company to the belfry landing, {mainName}. Nobody left on the stair.',
-      next: 'lv10',
+      next: 'ring_pre',
     },
-    lv10: { kind: 'levelup', level: 10, next: 'ring_pre' },
+    lv10: { kind: 'levelup', level: 10, next: 'stair_pre' },
     ring_pre: {
       kind: 'encounter', encounter: 'e12',
       preText: 'The bell hangs. The rope is in reach. Down in the lower streets the crest is coming up the avenue like a hand pushed under a rug — and four days downriver, Amrun\'s watchmen are standing in the rain waiting for a sound that cannot possibly come from their own cracked tower.\n\nSound carries a long way over water, {mainName}. Eight rounds. Reach the rope.',

@@ -1,53 +1,53 @@
-// [AUDIT 12-04 P1-1] The live run level must equal the encounter's authored level.
+// [Owner 12-04] The levelup stops are the ONLY source of the run level, and
+// every encounter's authored `level` (what the sims build at) must equal the
+// level the stops give on every path. Even pace: L1-L5 for e1-e5, e6 holds
+// at L5, then one level per fight to L10 (e11, e12 both L10).
 import { describe, it, expect } from 'vitest';
 import { CAMPAIGNS } from '../src/campaigns/index.js';
-import { runLevelAtNode } from '../src/campaigns/runtime.js';
+import { stopLevelAtNode } from '../src/campaigns/runtime.js';
 import { CampaignDefinition } from '../src/campaigns/types.js';
 
-/** Walk every path; at each encounter node yield the level the OLD rule
- *  (levelup nodes only) left in run.level. */
-function walk(c: CampaignDefinition): { node: string; enc: string; stored: number }[] {
-  const out: { node: string; enc: string; stored: number }[] = [];
-  const seen = new Set<string>();
-  const go = (id: string, level: number) => {
-    const key = `${id}@${level}`;
-    if (seen.has(key)) return;
-    seen.add(key);
+function walk(c: CampaignDefinition): { node: string; enc: string; level: number; path: string }[] {
+  const out: { node: string; enc: string; level: number; path: string }[] = [];
+  const go = (id: string, level: number, path: string[], depth: number): void => {
+    if (depth > 500) throw new Error(`${c.slug}: cycle at ${id}`);
     const n = c.nodes[id];
-    if (!n) return;
-    if (n.kind === 'levelup') return go(n.next, n.level);
-    if (n.kind === 'encounter') { out.push({ node: id, enc: n.encounter, stored: level }); return go(n.next, level); }
-    if (n.kind === 'choice') { for (const ch of n.choices) go(ch.next, level); return; }
-    if ('next' in n && typeof n.next === 'string') go(n.next, level);
+    if (!n) throw new Error(`${c.slug}: dangling node ${id}`);
+    const p = [...path, id];
+    if (n.kind === 'levelup') return go(n.next, n.level, p, depth + 1);
+    if (n.kind === 'encounter') { out.push({ node: id, enc: n.encounter, level, path: p.join('>') }); return go(n.next, level, p, depth + 1); }
+    if (n.kind === 'choice') { for (const ch of n.choices) go(ch.next, level, p, depth + 1); return; }
+    if (n.kind !== 'end') go(n.next, level, p, depth + 1);
   };
-  go(c.startNode, 1);
+  go(c.startNode, 1, [], 0);
   return out;
 }
 
-describe('runLevelAtNode', () => {
+const PACE: Record<string, number> = { e1: 1, e2: 2, e3: 3, e4: 4, e5: 5, e6: 5, e7: 6, e8: 7, e9: 8, e10: 9, e11: 10, e12: 10 };
+
+describe('campaign level parity (stops vs enc.level)', () => {
   for (const c of Object.values(CAMPAIGNS)) {
-    it(`${c.slug}: every encounter plays at its authored level`, () => {
+    it(`${c.slug}: on every path each fight's stop level equals enc.level`, () => {
       const visits = walk(c);
       expect(visits.length).toBeGreaterThan(0);
       for (const v of visits) {
-        expect(runLevelAtNode(c, v.node, v.stored), `${v.enc}`).toBe(c.encounters[v.enc].level);
+        expect(v.level, `${v.enc} via ${v.path}`).toBe(c.encounters[v.enc].level);
       }
+    });
+    it(`${c.slug}: even pace`, () => {
+      for (const [enc, def] of Object.entries(c.encounters)) {
+        if (enc in PACE) expect(def.level, enc).toBe(PACE[enc]);
+      }
+      // Moonberry e4b is reached from the same stop as e4.
+      if (c.encounters.e4b) expect(c.encounters.e4b.level).toBe(c.encounters.e4.level);
     });
   }
 
-  it('a 1.0.123 save sitting on e7 at L5 loads at L6', () => {
+  it('stopLevelAtNode matches the walk and handles unknown nodes', () => {
     for (const c of Object.values(CAMPAIGNS)) {
-      const v = walk(c).find((x) => x.enc === 'e7');
-      if (!v) continue;
-      expect(v.stored).toBe(5); // the old bug
-      expect(runLevelAtNode(c, v.node, 5)).toBe(6);
+      for (const v of walk(c)) expect(stopLevelAtNode(c, v.node)).toBe(v.level);
+      expect(stopLevelAtNode(c, c.startNode)).toBe(1);
+      expect(stopLevelAtNode(c, 'no-such-node')).toBeUndefined();
     }
   });
-
-  it('non-encounter nodes keep the stored level', () => {
-    const c = Object.values(CAMPAIGNS)[0];
-    expect(runLevelAtNode(c, c.startNode, 1)).toBe(1);
-    expect(runLevelAtNode(c, 'no-such-node', 4)).toBe(4);
-  });
-
 });

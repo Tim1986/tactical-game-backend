@@ -413,7 +413,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // pikemen try to SHOVE holders off the marks — shield_bash versus a
     // simultaneous-tiles objective is the whole puzzle, and it is new.
     e3: {
-      level: 2,
+      level: 3,
       terrain: {
         theme: 'snow',
         // The river: a blocked channel with two bridge gaps at y=1 and y=6.
@@ -509,7 +509,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // emberwood — the beacon's only fuel — for charcoal money. Fire lanes
     // among the trees; a LIVING enemy interlude, fire against snow.
     e4: {
-      level: 3,
+      level: 4,
       terrain: {
         theme: 'snow',
         blocked: [{ x: 2, y: 2 }, { x: 3, y: 5 }, { x: 5, y: 2 }, { x: 6, y: 5 }],
@@ -562,7 +562,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // pillars the party must path around. Differs from e1's funnel-defense in
     // both carve (scatter vs funnel) and direction (assault vs defense).
     e5: {
-      level: 4,
+      level: 5,
       terrain: {
         theme: 'ice',
         blocked: [
@@ -1250,7 +1250,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     bridges_pre: {
       kind: 'encounter', encounter: 'e3',
       preText: '{if sheltered}With the families barred safe inside the keep, the bridges become the thing to DENY — if the column crosses the Merewater it can flank the keep by morning. Two bridges span the river, and enemy pikemen stand on both. The party MUST split: two fighters take the north bridge, two the south — choose who holds which. To win, stand a unit on each bridge tile at the same moment. The pikemen will shove for the marks — hold your ground.{else}The wagons start across at first light, families and lanterns and everything that can be carried. The column reads the movement and turns for the bridges. Two bridges span the river, and enemy pikemen stand on both. The party MUST split: two fighters take the north bridge, two the south — choose who holds which. To win, stand a unit on each bridge tile at the same moment. The pikemen will shove for the marks — hold your ground.{/if}',
-      next: 'road_note',
+      next: 'lv4',
     },
     road_note: {
       kind: 'story',
@@ -1260,9 +1260,9 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     grove_pre: {
       kind: 'encounter', encounter: 'e4',
       preText: 'A woman in a fine fur coat — Sorrel, by the way the others keep looking at her — sees the party and sighs like an accountant interrupted at lunch. "The dead don\'t buy charcoal," she calls across the burning grove. "They do cut it, though — cheaper than a living crew, and they never once asked me for wages." She nods at the shapes shambling out of the smoke in dead men\' leathers. "Whatever your beacon kept asleep woke up hungry and short of hands. I made an arrangement." Her living crew fans out among the fire lanes, knives and torches out. They know exactly which ground is about to burn.',
-      next: 'lv4',
+      next: 'lv5',
     },
-    lv4: { kind: 'levelup', level: 4, next: 'icefall_note' },
+    lv4: { kind: 'levelup', level: 4, next: 'road_note' },
     icefall_note: {
       kind: 'story',
       text: 'Sorrel is gone before the last torch drops — poachers always know a back way — but the grove is gone with her. What emberwood the fire spared, the sledges took. There will be no relighting the Vigil this winter. Perhaps not for a generation.\n\n{mainName} looks up the pass, past the smoke, to where the beacon tower stands dark against the White Shelf. If the light cannot be restored, then the answer is wherever Maren Emberwright went — and the only way is up: the frozen cascade the pass-folk call the Icefall, glittering, silent, and watched.',
@@ -1271,9 +1271,9 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     icefall_pre: {
       kind: 'encounter', encounter: 'e5',
       preText: 'Archers of the Host hold the high shelf, patient behind four hundred winters of ice pillars, and something pale drifts BETWEEN the pillars without going around them. {mainName} starts up the cascade, cover to cover, into the volleys.',
-      next: 'lv5',
+      next: 'mere_note',
     },
-    lv5: { kind: 'levelup', level: 5, next: 'mere_note' },
+    lv5: { kind: 'levelup', level: 5, next: 'icefall_note' },
     mere_note: {
       kind: 'story',
       text: 'Above the Icefall the pass opens out, and {mainName} understands where the Merewater begins: a mountain lake, frozen ten feet down, white as a held breath. The trail runs straight across it.\n\nOld pass-folk stories say a supply company went under the ice here, wagons and all, the winter the Host first marched — still waiting, the stories say, for the quartermaster\'s whistle to tell them the ford is safe.\n\nOut on the white, something knocks, politely, from underneath.',
@@ -1282,7 +1282,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     mere_pre: {
       kind: 'encounter', encounter: 'e6',
       preText: 'The drowned company rises through the ice without breaking it — waterlogged, patient, reaching. Every step forward, cold hands drag somebody back. {mainName} strings the party out across the mere and pushes for the far shore: keep moving, keep together, do not stop to fight what only wants you to stop.',
-      next: 'fork_trail',
+      next: 'lv6',
     },
     fork_trail: {
       kind: 'choice',
@@ -1302,6 +1302,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
       preText: 'The trail to the tower door is a slot between drift-walls taller than a wagon, and the drifts are closing like a slow fist. Frost-voiced casters chant runners to a standstill; wisps ride the wind straight through the walls. One of the party has to reach that door before the trail seals — whoever can be spared, sped, and spent. {mainName} chooses the runner and the rest become the road.',
       next: 'lv7',
     },
+    lv6: { kind: 'levelup', level: 6, next: 'fork_trail' },
     lv7: { kind: 'levelup', level: 7, next: 'vigil_pre' },
     vigil_pre: {
       kind: 'encounter', encounter: 'e8',
@@ -1317,7 +1318,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     night2_pre: {
       kind: 'encounter', encounter: 'e9',
       preText: 'There is no outrunning a column on its own road. Where the war-road cuts through the mountain, {mainName} shelters the party in the old road-cave and holds its narrow mouth while the vanguard of the Host marches PAST in the dark — rank on rank on rank, and every few ranks, some of them peel off toward the light of the party\'s fire.',
-      next: 'fork_dawn',
+      next: 'lv9',
     },
     fork_dawn: {
       kind: 'choice',
@@ -1337,6 +1338,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
       preText: 'Tam walks with the party, mace in one hand and Maren\'s ring in the other, patching wounds on the move and swinging when it comes to it — an Emberwright to the bone. The Host\'s wardens converge, bent on one thing only: no reader reaches the ring. {mainName} clears the way.',
       next: 'lv10',
     },
+    lv9: { kind: 'levelup', level: 9, next: 'fork_dawn' },
     lv10: { kind: 'levelup', level: 10, next: 'adjutant_pre' },
     adjutant_pre: {
       kind: 'encounter', encounter: 'e11',

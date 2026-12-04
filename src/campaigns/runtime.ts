@@ -946,15 +946,27 @@ export function buildEncounterState(
 }
 
 /**
- * [AUDIT 12-04 P1-1] The party level the run should be at on `nodeId`.
- * On an encounter node it is the encounter's authored `level` — the level the
- * sims and battery build at. Only `levelup` nodes used to set the run level,
- * so the L6/L9 forks (choice nodes) never raised it: e7 played at L5, e10 at
- * L8, goblinopolis/moonberry e11 at L8. Elsewhere the stored level stands.
- * Also repairs runs saved mid-campaign by 1.0.123 when they load.
+ * [Owner 12-04] The party level on ARRIVAL at `nodeId`, as the `levelup`
+ * stops give it — the stops are the only source of the run level. On a
+ * levelup node this is the level BEFORE that stop. Walks every path from the
+ * start; if paths disagree the highest wins (the level-parity test keeps them
+ * equal). Used to repair runs saved under older stop layouts. undefined for
+ * an unknown node.
  */
-export function runLevelAtNode(campaign: CampaignDefinition, nodeId: string, storedLevel: number): number {
-  const node = campaign.nodes[nodeId];
-  if (node?.kind !== 'encounter') return storedLevel;
-  return campaign.encounters[node.encounter]?.level ?? storedLevel;
+export function stopLevelAtNode(campaign: CampaignDefinition, nodeId: string): number | undefined {
+  let found: number | undefined;
+  const seen = new Set<string>();
+  const go = (id: string, level: number): void => {
+    const key = `${id}@${level}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const n = campaign.nodes[id];
+    if (!n) return;
+    if (id === nodeId) found = Math.max(found ?? 0, level);
+    if (n.kind === 'levelup') return go(n.next, n.level);
+    if (n.kind === 'choice') { for (const ch of n.choices) go(ch.next, level); return; }
+    if (n.kind !== 'end') go(n.next, level);
+  };
+  go(campaign.startNode, 1);
+  return found;
 }
