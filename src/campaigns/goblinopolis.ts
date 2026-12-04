@@ -150,7 +150,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
     },
     // The city's couriers. Fast, and always carrying something away from you.
     bellrunner: {
-      baseClass: 'rogue', name: 'Bellrunner',
+      baseClass: 'rogue', name: 'Bellrunner', abilities: ['twin'], // basic-only, as played since launch (assassinate is banned for enemies; audit 12-04 P3-6)
       // Vengeful: a courier who has been caught once runs harder. Counterplay:
       // finish what you start on him — a half-dead runner is the dangerous one.
       passiveFlags: ['vengeful'],
@@ -224,14 +224,14 @@ export const goblinopolisCampaign: CampaignDefinition = {
     },
     // Flood-night opportunists — not the city, just people in a bad hour.
     wet_boot_looter: {
-      baseClass: 'rogue', name: 'Wet-Boot Looter',
+      baseClass: 'rogue', name: 'Wet-Boot Looter', abilities: ['twin'], // basic-only, as played since launch (assassinate is banned for enemies; audit 12-04 P3-6)
       maxHealth: 34, armorClass: 8, movementRange: 4,
       nightmare: { acBonus: 1 },
     },
     // e10's looters: the same people in a worse hour, and these ones want
     // the BELL. Dedicated definition so the hunt hint reaches e10 only.
     flood_looter: {
-      baseClass: 'rogue', name: 'Wet-Boot Looter',
+      baseClass: 'rogue', name: 'Wet-Boot Looter', abilities: ['twin'], // basic-only, as played since launch (assassinate is banned for enemies; audit 12-04 P3-6)
       maxHealth: 34, armorClass: 8, movementRange: 4,
       aiHints: { priorityTarget: 'ally' },
     },
@@ -791,7 +791,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
       ],
       playerPlacement: [{ x: 0, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 3 }, { x: 1, y: 4 }],
       goals: [
-        { slug: 'rung_on_time', name: 'Rung On Time', description: 'Ring it by round 7.', check: { kind: 'win_by_round', round: 7 } },
+        { slug: 'rung_on_time', name: 'Rung On Time', description: 'Ring it by round 6.', check: { kind: 'win_by_round', round: 6 } },
       ],
       // TUNE-D1 (2026-09-02): tuner ladder reconciled monotonic; GOBLINOPOLIS_BALANCE_NOTES §9. Nightmare bimodal (fast heroes win) — selectivity, by doctrine.
       // TUNE-C1 (2026-09-02): second pass from the confirm battery; GOBLINOPOLIS_BALANCE_NOTES §10. Easy/medium undershot (96/81 medians); hard/nightmare in band.

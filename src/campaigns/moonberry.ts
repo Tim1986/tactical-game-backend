@@ -189,7 +189,7 @@ export const moonberryCampaign: CampaignDefinition = {
     // to an encounter slot — reusing a plain duelist here would make every
     // duelist in the campaign hunt escorts.
     crescent_stalker: {
-      baseClass: 'rogue', name: 'Crescent Stalker',
+      baseClass: 'rogue', name: 'Crescent Stalker', abilities: ['twin'], // basic-only, as played since launch (assassinate is banned for enemies; audit 12-04 P3-6)
       maxHealth: 38, armorClass: 9, movementRange: 5,
       aiHints: { priorityTarget: 'ally' },
       nightmare: { acBonus: 1 },
@@ -727,7 +727,7 @@ export const moonberryCampaign: CampaignDefinition = {
       ],
       playerPlacement: [{ x: 0, y: 2 }, { x: 1, y: 3 }, { x: 0, y: 5 }, { x: 1, y: 6 }],
       goals: [
-        { slug: 'clean_getaway', name: 'Clean Getaway', description: 'Reach the line by round 6.', check: { kind: 'win_by_round', round: 6 } },
+        { slug: 'clean_getaway', name: 'Clean Getaway', description: 'Reach the line by round 5.', check: { kind: 'win_by_round', round: 5 } },
       ],
       // TUNE-D1 (2026-09-02): from the D1 battery + tuner; MOONBERRY_BALANCE_NOTES. Escape 100/100/76/58; clocks one notch tighter too.
       hpScaleOverride: { easy: 1.20, medium: 1.40, hard: 1.50, nightmare: 1.60 },

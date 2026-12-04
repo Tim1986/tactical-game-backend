@@ -556,7 +556,7 @@ export const lanternCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 7, y: 1 }, { x: 7, y: 6 }, { x: 4, y: 3 }, { x: 4, y: 4 }],
       playerPlacement: [{ x: 1, y: 3 }, { x: 1, y: 4 }, { x: 0, y: 3 }, { x: 0, y: 4 }],
       goals: [
-        { slug: 'cut_them_off', name: 'Cut Them Off', description: 'Reach the ridge by round 6.', check: { kind: 'win_by_round', round: 6 } },
+        { slug: 'cut_them_off', name: 'Cut Them Off', description: 'Reach the ridge by round 5.', check: { kind: 'win_by_round', round: 5 } },
       ],
       // PROVISIONAL. A race is won by ARRIVING, so hpScale is a weak lever
       // here (see the difficulties-scoped-wave note in types.ts) — if the

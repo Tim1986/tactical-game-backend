@@ -314,7 +314,13 @@ export function buildCampaignEnemyInstance(
   } else {
     const basicSlug = def.abilities.find((s) => !def.specialOptions.includes(s)) ?? def.abilities[0];
     const rawSpecialSlug = enemy.specialSlug ?? def.specialOptions[0];
-    const specialSlug = (noSpecials || BANNED_ENEMY_SPECIALS.has(rawSpecialSlug)) ? undefined : rawSpecialSlug;
+    // Audit 2026-12-04 P3-6: a banned special used to be dropped silently,
+    // leaving the enemy basic-only with no warning. Fail loudly instead; a
+    // deliberately basic-only enemy says so with `abilities: [basic]`.
+    if (BANNED_ENEMY_SPECIALS.has(rawSpecialSlug)) {
+      throw new Error(`Campaign enemy "${enemy.name ?? enemy.baseClass}" resolves to banned special "${rawSpecialSlug}"; set specialSlug or abilities`);
+    }
+    const specialSlug = noSpecials ? undefined : rawSpecialSlug;
     abilities = specialSlug ? [basicSlug, specialSlug] : [basicSlug];
   }
 
@@ -436,6 +442,17 @@ function validateGoalsAndBoons(campaign: CampaignDefinition, enc: CampaignEncoun
     if (seen.has(g.slug)) throw new Error(`Encounter ${encounterId}: duplicate goal slug "${g.slug}"`);
     seen.add(g.slug);
     if (g.check.kind === 'win_by_round' && g.check.round < 1) throw new Error(`Encounter ${encounterId}: goal "${g.slug}" round must be >= 1`);
+    // Audit 2026-12-04 P2-4: the loss fires when round > deadline, so a goal
+    // round >= any tier's deadline is earned by every win on that tier.
+    if (g.check.kind === 'win_by_round') {
+      for (const l of enc.objective?.loss ?? []) {
+        if (l.kind !== 'round_reached') continue;
+        for (const d of ['easy', 'medium', 'hard', 'nightmare'] as const) {
+          const deadline = l.roundByDifficulty?.[d] ?? l.round;
+          if (g.check.round >= deadline) throw new Error(`Encounter ${encounterId}: goal "${g.slug}" round ${g.check.round} cannot fail on ${d} (deadline ${deadline})`);
+        }
+      }
+    }
   }
   for (const [key, b] of Object.entries(campaign.boons ?? {})) {
     if (b.slug !== key) throw new Error(`Boon "${key}": slug field must match its key (got "${b.slug}")`);

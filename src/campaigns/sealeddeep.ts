@@ -223,7 +223,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     },
     // ── e8's dedicated escort hunter (own aiHints key, per the escort rule) ──
     barrow_hound: {
-      baseClass: 'rogue', artKey: 'ghoul', name: 'Barrow Hound',
+      baseClass: 'rogue', artKey: 'ghoul', name: 'Barrow Hound', abilities: ['twin'], // basic-only, as played since launch (assassinate is banned for enemies; audit 12-04 P3-6)
       maxHealth: 40, armorClass: 8, movementRange: 5,
       aiHints: { priorityTarget: 'ally' },
       nightmare: { acBonus: 1 },
