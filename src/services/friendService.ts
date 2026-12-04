@@ -102,6 +102,16 @@ export async function areFriends(db: Db, a: string, b: string): Promise<boolean>
 }
 
 /** Either side has blocked the other. Used by challenges too. */
+/**
+ * Review 126 #12: one transaction-scoped lock per unordered pair, taken by
+ * block, send-request, issue-challenge and accept-challenge, so a block can
+ * never interleave with a request or challenge between the same two players.
+ */
+export async function lockPair(db: Db, a: string, b: string): Promise<void> {
+  const key = a < b ? `pair:${a}:${b}` : `pair:${b}:${a}`;
+  await db.query(`/*fr:pair-lock*/ SELECT pg_advisory_xact_lock(hashtext($1))`, [key]);
+}
+
 export async function blockedEitherWay(db: Db, a: string, b: string): Promise<boolean> {
   const r = await db.query(
     `/*fr:block-either*/ SELECT 1 FROM user_blocks
@@ -133,6 +143,7 @@ async function sendRequestTx(c: Db, me: string, target: Target): Promise<SendRes
   const them = await findTarget(c, target);
   if (!them) throw new FriendError('NOT_FOUND');
   if (them.id === me) throw new FriendError('CONFLICT');
+  await lockPair(c, me, them.id);
   // 2. I blocked them
   if (await blockExists(c, me, them.id)) throw new FriendError('YOU_BLOCKED');
   // 3. Already friends
@@ -350,6 +361,7 @@ export async function block(me: string, targetId: string): Promise<void> {
   await withTransaction(async (c) => {
     const them = await findTarget(c, { userId: targetId });
     if (!them) throw new FriendError('NOT_FOUND');
+    await lockPair(c, me, them.id);
     if (!(await blockExists(c, me, them.id))) {
       const n = await c.query<{ n: number }>(`/*fr:block-count*/ SELECT COUNT(*)::int AS n FROM user_blocks WHERE blocker_id = $1`, [me]);
       if (Number(n.rows[0]?.n ?? 0) >= LIMITS.blocks) throw new FriendError('BLOCK_LIST_FULL');

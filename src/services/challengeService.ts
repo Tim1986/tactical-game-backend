@@ -7,7 +7,7 @@ import { notifyUser } from './notificationService.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
 import { FABLE_PLAYER_ID } from '../game/initialState.js';
-import { blockedEitherWay, areFriends } from './friendService.js';
+import { blockedEitherWay, areFriends, lockPair } from './friendService.js';
 
 export const NOT_ACCEPTING_CHALLENGES = "This player isn't accepting challenges right now.";
 
@@ -82,10 +82,15 @@ export async function issueChallenge(
   const expiresAt = new Date();
   expiresAt.setHours(expiresAt.getHours() + 48); // 48-hour expiry
 
-  await query(
-    'INSERT INTO challenges (id, challenger_id, challenger_username, opponent_id, opponent_username, challenger_team_id, status, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
-    [challengeId, challengerId, challengerUsername, opponent.id, opponent.username, challengerTeamId, 'pending', expiresAt.toISOString()]
-  );
+  // Review 126 #12: recheck blocks and insert under the pair lock block() takes.
+  await withTransaction(async (client) => {
+    await lockPair(client, challengerId, opponent.id);
+    if (await blockedEitherWay(client, challengerId, opponent.id)) throw new ChallengeError(NOT_ACCEPTING_CHALLENGES);
+    await client.query(
+      'INSERT INTO challenges (id, challenger_id, challenger_username, opponent_id, opponent_username, challenger_team_id, status, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+      [challengeId, challengerId, challengerUsername, opponent.id, opponent.username, challengerTeamId, 'pending', expiresAt.toISOString()]
+    );
+  });
 
   // Notify opponent
   setImmediate(() => {
@@ -119,6 +124,10 @@ export async function acceptChallenge(
   acceptingTeamId: string
 ): Promise<{ matchId: string }> {
   return withTransaction(async (client) => {
+    // Review 126 #12: take the pair lock BEFORE the row lock, the same order
+    // block() uses (pair lock, then UPDATE challenges), so the two cannot deadlock.
+    const peek = await client.query<ChallengeRow>('SELECT * FROM challenges WHERE id = $1', [challengeId]);
+    if (peek.rows[0]) await lockPair(client, peek.rows[0].challenger_id, peek.rows[0].opponent_id);
     const result = await client.query<ChallengeRow>(
       'SELECT * FROM challenges WHERE id = $1 FOR UPDATE',
       [challengeId]
@@ -127,6 +136,10 @@ export async function acceptChallenge(
     if (!challenge) throw new ChallengeNotFoundError();
     if (challenge.opponent_id !== acceptingUserId) throw new ChallengeAccessError();
     if (challenge.status !== 'pending') throw new ChallengeError('This challenge is no longer pending');
+    // Review 126 #12: a block landing after the challenge was issued cancels it.
+    if (await blockedEitherWay(client, challenge.challenger_id, acceptingUserId)) {
+      throw new ChallengeError('This challenge is no longer pending');
+    }
     if (new Date(challenge.expires_at) < new Date()) {
       await client.query('UPDATE challenges SET status = $1 WHERE id = $2', ['expired', challengeId]);
       throw new ChallengeError('This challenge has expired');
