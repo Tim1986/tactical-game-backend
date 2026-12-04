@@ -156,7 +156,7 @@ GET  /users/:id/profile
 ### Units
 
 ```
-GET  /units                 Returns units unlocked for your account level
+GET  /units                 Returns all active units (every class is always available)
 ```
 
 ### Teams
