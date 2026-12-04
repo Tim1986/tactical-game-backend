@@ -19,8 +19,7 @@ Errors = 5xx, 429 and timeouts. 4xx on game moves (no real match, not your turn)
 
 ## Running against a throwaway local copy
 1. Throwaway Postgres (separate port so it can't collide with anything real):
-   `docker run --rm -d --name edenmar-lt -e POSTGRES_PASSWORD=lt -p 5433:5432 -c max_connections=100 postgres:16`
-   (`-c` goes after the image: `postgres:16 -c max_connections=100`)
+   `docker run --rm -d --name edenmar-lt -e POSTGRES_PASSWORD=lt -p 5433:5432 postgres:16 -c max_connections=100`
 2. A **test env file, never the repo's `.env`**, e.g. `loadtest/.env.loadtest` (do not commit):
    `DATABASE_URL=postgres://postgres:lt@localhost:5433/postgres`, `NODE_ENV=development`, dummy JWT secrets,
    no Resend/push keys, and `RATE_LIMIT_AUTH_MAX=100000`, `RATE_LIMIT_API_MAX=100000` (all VUs share one IP).
