@@ -5,7 +5,7 @@
 // — that is the "stale code" bug that has bitten us repeatedly.
 //
 //   npm run ship                    # deploy current commit
-//   npm run ship -- --gate 1.0.47   # deploy AND set the client version gate atomically
+//   npm run ship -- --gate 1.0.47   # deploy, then set the client version gate once the build is live
 //
 // Guarantees, or it exits non-zero and yells:
 //   1) Forces a CLEAN rebuild (CACHE_BUST = commit SHA, unique every deploy).
@@ -122,12 +122,13 @@ const stampedAt = JSON.parse(readFileSync(join(root, 'buildInfo.json'), 'utf8'))
 if (!stampedAt) die('✖ buildInfo.json has no builtAt after stamping — cannot tell this build from the last one.');
 const isOurs = (d) => d.commit === head && d.builtAt === stampedAt;
 
-// 3) Set Railway vars WITHOUT triggering a deploy. CACHE_BUST=SHA forces a
-//    clean rebuild; the optional gate is set here too so it can never be a
-//    separate, stale-image-resurrecting dashboard change.
-console.log(`\n▶ Setting CACHE_BUST=${head}${gate ? ` and REQUIRED_APP_VERSION=${gate}` : ''} (--skip-deploys)`);
+// 3) Set CACHE_BUST WITHOUT triggering a deploy (SHA forces a clean rebuild).
+//    The gate is NOT set here any more (release audit 2026-12-04 R2): a failed
+//    build used to leave the new REQUIRED_APP_VERSION in Railway, so any later
+//    restart of the OLD image locked every client out. It is set in step 5b,
+//    only after this build is verified live.
+console.log(`\n▶ Setting CACHE_BUST=${head} (--skip-deploys)`);
 run(`railway variables --set "CACHE_BUST=${head}" --skip-deploys`);
-if (gate) run(`railway variables --set "REQUIRED_APP_VERSION=${gate}" --skip-deploys`);
 
 // 4) Deploy — the single authoritative build.
 console.log('\n▶ railway up');
@@ -162,8 +163,8 @@ while (Date.now() - start < STUCK_TIMEOUT_MS) {
   building = status === 'BUILDING' || status === 'DEPLOYING' || status === 'INITIALIZING' || status === 'QUEUED';
 
   if (status === 'FAILED' || status === 'CRASHED') {
-    die(`❌ BUILD ${status}. Railway rejected this deploy, so production is UNCHANGED and still\n` +
-        `   serving '${seen}' — nothing is broken, but nothing shipped either.\n` +
+    die(`❌ BUILD ${status}. Railway rejected this deploy. Production is still serving\n` +
+        `   '${seen}'. Only CACHE_BUST was changed; the version gate was NOT touched.\n` +
         `   Read the build log:  railway logs --build\n` +
         `   Fix the error, commit, and re-run \`npm run ship\`.`);
   }
@@ -183,6 +184,29 @@ if (!verified) {
       `   still says '${seen}', expected '${head} built ${stampedAt}'. A finished deploy serving the WRONG build is the\n` +
       `   stale-image bug: check that GitHub auto-deploy is disconnected (see the settle-check note\n` +
       `   below), then re-run \`npm run ship\`.`);
+}
+
+// 5b) GATE — only now that our build is verified live. Setting the variable
+//     redeploys this (latest) deployment so the server reads it at boot; wait
+//     until /version reports BOTH our build and the new gate.
+if (gate) {
+  console.log(`\n▶ Setting REQUIRED_APP_VERSION=${gate} (redeploys the verified build)`);
+  run(`railway variables --set "REQUIRED_APP_VERSION=${gate}"`);
+  const gStart = Date.now();
+  let gSeen = '(unreachable)';
+  for (;;) {
+    if (Date.now() - gStart > STUCK_TIMEOUT_MS) {
+      die(`❌ GATE NOT VERIFIED. REQUIRED_APP_VERSION=${gate} is set in Railway, but /version still says\n` +
+          `   '${gSeen}'. Check: railway deployment list, then curl -s ${URL_BASE}/version`);
+    }
+    await sleep(POLL_EVERY_MS);
+    try {
+      const d = await fetchVersion();
+      gSeen = `${d.commit} built ${d.builtAt}, gate ${d.requiredVersion ?? '(none)'}`;
+      if (isOurs(d) && d.requiredVersion === gate) { console.log(`✅ Gate live: ${gate}`); break; }
+    } catch (e) { gSeen = `(unreachable: ${e.message})`; }
+    console.log(`  …still ${gSeen}`);
+  }
 }
 
 // 6) SETTLE re-check — Railway/GitHub can auto-redeploy a CACHED old image
