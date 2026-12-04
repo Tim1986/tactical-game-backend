@@ -160,7 +160,7 @@ async function sendRequestTx(c: Db, me: string, target: Target): Promise<SendRes
 
   // 6. Not accepting (one message for every case, on purpose)
   if (!them.allow_friend_requests) throw new FriendError('NOT_ACCEPTING');
-  const g = await c.query<{ blocked: boolean; incoming: number; their_friends: number; cooled: boolean }>(
+  const g = await c.query<{ blocked: boolean; incoming: number; their_friends: number; cooled: boolean; pushed_recently: boolean }>(
     `/*fr:recipient-guards*/ SELECT
        EXISTS (SELECT 1 FROM user_blocks WHERE blocker_id = $2 AND blocked_id = $1) AS blocked,
        (SELECT COUNT(*)::int FROM friend_requests
@@ -168,7 +168,10 @@ async function sendRequestTx(c: Db, me: string, target: Target): Promise<SendRes
        (SELECT COUNT(*)::int FROM friendships WHERE user_id = $2) AS their_friends,
        EXISTS (SELECT 1 FROM friend_requests
           WHERE from_user_id = $1 AND to_user_id = $2 AND status = 'declined'
-            AND resolved_at > NOW() - make_interval(days => $3)) AS cooled`,
+            AND resolved_at > NOW() - make_interval(days => $3)) AS cooled,
+       EXISTS (SELECT 1 FROM friend_requests
+          WHERE from_user_id = $1 AND to_user_id = $2
+            AND created_at > NOW() - make_interval(days => $3)) AS pushed_recently`,
     [me, them.id, DECLINE_COOLDOWN_DAYS]);
   const guards = g.rows[0];
   if (!guards || guards.blocked || guards.cooled
@@ -191,8 +194,12 @@ async function sendRequestTx(c: Db, me: string, target: Target): Promise<SendRes
     [me, them.id]);
   const requestId = ins.rows[0].id;
   const myName = await usernameOf(c, me);
-  onCommit(c, () => { void notifyUser(them.id, 'FRIEND_REQUEST_RECEIVED', { requestId, fromUsername: myName }); });
-  logger.info({ requestId, from: me, to: them.id }, 'Friend request sent');
+  // S2: one request push per pair per 7 days. A resend after cancel (or an
+  // expired one) still lands in their inbox, but silently.
+  if (!guards.pushed_recently) {
+    onCommit(c, () => { void notifyUser(them.id, 'FRIEND_REQUEST_RECEIVED', { requestId, fromUsername: myName }); });
+  }
+  logger.info({ requestId, from: me, to: them.id, pushed: !guards.pushed_recently }, 'Friend request sent');
   return { requestId, status: 'pending', userId: them.id, username: them.username };
 }
 
@@ -212,7 +219,9 @@ async function acceptTx(c: Db, requestId: string, me: string): Promise<{ userId:
   if (new Date(req.expires_at).getTime() <= Date.now()) throw new FriendError('NOT_FOUND', 'Request not found');
   const them = req.from_user_id;
   const alive = await c.query<{ id: string; username: string }>(
-    `/*fr:alive-pair*/ SELECT id, username FROM users WHERE id IN ($1, $2) AND deleted_at IS NULL`, [me, them]);
+    // N1: lock both users (in id order, no deadlock) so concurrent accepts
+    // cannot both pass the 100-friend cap.
+    `/*fr:alive-pair*/ SELECT id, username FROM users WHERE id IN ($1, $2) AND deleted_at IS NULL ORDER BY id FOR UPDATE`, [me, them]);
   const sender = alive.rows.find((u) => u.id === them);
   if (alive.rows.length < 2 || !sender) throw new FriendError('NOT_FOUND', 'Request not found');
   if (await blockedEitherWay(c, me, them)) throw new FriendError('NOT_FOUND', 'Request not found');
@@ -346,13 +355,16 @@ export async function block(me: string, targetId: string): Promise<void> {
       if (Number(n.rows[0]?.n ?? 0) >= LIMITS.blocks) throw new FriendError('BLOCK_LIST_FULL');
       await c.query(`/*fr:insert-block*/ INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [me, them.id]);
     }
-    await c.query(
-      `/*fr:remove-friend*/ DELETE FROM friendships
-       WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)`, [me, them.id]);
+    // S4: cancel requests FIRST. The UPDATE waits on any accept holding the
+    // request lock; once that accept commits, the DELETE below (a fresh
+    // READ COMMITTED snapshot) sees and removes the new friendship.
     await c.query(
       `/*fr:cancel-pair-requests*/ UPDATE friend_requests SET status = 'cancelled', resolved_at = NOW()
        WHERE status = 'pending'
          AND ((from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1))`, [me, them.id]);
+    await c.query(
+      `/*fr:remove-friend*/ DELETE FROM friendships
+       WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)`, [me, them.id]);
     await c.query(
       `/*fr:cancel-pair-challenges*/ UPDATE challenges SET status = 'cancelled'
        WHERE status = 'pending'

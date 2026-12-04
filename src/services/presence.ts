@@ -6,7 +6,8 @@ import { logger } from '../utils/logger.js';
  * requireAuth: at most one unawaited `last_active_at` write per user per
  * minute per server instance. Never throws, never delays the request.
  */
-export const PRESENCE_WRITE_INTERVAL_MS = 60_000;
+// N9: under the app's 60 s poll, so a poll is never swallowed by the throttle.
+export const PRESENCE_WRITE_INTERVAL_MS = 45_000;
 const PRUNE_AT = 10_000;
 const PRUNE_AGE_MS = 5 * 60_000;
 

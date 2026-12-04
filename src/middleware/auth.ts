@@ -30,7 +30,8 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
       username: payload.username,
     };
     // Friends presence heartbeat: throttled to one write a minute, unawaited.
-    touchPresence(payload.sub);
+    // N4: never on logout, or the player shows online for 3 min after leaving.
+    if (!/^\/auth\/logout/.test(req.originalUrl ?? '')) touchPresence(payload.sub);
 
     next();
   } catch (err) {

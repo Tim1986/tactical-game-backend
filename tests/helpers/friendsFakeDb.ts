@@ -76,6 +76,7 @@ export function fakeQuery(text: string, p: unknown[] = []): { rows: any[]; rowCo
         incoming: db.requests.filter((r) => r.to_user_id === them && pending(r)).length,
         their_friends: db.friendships.filter((f) => f.user_id === them).length,
         cooled: db.requests.some((r) => r.from_user_id === me && r.to_user_id === them && r.status === 'declined' && r.resolved_at!.getTime() > now() - days * 86_400_000),
+        pushed_recently: db.requests.some((r) => r.from_user_id === me && r.to_user_id === them && r.created_at.getTime() > now() - days * 86_400_000),
       }]);
     }
     case 'sender-counts': return out([{ friends: db.friendships.filter((f) => f.user_id === s[0]).length, outgoing: db.requests.filter((r) => r.from_user_id === s[0] && pending(r)).length }]);

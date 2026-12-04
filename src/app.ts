@@ -10,7 +10,8 @@ import { unitRouter } from './routes/units.js';
 import { teamRouter } from './routes/teams.js';
 import { matchRouter } from './routes/matches.js';
 import { matchmakingRouter } from './routes/matchmaking.js';
-import { challengeRouter } from './routes/challenges.js';
+import { challengeRouter, createChallengeIssueLimiter } from './routes/challenges.js';
+import { requireAuth } from './middleware/auth.js';
 import { achievementRouter } from './routes/achievements.js';
 import { puzzleRouter } from './routes/puzzles.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
@@ -84,7 +85,8 @@ export function createApp(): express.Application {
   app.use('/teams', apiLimiter, teamRouter);
   app.use('/matches', apiLimiter, requireAppVersion, matchRouter);
   app.use('/matchmaking', apiLimiter, requireAppVersion, matchmakingRouter);
-  app.use('/challenges', apiLimiter, requireAppVersion, challengeRouter);
+  // requireAuth first so the S3 issue limiter keys on the user (the router's own requireAuth re-runs harmlessly).
+  app.use('/challenges', apiLimiter, requireAppVersion, requireAuth, createChallengeIssueLimiter(), challengeRouter);
   app.use('/achievements', apiLimiter, achievementRouter);
   // No requireAppVersion: puzzle progress is a personal record, and an outdated
   // client must not silently lose a streak while waiting to update.

@@ -103,12 +103,14 @@ describe('POST /friends/link', () => {
     expect((await link(A, { token: 'x' })).status).toBe(422);
   });
 
-  it('limits to 10 per day per user', async () => {
-    for (let i = 0; i < 10; i++) expect((await link(A)).status).toBe(200);
-    const r = await link(A);
+  it('limits rotate to 10 per day per user; plain share is not counted (N3)', async () => {
+    for (let i = 0; i < 15; i++) expect((await link(A)).status).toBe(200);
+    for (let i = 0; i < 10; i++) expect((await link(A, { rotate: true })).status).toBe(200);
+    const r = await link(A, { rotate: true });
     expect(r.status).toBe(429);
     expect(r.body.error.code).toBe('RATE_LIMITED');
-    expect((await link(B)).status).toBe(200);
+    expect((await link(A)).status).toBe(200);
+    expect((await link(B, { rotate: true })).status).toBe(200);
   });
 });
 

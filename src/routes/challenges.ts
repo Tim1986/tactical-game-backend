@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import * as challengeService from '../services/challengeService.js';
@@ -53,6 +53,20 @@ challengeRouter.get('/', async (req: Request, res: Response): Promise<void> => {
     })),
   });
 });
+
+/**
+ * S3: per-user limit on issuing challenges (issue, cancel, issue would
+ * otherwise repeat CHALLENGE_RECEIVED pushes). Built per app, like the
+ * friends limiters. Applies to POST / only.
+ */
+export function createChallengeIssueLimiter(): RequestHandler {
+  const perHour = rateLimit({
+    windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+    message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' } },
+    keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown',
+  });
+  return (req, res, next) => (req.method === 'POST' && (req.path === '/' || req.path === '') ? perHour(req, res, next) : next());
+}
 
 // POST /challenges — issue a challenge
 challengeRouter.post('/', async (req: Request, res: Response): Promise<void> => {

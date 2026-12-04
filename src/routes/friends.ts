@@ -60,13 +60,19 @@ export function createFriendRouter(): Router {
   const r = Router();
   r.use(requireAuth);
   const sendPerMinute = userLimiter(60_000, 5);
-  const sendPerDay = userLimiter(24 * 3_600_000, friends.LIMITS.requestsPerDay);
+  // N2: the 20/day cap counts only requests that went through, so typos do
+  // not burn it; a looser 60/day cap on every attempt still bounds lookups.
+  const sendPerDay = rateLimit({
+    windowMs: 24 * 3_600_000, max: friends.LIMITS.requestsPerDay, standardHeaders: true, legacyHeaders: false,
+    message: RATE_BODY, skipFailedRequests: true, keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown',
+  });
+  const lookupPerDay = userLimiter(24 * 3_600_000, 60);
   const write = userLimiter(60_000, 30);
 
   r.get('/', async (req, res) => { sendSuccess(res, await friends.listFriends(req.user!.id)); });
   r.get('/summary', async (req, res) => { sendSuccess(res, await friends.summary(req.user!.id)); });
 
-  r.post('/requests', sendPerMinute, sendPerDay, async (req, res) => {
+  r.post('/requests', sendPerMinute, lookupPerDay, sendPerDay, async (req, res) => {
     const p = SendSchema.safeParse(req.body);
     if (!p.success) { Errors.validation(res, 'Send exactly one of username, userId or linkToken', p.error.flatten()); return; }
     try { sendSuccess(res, await friends.sendRequest(req.user!.id, p.data)); } catch (e) { fail(res, e); }
@@ -87,8 +93,12 @@ export function createFriendRouter(): Router {
   r.get('/recent-opponents', async (req, res) => {
     sendSuccess(res, { opponents: await friends.recentOpponents(req.user!.id) });
   });
-  const linkPerDay = userLimiter(24 * 3_600_000, 10);
-  r.post('/link', linkPerDay, async (req, res) => {
+  // N3: the 10/day cap is for rotating; plain "Share my friend link" gets 60/day.
+  const rotatePerDay = userLimiter(24 * 3_600_000, 10);
+  const sharePerDay = userLimiter(24 * 3_600_000, 60);
+  const linkLimiter: RequestHandler = (req, res, next) =>
+    (req.body?.rotate === true ? rotatePerDay : sharePerDay)(req, res, next);
+  r.post('/link', linkLimiter, async (req, res) => {
     const p = LinkSchema.safeParse(req.body ?? {});
     if (!p.success) { Errors.validation(res, 'Invalid body', p.error.flatten()); return; }
     try { sendSuccess(res, await friends.friendLink(req.user!.id, p.data.rotate === true)); } catch (e) { fail(res, e); }
