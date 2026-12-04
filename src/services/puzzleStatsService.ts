@@ -170,7 +170,7 @@ export function validateSolveInput(rec: PuzzleSolveInput, now: Date = new Date()
  */
 type Q = (text: string, params?: unknown[]) => Promise<unknown>;
 
-async function upsertOne(q: Q, userId: string, rec: PuzzleSolveInput): Promise<void> {
+export async function upsertOne(q: Q, userId: string, rec: PuzzleSolveInput): Promise<void> {
   // Normalise: a solve is all-or-nothing (the table CHECK enforces it too, but
   // failing here gives a clear error instead of a constraint violation).
   const hasSolve = !!rec.solvedAt && rec.stars != null && rec.solvedOnAttempt != null;
@@ -211,6 +211,32 @@ async function upsertOne(q: Q, userId: string, rec: PuzzleSolveInput): Promise<v
   // validateSolveInput has already normalised these to Eastern daily days.
   const days = hasSolve ? (rec.dailyDates ?? []) : [];
   for (const day of days) {
+    // Verify 1.0.124 S2: a pre-2026-12-04 row keyed by the UTC day can sit on
+    // this Eastern day while holding the PREVIOUS day's puzzle. `day` is
+    // validated as rec.puzzleId's own daily day, so a row with any other
+    // puzzle is a legacy key: re-home it to its Eastern day, then take the slot.
+    const res = (await q(
+      `SELECT puzzle_id FROM puzzle_daily_solves WHERE user_id = $1 AND daily_date = $2`,
+      [userId, day],
+    )) as { rows?: { puzzle_id: string }[] } | undefined;
+    const held = res?.rows?.[0]?.puzzle_id;
+    if (held && held !== rec.puzzleId) {
+      const home = normalizeDailyDay(held, day);
+      if (home && home !== day) {
+        await q(
+          `INSERT INTO puzzle_daily_solves (user_id, daily_date, puzzle_id)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (user_id, daily_date) DO NOTHING`,
+          [userId, home, held],
+        );
+      }
+      await q(
+        `UPDATE puzzle_daily_solves SET puzzle_id = $3
+          WHERE user_id = $1 AND daily_date = $2 AND puzzle_id = $4`,
+        [userId, day, rec.puzzleId, held],
+      );
+      continue;
+    }
     await q(
       `INSERT INTO puzzle_daily_solves (user_id, daily_date, puzzle_id)
        VALUES ($1, $2, $3)
