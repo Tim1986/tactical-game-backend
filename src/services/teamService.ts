@@ -237,7 +237,7 @@ async function validateTeamInput(input: {
   const { valid, invalidIds, units } = await validateUnitAccess(unitIds, accountLevel);
   if (!valid) {
     throw new TeamValidationError(
-      `One or more units are invalid or not yet unlocked: ${invalidIds.join(', ')}`
+      `One or more units are invalid or inactive: ${invalidIds.join(', ')}`
     );
   }
 

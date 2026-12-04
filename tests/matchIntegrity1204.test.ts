@@ -158,7 +158,7 @@ beforeAll(async () => {
     area_radius: a.areaRadius, cooldown_turns: a.cooldownTurns, is_special: a.isSpecial, is_unblockable: a.isUnblockable,
     exclude_allies: a.excludeAllies, is_multi_hit: a.isMultiHit ?? false, effects: a.effects,
   }));
-  unitDefs = UNIT_DEFS.map((u, i) => ({ id: `unit-${i}`, ...u, max_health: u.maxHealth, armor_class: u.armorClass, movement_range: u.movementRange, special_options: u.specialOptions, passive_options: u.passiveOptions, unlock_level: u.unlockLevel, asset_key: u.assetKey, is_active: true }));
+  unitDefs = UNIT_DEFS.map((u, i) => ({ id: `unit-${i}`, ...u, max_health: u.maxHealth, armor_class: u.armorClass, movement_range: u.movementRange, special_options: u.specialOptions, passive_options: u.passiveOptions, asset_key: u.assetKey, is_active: true }));
   const { DEFAULT_UNITS } = await import('../src/ai/defaultData.js');
   const team = ['warlock', 'ranger', 'barbarian', 'wizard'].map((s) => DEFAULT_UNITS[s]);
   const specials = [{ specialSlug: 'fear', passiveSlug: null }, { specialSlug: 'pinning', passiveSlug: null }, { specialSlug: 'roar', passiveSlug: null }, { specialSlug: 'freeze', passiveSlug: null }];

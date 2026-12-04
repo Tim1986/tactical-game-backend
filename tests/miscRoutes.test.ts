@@ -124,7 +124,7 @@ describe('achievements routes', () => {
 
 describe('units route', () => {
   const unitRow = { id: 'u1', slug: 'wizard', name: 'Wizard', max_health: 10, armor_class: 10, movement_range: 3,
-    abilities: ['bolt'], passives: [], special_options: ['blast'], passive_options: [], unlock_level: 1, asset_key: 'w', is_active: true };
+    abilities: ['bolt'], passives: [], special_options: ['blast'], passive_options: [], asset_key: 'w', is_active: true };
   it('401 without a token, 401 when the user row is gone', async () => {
     expect((await request(app).get('/units')).status).toBe(401);
     expect((await request(app).get('/units').set('Authorization', auth)).status).toBe(401);

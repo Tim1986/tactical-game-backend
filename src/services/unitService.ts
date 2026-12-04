@@ -14,7 +14,6 @@ interface UnitRow {
   passives: string[];
   special_options: string[];
   passive_options: import('../types/index.js').PassiveOption[];
-  unlock_level: number;
   asset_key: string;
   is_active: boolean;
 }
@@ -46,7 +45,6 @@ function rowToUnit(row: UnitRow): UnitDefinition {
     passives: row.passives,
     specialOptions: row.special_options ?? [],
     passiveOptions: row.passive_options ?? [],
-    unlockLevel: row.unlock_level,
     assetKey: row.asset_key,
     isActive: row.is_active,
   };
@@ -82,17 +80,15 @@ function rowToAbility(row: AbilityRow): AbilityDefinition {
 }
 
 // ---------------------------------------------------------------
-// Get all units unlocked for a given player account level
+// Get all active units (every class is always available)
 // ---------------------------------------------------------------
-export async function getUnlockedUnits(
-  accountLevel: number
-): Promise<{ units: UnitDefinition[]; abilities: AbilityDefinition[] }> {
+export async function getActiveUnits(): Promise<{ units: UnitDefinition[]; abilities: AbilityDefinition[] }> {
   const unitResult = await query<UnitRow>(
     `SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE is_active = TRUE
-     ORDER BY unlock_level ASC, name ASC`,
+     ORDER BY name ASC`,
     []
   );
 
@@ -128,7 +124,7 @@ export async function getUnlockedUnits(
 export async function getUnitBySlug(slug: string): Promise<UnitDefinition | null> {
   const result = await query<UnitRow>(
     `SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE slug = $1 AND is_active = TRUE`,
     [slug]
@@ -144,7 +140,7 @@ export async function getUnitBySlug(slug: string): Promise<UnitDefinition | null
 export async function getUnitById(id: string): Promise<UnitDefinition | null> {
   const result = await query<UnitRow>(
     `SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE id = $1 AND is_active = TRUE`,
     [id]
@@ -155,8 +151,7 @@ export async function getUnitById(id: string): Promise<UnitDefinition | null> {
 }
 
 // ---------------------------------------------------------------
-// Validate that an array of unit IDs are all valid and accessible
-// at the given account level. Returns the unit definitions if valid.
+// Validate that an array of unit IDs are all valid, active units. Returns the unit definitions if valid.
 // ---------------------------------------------------------------
 export async function validateUnitAccess(
   unitIds: string[],
@@ -164,7 +159,7 @@ export async function validateUnitAccess(
 ): Promise<{ valid: boolean; units: UnitDefinition[]; invalidIds: string[] }> {
   const result = await query<UnitRow>(
     `SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE id = ANY($1) AND is_active = TRUE`,
     [unitIds]

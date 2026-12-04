@@ -48,7 +48,7 @@ const { FABLE_PLAYER_ID } = await import('../src/game/initialState.js');
 const tick = () => new Promise((r) => setImmediate(r));
 const unitRow = (id: string, slug: string) => ({
   id, slug, name: slug, max_health: 10, armor_class: 10, movement_range: 3, abilities: [], passives: [],
-  special_options: [], passive_options: [], unlock_level: 1, asset_key: slug, is_active: true,
+  special_options: [], passive_options: [], asset_key: slug, is_active: true,
 });
 
 beforeEach(() => { calls.length = 0; handler = () => ({ rows: [] }); vi.mocked(notifyUser).mockClear(); });

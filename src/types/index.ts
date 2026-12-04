@@ -231,7 +231,6 @@ export interface UnitDefinition {
   passives: string[];
   specialOptions: string[];
   passiveOptions: PassiveOption[];
-  unlockLevel: number;
   assetKey: string;
   isActive: boolean;
 }

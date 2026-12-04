@@ -38,7 +38,7 @@ const fakeUnitDef = {
   id: UNIT_DEF_ID, slug: 'fighter', name: 'Fighter',
   max_health: 40, armor_class: 14, movement_range: 3,
   abilities: ['melee_strike'], passives: [], special_options: [], passive_options: [],
-  unlock_level: 1, asset_key: 'fighter', is_active: true,
+  asset_key: 'fighter', is_active: true,
 };
 
 const fakeAbility = {

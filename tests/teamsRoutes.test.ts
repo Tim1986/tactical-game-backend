@@ -29,9 +29,9 @@ const app = createApp();
 const USER = '11111111-1111-4111-8111-111111111111';
 const auth = `Bearer ${jwt.sign({ sub: USER, username: 'tester' }, process.env.JWT_ACCESS_SECRET!)}`;
 const U = ['a', 'b', 'c', 'd'].map((c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`);
-const unitRow = (id: string, slug: string, unlock = 1) => ({
+const unitRow = (id: string, slug: string) => ({
   id, slug, name: slug, max_health: 10, armor_class: 10, movement_range: 3, abilities: ['strike'], passives: [],
-  special_options: ['s1', 's2'], passive_options: [{ slug: 'p1' }], unlock_level: unlock, asset_key: slug, is_active: true,
+  special_options: ['s1', 's2'], passive_options: [{ slug: 'p1' }], asset_key: slug, is_active: true,
 });
 const teamRow = (over: Record<string, unknown> = {}) => ({ id: 't1', user_id: USER, name: 'Squad', unit_ids: U,
   placement: null, unit_customizations: [], is_active: true, created_at: new Date(), ...over });
@@ -108,7 +108,7 @@ describe('POST /teams', () => {
     handler = (sql) => (sql.includes('FROM unit_definitions') ? { rows: units.slice(0, 3) } : { rows: [] });
     const res = await request(app).post('/teams').set('Authorization', auth).send(body());
     expect(res.status).toBe(422);
-    expect(res.body.error.message).toMatch(/invalid or not yet unlocked/);
+    expect(res.body.error.message).toMatch(/invalid or inactive/);
   });
   it('422 for three of one class (class cap)', async () => {
     const res = await request(app).post('/teams').set('Authorization', auth).send(body({ unitIds: [U[0], U[0], U[0], U[1]] }));
@@ -127,16 +127,6 @@ describe('POST /teams', () => {
     const res = await request(app).post('/teams').set('Authorization', auth).send(body());
     expect(res.status).toBe(201);
     expect(getMe).toHaveBeenCalledWith(USER);
-  });
-  // BUG (found 2026-12-04): validateUnitAccess ignores accountLevel and unit
-  // unlock_level, so a level-1 account can save a team with a level-10 unit
-  // even though the error text says "not yet unlocked". Unskip once gated.
-  it.fails('rejects a unit above the account level', async () => {
-    const locked = [unitRow(U[0], 'wizard', 10), ...units.slice(1)];
-    handler = (sql, p) => (sql.includes('FROM unit_definitions') ? { rows: locked }
-      : sql.includes('COUNT(*)') ? { rows: [{ count: '0' }] } : { rows: [teamRow()] });
-    const res = await request(app).post('/teams').set('Authorization', auth).send(body());
-    expect(res.status).toBe(422);
   });
 });
 

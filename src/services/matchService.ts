@@ -752,15 +752,15 @@ async function loadTeamUnitsWithPlacement(teamId: string, q: Querier = poolQueri
   );
   const team = teamResult.rows[0];
   if (!team) throw new TeamUnitsMissingError(teamId);
-  const unitResult = await q.query<{ id: string; slug: string; name: string; max_health: number; armor_class: number; movement_range: number; abilities: string[]; passives: string[]; special_options: string[]; passive_options: import('../types/index.js').PassiveOption[]; unlock_level: number; asset_key: string; is_active: boolean; }>(
-    'SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options, unlock_level, asset_key, is_active FROM unit_definitions WHERE id = ANY($1)',
+  const unitResult = await q.query<{ id: string; slug: string; name: string; max_health: number; armor_class: number; movement_range: number; abilities: string[]; passives: string[]; special_options: string[]; passive_options: import('../types/index.js').PassiveOption[]; asset_key: string; is_active: boolean; }>(
+    'SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options, asset_key, is_active FROM unit_definitions WHERE id = ANY($1)',
     [team.unit_ids]
   );
   const unitMap = new Map(unitResult.rows.map((r) => [r.id, r]));
   if (!team.unit_ids.every((id) => unitMap.has(id))) throw new TeamUnitsMissingError(teamId);
   const units = team.unit_ids.map((id) => {
     const row = unitMap.get(id)!;
-    return { id: row.id, slug: row.slug, name: row.name, maxHealth: row.max_health, armorClass: row.armor_class, movementRange: row.movement_range, abilities: row.abilities, passives: row.passives, specialOptions: row.special_options ?? [], passiveOptions: row.passive_options ?? [], unlockLevel: row.unlock_level, assetKey: row.asset_key, isActive: row.is_active };
+    return { id: row.id, slug: row.slug, name: row.name, maxHealth: row.max_health, armorClass: row.armor_class, movementRange: row.movement_range, abilities: row.abilities, passives: row.passives, specialOptions: row.special_options ?? [], passiveOptions: row.passive_options ?? [], assetKey: row.asset_key, isActive: row.is_active };
   });
   return { units, placement: team.placement ?? [], customizations: team.unit_customizations ?? [] };
 }
