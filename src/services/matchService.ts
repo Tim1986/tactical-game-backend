@@ -192,7 +192,7 @@ export async function getUserMatches(userId: string): Promise<(MatchRow & { play
     // M19: summary columns only — match_state / last_turn_events are large and
     // the list route never returns them.
     `SELECT m.id, m.player_one_id, m.player_two_id, m.status, m.active_player_id, m.turn_number,
-            m.turn_deadline, m.winner_id, m.elo_delta_p1, m.elo_delta_p2, m.created_at, m.updated_at,
+            m.turn_deadline, m.winner_id, m.elo_delta_p1, m.elo_delta_p2, m.created_at, COALESCE(m.completed_at, m.created_at) AS updated_at,
             m.completed_at, m.is_pve, u1.username AS player_one_username, u2.username AS player_two_username
      FROM matches m
      JOIN users u1 ON u1.id = m.player_one_id
