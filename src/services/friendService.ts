@@ -12,6 +12,7 @@ import { notifyUser } from './notificationService.js';
 import { presenceOf, ONLINE_WINDOW_MS } from './presence.js';
 import { FABLE_PLAYER_ID } from '../game/initialState.js';
 import { logger } from '../utils/logger.js';
+import crypto from 'crypto';
 
 export const LIMITS = {
   friends: 100,
@@ -386,6 +387,66 @@ export async function updateSettings(me: string, patch: Partial<FriendSettings>)
      WHERE id = $1 AND deleted_at IS NULL`,
     [me, patch.showOnline ?? null, patch.allowFriendRequests ?? null, patch.challengePolicy ?? null]);
   return getSettings(me);
+}
+
+// ── Recent opponents (phase 3) ──────────────────────────────────────────────
+
+export const RECENT_OPPONENTS_MAX = 10;
+export const RECENT_OPPONENTS_DAYS = 90;
+export interface RecentOpponent { userId: string; username: string; lastPlayed: string }
+
+/**
+ * Last 10 distinct human opponents (newest match first) from the past 90 days,
+ * minus the bot, deleted accounts, current friends and blocks either way.
+ */
+export async function recentOpponents(me: string): Promise<RecentOpponent[]> {
+  const r = await query<{ id: string; username: string; last_played: string }>(
+    `/*fr:recent-opponents*/ SELECT u.id, u.username, MAX(m.created_at) AS last_played
+     FROM matches m
+     JOIN users u ON u.id = CASE WHEN m.player_one_id = $1 THEN m.player_two_id ELSE m.player_one_id END
+     WHERE (m.player_one_id = $1 OR m.player_two_id = $1)
+       AND m.created_at > NOW() - make_interval(days => $4)
+       AND u.id <> $1 AND u.id <> $2 AND u.deleted_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM friendships f WHERE f.user_id = $1 AND f.friend_id = u.id)
+       AND NOT EXISTS (SELECT 1 FROM user_blocks b
+                       WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))
+     GROUP BY u.id, u.username
+     ORDER BY last_played DESC
+     LIMIT $3`, [me, FABLE_PLAYER_ID, RECENT_OPPONENTS_MAX, RECENT_OPPONENTS_DAYS]);
+  return r.rows.map((x) => ({ userId: x.id, username: x.username, lastPlayed: new Date(x.last_played).toISOString() }));
+}
+
+// ── Friend link (phase 4) ───────────────────────────────────────────────────
+
+export function friendLinkUrl(token: string): string {
+  const webBase = process.env['WEB_BASE_URL'] ?? process.env['WEB_ORIGIN'] ?? 'https://edenmargame.com';
+  return `${webBase}/l/f/${token}`;
+}
+
+/**
+ * My reusable friend link. Creates the token on first use; `rotate` replaces it
+ * so an old (leaked) link stops working. Opening the link only ever sends a
+ * normal request that I must accept.
+ */
+export async function friendLink(me: string, rotate: boolean): Promise<{ token: string; shareUrl: string }> {
+  const cur = await query<{ friend_link_token: string | null }>(
+    `/*fr:get-link*/ SELECT friend_link_token FROM users WHERE id = $1 AND deleted_at IS NULL`, [me]);
+  if (!cur.rows[0]) throw new FriendError('NOT_FOUND');
+  let token = cur.rows[0].friend_link_token;
+  if (!token || rotate) {
+    for (let attempt = 0; ; attempt++) {
+      const next = crypto.randomBytes(9).toString('base64url'); // 12 url-safe chars
+      try {
+        await query(`/*fr:set-link*/ UPDATE users SET friend_link_token = $2 WHERE id = $1 AND deleted_at IS NULL`, [me, next]);
+        token = next;
+        break;
+      } catch (err) {
+        if (!isUniqueViolation(err) || attempt >= 2) throw err;
+      }
+    }
+    logger.info({ userId: me, rotated: rotate }, 'Friend link created');
+  }
+  return { token, shareUrl: friendLinkUrl(token) };
 }
 
 // ── Housekeeping (daily cron) and account deletion ──────────────────────────

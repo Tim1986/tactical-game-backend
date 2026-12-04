@@ -14,7 +14,7 @@ Parchment/gold branding mirrors `mobile/src/components/theme.ts` (Cinzel/Spectra
 
 **Backend** (`backend/src/`):
 - `routes/web.ts` — `GET /site-config.js` (env → `window.SITE_CONFIG`), `POST /api/support`
-  (rate-limited + honeypot → Resend), `GET /l/:kind/:token` smart link (`p`=puzzle,
+  (rate-limited + honeypot → Resend), `GET /l/:kind/:token` smart link (`p`=puzzle, `f`=friend request,
   `i`=invite), `.well-known/apple-app-site-association` + `assetlinks.json` (404 until env set).
 - `services/email.ts` — Resend via REST/fetch, disabled gracefully with no API key.
 - `config/index.ts` `web` + `email` blocks; `.env.example` documents every key.
@@ -89,3 +89,5 @@ The smart-link *page* (Part A) is done; the backend token flow is not.
 All keys documented in `backend/.env.example`. The site works with none set (localhost,
 "Coming soon" badges, contact form disabled with a friendly fallback), so nothing here
 blocks local dev.
+
+- Friend links: `POST /friends/link` returns `<origin>/l/f/<token>` (12 chars, reusable, `{ rotate: true }` replaces it). The page opens `<scheme>://friend/<token>`; the app sends a normal friend request with `{ linkToken }` that the owner must accept.

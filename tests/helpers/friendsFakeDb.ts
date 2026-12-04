@@ -23,6 +23,7 @@ export const db = {
   blocks: [] as B[],
   challenges: [] as C[],
   invites: [] as I[],
+  matches: [] as Array<{ player_one_id: string; player_two_id: string; created_at: Date }>,
   teams: new Map<string, { id: string; user_id: string }>(),
   log: [] as string[],
   failNextInsertRequestWith: null as null | (() => void),
@@ -34,7 +35,7 @@ let seq = 0;
 const uid = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 
 export function resetDb(): void {
-  db.users.clear(); db.friendships = []; db.requests = []; db.blocks = []; db.challenges = []; db.invites = [];
+  db.users.clear(); db.friendships = []; db.requests = []; db.blocks = []; db.challenges = []; db.invites = []; db.matches = [];
   db.teams.clear(); db.log = []; db.failNextInsertRequestWith = null; db.committedElsewhere = [];
 }
 
@@ -118,6 +119,25 @@ export function fakeQuery(text: string, p: unknown[] = []): { rows: any[]; rowCo
     case 'update-settings': { const u = alive(s[0]); if (u) { if (s[1] !== null) u.show_online = s[1]; if (s[2] !== null) u.allow_friend_requests = s[2]; if (s[3] !== null) u.challenge_policy = s[3]; } return out([], u ? 1 : 0); }
     case 'cron-expire': { for (const r of db.requests) if (r.status === 'pending' && r.expires_at.getTime() <= now()) { r.status = 'expired'; r.resolved_at = new Date(); } return out([]); }
     case 'cron-prune': { db.requests = db.requests.filter((r) => r.status === 'pending' || !r.resolved_at || r.resolved_at.getTime() >= now() - 30 * 86_400_000); return out([]); }
+    case 'recent-opponents': {
+      const [me, bot, limit, days] = s;
+      const last = new Map<string, Date>();
+      for (const m of db.matches) {
+        if (m.player_one_id !== me && m.player_two_id !== me) continue;
+        if (m.created_at.getTime() <= now() - days * 86_400_000) continue;
+        const other = m.player_one_id === me ? m.player_two_id : m.player_one_id;
+        if (other === me || other === bot || !alive(other) || isFriend(me, other)) continue;
+        if (db.blocks.some((b) => (b.blocker_id === me && b.blocked_id === other) || (b.blocker_id === other && b.blocked_id === me))) continue;
+        if (!last.has(other) || last.get(other)! < m.created_at) last.set(other, m.created_at);
+      }
+      return out([...last].sort((a, b) => b[1].getTime() - a[1].getTime()).slice(0, limit)
+        .map(([id, d]) => ({ id, username: db.users.get(id)!.username, last_played: d })));
+    }
+    case 'get-link': { const u = alive(s[0]); return out(u ? [{ friend_link_token: u.friend_link_token }] : []); }
+    case 'set-link': {
+      if ([...db.users.values()].some((x) => x.friend_link_token === s[1] && x.id !== s[0])) throw Object.assign(new Error('dup'), { code: '23505' });
+      const u = alive(s[0]); if (u) u.friend_link_token = s[1]; return out([], u ? 1 : 0);
+    }
     case 'del-friendships': db.friendships = db.friendships.filter((f) => f.user_id !== s[0] && f.friend_id !== s[0]); return out([]);
     case 'del-requests': db.requests = db.requests.filter((r) => r.from_user_id !== s[0] && r.to_user_id !== s[0]); return out([]);
     case 'del-blocks': db.blocks = db.blocks.filter((b) => b.blocker_id !== s[0] && b.blocked_id !== s[0]); return out([]);

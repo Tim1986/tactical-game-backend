@@ -30,6 +30,7 @@ const SettingsSchema = z.object({
   challengePolicy: z.enum(['everyone', 'friends']).optional(),
 }).strict();
 const Uuid = z.string().uuid();
+const LinkSchema = z.object({ rotate: z.boolean().optional() }).strict();
 
 const RATE_BODY = { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' } };
 function userLimiter(windowMs: number, max: number): RequestHandler {
@@ -81,6 +82,16 @@ export function createFriendRouter(): Router {
   r.delete('/requests/:id', write, async (req, res) => {
     const id = uuidParam(req, res, 'id'); if (!id) return;
     try { await friends.cancelRequest(id, req.user!.id); sendSuccess(res, { status: 'cancelled' }); } catch (e) { fail(res, e); }
+  });
+
+  r.get('/recent-opponents', async (req, res) => {
+    sendSuccess(res, { opponents: await friends.recentOpponents(req.user!.id) });
+  });
+  const linkPerDay = userLimiter(24 * 3_600_000, 10);
+  r.post('/link', linkPerDay, async (req, res) => {
+    const p = LinkSchema.safeParse(req.body ?? {});
+    if (!p.success) { Errors.validation(res, 'Invalid body', p.error.flatten()); return; }
+    try { sendSuccess(res, await friends.friendLink(req.user!.id, p.data.rotate === true)); } catch (e) { fail(res, e); }
   });
 
   r.get('/blocks', async (req, res) => { sendSuccess(res, { blocks: await friends.listBlocks(req.user!.id) }); });

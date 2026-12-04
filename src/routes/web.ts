@@ -98,6 +98,7 @@ webRouter.post('/api/support', supportLimiter, async (req: Request, res: Respons
 const KIND_MAP: Record<string, { scheme: string; label: string }> = {
   p: { scheme: 'puzzle', label: 'Daily Puzzle' },
   i: { scheme: 'invite', label: 'Challenge' },
+  f: { scheme: 'friend', label: 'Friend request' },
 };
 
 /**
@@ -132,7 +133,9 @@ webRouter.get('/l/:kind/:token', (req: Request, res: Response): void => {
   const desc =
     kind.scheme === 'invite'
       ? 'A friend has challenged you to a tactical duel. Tap to accept in Edenmar.'
-      : 'Can you solve today\'s puzzle? Tap to play in Edenmar.';
+      : kind.scheme === 'friend'
+        ? 'Add me as a friend in Edenmar. Tap to send a friend request.'
+        : 'Can you solve today\'s puzzle? Tap to play in Edenmar.';
 
   // Per-response CSP allowing exactly one nonce'd inline script.
   const nonce = crypto.randomBytes(16).toString('base64');
