@@ -127,7 +127,7 @@ export const RULEBOOK: RuleSection[] = [
     title: 'Campaigns: Deep Gifts, the Second Charge & Rooms',
     rules: [
       { id: 'GFT-1', text: "Deep Gift of Fangs: this unit deals +2 damage on every damaging effect of its abilities. Abilities that strike more than once benefit on each strike." },
-      { id: 'GFT-2', text: "Deep Gift of Stride: +1 movement range." },
+      { id: 'GFT-2', text: "Deep Gift of Stride: +2 movement range." },
       { id: 'GFT-3', text: "Deep Gift of Stone: +3 armor class." },
       { id: 'GFT-5', text: "Rooms: once a room's exit door is open, each of your units takes 1 damage at the end of each of its turns until the party moves on. A room whose door opens only when it is cleared does not tick while enemies remain in it; enemies never take this damage." },
       { id: 'GFT-4', text: "Second Charge (max level): this unit's special can be used twice per encounter instead of once. The two uses may come on back-to-back turns; after the second, the special is done for the encounter." },

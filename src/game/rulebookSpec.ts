@@ -1452,6 +1452,12 @@ export const RULE_CHECKS: RuleCheck[] = [
       const t2 = mkUnit(P2, 3, 3);
       cast(mkAbility({ isUnblockable: true }), full, t2, [full, t2]);
       assert(full.currentHealth === full.maxHealth, 'siphon must not heal above maximum');
+      // Ruling 2026-12-04: Essence Drain (lifesteal) is ability damage too, so Siphon procs on it.
+      const drainer = mkUnit(P1, 3, 2, { passives: ['siphon'] });
+      drainer.currentHealth = 50;
+      const t3 = mkUnit(P2, 3, 3);
+      cast(mkAbility({ isUnblockable: true, effects: [{ type: 'lifesteal', formula: 'flat', value: 10, healValue: 8 }] } as Partial<AbilityDefinition>), drainer, t3, [drainer, t3]);
+      assert(drainer.currentHealth === 50 + 8 + 1, 'siphon must heal 1 on top of lifesteal healing');
     },
   },
 
@@ -1482,7 +1488,7 @@ export const RULE_CHECKS: RuleCheck[] = [
     },
   },
   {
-    rule: 'GFT-2', name: 'Gift of Stride grants +1 movement at campaign build',
+    rule: 'GFT-2', name: 'Gift of Stride grants +2 movement at campaign build',
     run: () => {
       const def = DEFAULT_UNITS['fighter'];
       const base = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
@@ -1491,7 +1497,7 @@ export const RULE_CHECKS: RuleCheck[] = [
     },
   },
   {
-    rule: 'GFT-3', name: 'Gift of Stone grants +2 armor class at campaign build',
+    rule: 'GFT-3', name: 'Gift of Stone grants +3 armor class at campaign build',
     run: () => {
       const def = DEFAULT_UNITS['fighter'];
       const base = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });

@@ -181,6 +181,30 @@ describe('A2 terrain — fire hazards', () => {
     expect(burning(r.updatedState.units.find((u) => u.instanceId === 'c')!)).toBeTruthy();
   });
 
+  // Owner ruling 2026-12-04: the legend promises two burn ticks, however the
+  // unit got onto the fire. turnsRemaining after the turn ends = ticks to come.
+  it('walking onto fire on your own turn leaves two burn ticks to come', () => {
+    const u = mkUnit('m', P1, 3, 3);
+    const r = move(mkState([u], fireAt([3, 4])), 'm', { x: 3, y: 4 });
+    expect(burning(r.updatedState.units.find((x) => x.instanceId === 'm')!)!.turnsRemaining).toBe(2);
+  });
+
+  it('Move Again (CHARGE) onto fire burns, with two ticks to come', () => {
+    const u = mkUnit('m', P1, 3, 3);
+    const r = processTurn(mkState([u], fireAt([3, 5])), [{ type: 'CHARGE', unitInstanceId: 'm', destination: { x: 3, y: 5 } }, { type: 'END_TURN' }] as never, P1, P1, P2, amap(mkAbility()));
+    const b = burning(r.updatedState.units.find((x) => x.instanceId === 'm')!);
+    expect(b).toBeTruthy();
+    expect(b!.turnsRemaining).toBe(2);
+  });
+
+  it('pushed onto fire on someone else\'s turn also leaves two ticks', () => {
+    const push = mkAbility({ slug: 'shove', effects: [{ type: 'damage', formula: 'flat', value: 1 }, { type: 'push', direction: 'away_from_caster', distance: 2 }] as never, range: 1 });
+    const c = mkUnit('c', P1, 3, 2);
+    const e = mkUnit('e', P2, 3, 3);
+    const r = cast(mkState([c, e], fireAt([3, 5])), 'c', e.position, push);
+    expect(burning(r.updatedState.units.find((u) => u.instanceId === 'e')!)!.turnsRemaining).toBe(2);
+  });
+
   it('moving to a plain tile applies nothing (hazard is positional, not global)', () => {
     const u = mkUnit('m', P1, 3, 3);
     const r = move(mkState([u], fireAt([5, 5])), 'm', { x: 3, y: 4 });

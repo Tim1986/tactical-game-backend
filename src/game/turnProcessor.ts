@@ -767,6 +767,7 @@ function processCharge(state: MatchState, action: ChargeAction, playerId: string
   unit.position = action.destination;
   unit.hasActedThisTurn = true;
   events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination, message: `${unit.definitionSlug} charged` });
+  applyEntryHazard(state, unit, events); // Move Again onto fire burns too (ruling 2026-12-04)
 }
 
 function processMove(state: MatchState, action: MoveAction, playerId: string, events: GameEvent[]): void {
