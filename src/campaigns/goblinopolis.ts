@@ -129,7 +129,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
     },
     red_tape: {
       id: 'red_tape', slug: 'red_tape', name: 'Red Tape',
-      description: 'A flurry of forms lands on a tile within 4 steps: 2 unblockable damage to every enemy around it, and they are weakened for 2 turns.',
+      description: 'A flurry of forms lands on a tile within 4 steps: 2 unblockable damage to every enemy on or around it, and they are weakened for 2 turns.',
       // Targeted (R2: self-centred at r2 it was cast 0.33/game and a ranged
       // party kited an immovable Snagg for 100% twice running).
       targetingType: 'aoe', range: 4, areaRadius: 1, cooldownTurns: 99,

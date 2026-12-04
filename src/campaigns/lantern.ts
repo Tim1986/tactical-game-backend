@@ -133,7 +133,7 @@ export const lanternCampaign: CampaignDefinition = {
     },
     pounce: {
       id: 'pounce', slug: 'pounce', name: 'Pounce',
-      description: 'The runner leaps up to 3 tiles and bites everything around where it lands for 7 damage.',
+      description: 'The runner leaps up to 3 tiles and bites every enemy on or around the tile where it lands for 7 damage.',
       targetingType: 'aoe', range: 3, areaRadius: 1, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: false,
       excludeAllies: true, areaShape: 'ring', isMultiHit: false,
@@ -144,7 +144,7 @@ export const lanternCampaign: CampaignDefinition = {
     },
     snuff: {
       id: 'snuff', slug: 'snuff', name: 'Snuff',
-      description: 'The dark closes in: 3 unblockable damage to every enemy around a tile within 4 steps, and they are weakened for 2 turns.',
+      description: 'The dark closes in: 3 unblockable damage to every enemy on or around a tile within 4 steps, and they are weakened for 2 turns.',
       targetingType: 'aoe', range: 4, areaRadius: 1, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: true, areaShape: 'chebyshev', isMultiHit: false,
@@ -155,7 +155,7 @@ export const lanternCampaign: CampaignDefinition = {
     },
     crown_blaze: {
       id: 'crown_blaze', slug: 'crown_blaze', name: 'Crown Blaze',
-      description: 'The lantern-crown flares: 9 unblockable damage to every adjacent enemy, and they burn for 2 turns.',
+      description: 'The lantern-crown flares: 9 unblockable damage to every enemy around the bearer (all 8 surrounding tiles), and they burn for 2 turns.',
       targetingType: 'aoe', range: 0, areaRadius: 1, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: true, areaShape: 'chebyshev', isMultiHit: false,

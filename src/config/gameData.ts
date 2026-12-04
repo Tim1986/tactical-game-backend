@@ -112,7 +112,7 @@ export const ABILITY_DEFS = [
     // the ally wades in — Heal and Purify already do reactive repair better.
     slug: 'ward',
     name: 'Ward',
-    description: 'Grants an ally within 3 steps +16 maximum health for the rest of the match, and a shield that fully negates the next hit against them (even an unblockable one).',
+    description: 'Grants yourself or an ally within 3 steps +16 maximum health for the rest of the match, and a shield that fully negates the next hit against them (even an unblockable one). The shield wears off after 3 of their turns if nothing hits it.',
     targeting_type: 'single',
     range: 3,
     area_radius: 0,
@@ -218,7 +218,7 @@ export const ABILITY_DEFS = [
   {
     slug: 'assassinate',
     name: 'Kill Shot',
-    description: 'Instantly kills an adjacent enemy at or below 22 health. Fails if the target is above that.',
+    description: 'Instantly kills an adjacent enemy at or below 22 health. Can\'t be cast if the target is above that.',
     targeting_type: 'single',
     range: 1,
     area_radius: 0,
@@ -337,7 +337,7 @@ export const ABILITY_DEFS = [
   {
     slug: 'flame_jet',
     name: 'Flame Jet',
-    description: 'Deals 16 unblockable damage to an enemy within 4 steps.',
+    description: 'Fires a 4-tile line in a straight direction (up, down, sideways or diagonal), dealing 16 unblockable damage to EVERY unit on it, allies included. Can only reach units in a straight line from the caster.',
     targeting_type: 'line',
     range: 4,
     area_radius: 0,
@@ -366,7 +366,7 @@ export const ABILITY_DEFS = [
   {
     slug: 'eldritch',
     name: 'Demon Blast',
-    description: 'Deals 11 damage to an enemy within 4 steps.',
+    description: 'Deals 11 unblockable damage to an enemy within 4 steps.',
     targeting_type: 'single',
     range: 4,
     area_radius: 0,

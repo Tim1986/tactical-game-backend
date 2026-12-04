@@ -110,7 +110,7 @@ export const moonberryCampaign: CampaignDefinition = {
   abilities: {
     spotlight: {
       id: 'spotlight', slug: 'spotlight', name: 'Spotlight',
-      description: 'The lamps swing onto a tile within 5 steps: 4 unblockable damage to every enemy around it, and they are exposed for 2 turns — exposed units cannot dodge.',
+      description: 'The lamps swing onto a tile within 5 steps: 4 unblockable damage to every enemy on or around it, and they are exposed for 2 turns — exposed units cannot dodge.',
       targetingType: 'aoe', range: 5, areaRadius: 1, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: true, areaShape: 'chebyshev', isMultiHit: false,

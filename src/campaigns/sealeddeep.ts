@@ -102,7 +102,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
   abilities: {
     counting_song: {
       id: 'counting_song', slug: 'counting_song', name: 'Counting Song',
-      description: 'The chant dulls your edge: 2 unblockable damage to every enemy around a tile within 4 steps, and their special abilities are set back 1 turn.',
+      description: 'The chant dulls your edge: 2 unblockable damage to every enemy on or around a tile within 4 steps, and their special abilities are set back 1 turn.',
       targetingType: 'aoe', range: 4, areaRadius: 1, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: true, areaShape: 'chebyshev', isMultiHit: false,

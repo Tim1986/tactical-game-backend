@@ -33,6 +33,7 @@ import { buildCampaignPlayerInstance, GIFT_MOVEMENT_BONUS, GIFT_ARMOR_BONUS } fr
 import { GIFT_DAMAGE_BONUS } from './abilityExecutor.js';
 import { DEFAULT_UNITS, DEFAULT_ABILITIES } from '../ai/defaultData.js';
 import { isInAoe, getLineTiles } from './boardUtils.js';
+import { applyRoomAttrition, ROOM_ATTRITION_DAMAGE } from './encounterFlow.js';
 
 // defaultData's UnitDefinition is the slim AI-facing shape; buildUnitInstance
 // wants the full one. The fields it reads all exist on both.
@@ -1085,6 +1086,9 @@ export const RULE_CHECKS: RuleCheck[] = [
       const anchored = mkUnit(P1, 5, 5, { passives: ['immovable'] });
       castAt(leap, anchored, { x: 5, y: 3 }, [anchored]);
       assert(anchored.position.y === 3, 'Anchor must not prevent a unit leaping under its own power');
+      const stalwart = mkUnit(P1, 5, 5, { passives: ['stalwart'] });
+      castAt(leap, stalwart, { x: 5, y: 3 }, [stalwart]);
+      assert(stalwart.position.y === 3, 'Stalwart must not prevent a unit leaping under its own power');
     },
   },
 
@@ -1493,6 +1497,26 @@ export const RULE_CHECKS: RuleCheck[] = [
       const base = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
       const gifted = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash', deepGiftSlug: 'armor' });
       assert(gifted.armorClass === base.armorClass + GIFT_ARMOR_BONUS, 'Stone must add its bonus over the ungifted build');
+    },
+  },
+  {
+    rule: 'GFT-5', name: 'room attrition: 1 damage per party turn once the door is open; on_clear rooms wait for the clear; enemies never tick',
+    run: () => {
+      const party = mkUnit(P1, 1, 1, { currentHealth: 40 });
+      const foe = mkUnit(P2, 6, 6, { currentHealth: 40 });
+      const mkSt = (mode: 'on_clear' | 'always', units: UnitInstance[]) => ({
+        board: { width: 8, height: 8 }, units, roundNumber: 1,
+        encounterProgress: {
+          waves: [], rooms: [{}], exitDoors: [{ x: 7, y: 3 }], doorMode: mode,
+          partyIds: [party.instanceId], roomIndex: 0, roomEnteredRound: 0,
+        },
+      } as unknown as MatchState);
+      applyRoomAttrition(mkSt('on_clear', [party, foe]), party, []);
+      assert(party.currentHealth === 40, 'a locked on_clear door must not tick');
+      applyRoomAttrition(mkSt('always', [party, foe]), party, []);
+      assert(party.currentHealth === 40 - ROOM_ATTRITION_DAMAGE && ROOM_ATTRITION_DAMAGE === 1, 'an open door ticks 1');
+      applyRoomAttrition(mkSt('always', [party, foe]), foe, []);
+      assert(foe.currentHealth === 40, 'enemies never take attrition');
     },
   },
   {

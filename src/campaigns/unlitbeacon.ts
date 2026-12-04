@@ -277,7 +277,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // not decide the fight by itself on the tier most players are on.
     flame_jet_soft: {
       id: 'flame_jet_soft', slug: 'flame_jet_soft', name: 'Flame Jet',
-      description: 'Deals 13 unblockable damage to an enemy within 4 steps.',
+      description: 'Fires a 4-tile line in a straight direction (up, down, sideways or diagonal), dealing 13 unblockable damage to EVERY unit on it, allies included. Can only reach units in a straight line from the caster.',
       targetingType: 'line', range: 4, areaRadius: 0, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: false, areaShape: 'chebyshev', isMultiHit: false,

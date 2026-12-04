@@ -3,6 +3,7 @@ import {
   computeStats, starsForAttempt, MAX_STARS, MIN_STARS,
   type PuzzleSolveRecord,
 } from '../src/services/puzzleStatsService.js';
+import { addDays, easternDateStr } from '../src/puzzles/index.js';
 
 /** A solved record. `day` set = it counted as that date's featured daily. */
 function solved(
@@ -22,10 +23,8 @@ function attempted(puzzleId: string, attempts: number): PuzzleSolveRecord {
   return { puzzleId, attempts, stars: null, solvedOnAttempt: null, solvedAt: null, dailyDates: [] };
 }
 
-/** Today/yesterday in UTC — the streak anchors on real time. */
-const DAY_MS = 86400000;
-const utc = (offsetDays: number) =>
-  new Date(Date.now() + offsetDays * DAY_MS).toISOString().slice(0, 10);
+/** Today/yesterday on the US-Eastern calendar — the streak anchors on it. */
+const utc = (offsetDays: number) => addDays(easternDateStr(new Date()), offsetDays);
 
 describe('puzzle star scoring (server mirror of the client rule)', () => {
   it('matches the client ladder exactly', () => {

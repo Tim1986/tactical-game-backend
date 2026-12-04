@@ -192,7 +192,7 @@ export function applyRoomAttrition(state: MatchState, unit: UnitInstance, events
     events.push({
       type: 'DAMAGE_DEALT', sourceUnitInstanceId: unit.instanceId,
       targetUnitInstanceId: unit.instanceId, value: actual,
-      message: `${actual} from the cold`,
+      message: `${actual} damage while the door stands open`,
     });
   });
 }

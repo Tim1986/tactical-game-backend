@@ -177,7 +177,7 @@ export function applyCampaignAbilityTuning<T extends TunableAbility>(
     const flat = assn.effects.find((e) => e.healthThreshold !== undefined)?.healthThreshold ?? 22;
     out.set('assassinate', {
       ...assn,
-      description: `Instantly kills an adjacent enemy at or below ${flat} health, or ${Math.round(ASSASSINATE_CAMPAIGN_PERCENT * 100)}% of its maximum health — whichever is higher. Fails if the target is above that.`,
+      description: `Instantly kills an adjacent enemy at or below ${flat} health, or ${Math.round(ASSASSINATE_CAMPAIGN_PERCENT * 100)}% of its maximum health — whichever is higher. Can't be cast if the target is above that.`,
       effects: assn.effects.map((e) =>
         e.healthThreshold !== undefined
           ? { ...e, healthThresholdPercent: ASSASSINATE_CAMPAIGN_PERCENT } : e),
