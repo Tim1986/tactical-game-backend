@@ -1533,8 +1533,9 @@ export const RULE_CHECKS: RuleCheck[] = [
       const c = sealedDeepCampaign;
       const enc = Object.keys(c.encounters)[0];
       const party = ['fighter', 'cleric'];
-      const build = (boons: string[]) => buildEncounterState(c, enc, party, [undefined, undefined], 6, 'medium', P1, P2, undefined, boons).state.units.filter((u) => u.ownerId === P1);
+      const build = (boons: string[]) => buildEncounterState(c, enc, party, [undefined, undefined], 6, 'medium', P1, P2, undefined, boons).state.units.filter((u) => u.ownerPlayerId === P1);
       const base = build([]);
+      assert(base.length === 2, 'party of two expected');
       const boosted = build(['seal_her_out', 'swift_footing', 'iron_resolve', 'stand_with_vessa']);
       base.forEach((b, i) => {
         const u = boosted[i];
