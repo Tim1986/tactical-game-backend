@@ -997,7 +997,7 @@ export const lanternCampaign: CampaignDefinition = {
     },
     e8_pre: {
       kind: 'encounter', encounter: 'e8',
-      preText: 'They hit the span from both ends at once — a warden anchoring the far side, runners pouring in behind you. The bridge is the only way down and it is exactly wide enough to be a problem.\n\nSix rounds to hold both ends, {mainName}. Give up either one and you are fighting in two directions on a stone ribbon over a river.',
+      preText: 'They hit the span from both ends at once — a warden anchoring the far side, runners pouring in behind you. The bridge is the only way down and it is exactly wide enough to be a problem.\n\nNot long to take both ends, {mainName}. Give up either one and you are fighting in two directions on a stone ribbon over a river.',
       next: 'lv8',
     },
     lv8: { kind: 'levelup', level: 8, next: 'dark_note' },
