@@ -13,7 +13,9 @@ export type NotificationType =
   | 'MATCH_COMPLETED'
   | 'CHALLENGE_RECEIVED'
   | 'CHALLENGE_ACCEPTED'
-  | 'ACHIEVEMENT_UNLOCKED';
+  | 'ACHIEVEMENT_UNLOCKED'
+  | 'FRIEND_REQUEST_RECEIVED'
+  | 'FRIEND_REQUEST_ACCEPTED';
 
 interface NotificationPayload {
   title: string;
@@ -35,6 +37,11 @@ function buildPayload(type: NotificationType, data: Record<string, string>): Not
       return { title: 'Challenge accepted!', body: (data.opponentUsername ?? 'Your opponent') + ' accepted your challenge.', data: { type, matchId: data.matchId ?? '' } };
     case 'ACHIEVEMENT_UNLOCKED':
       return { title: 'Achievement unlocked!', body: data.achievementName ?? 'You earned a new achievement.', data: { type, achievementSlug: data.achievementSlug ?? '' } };
+    // Friends: real username only, never a nickname or note.
+    case 'FRIEND_REQUEST_RECEIVED':
+      return { title: 'Friend request', body: (data.fromUsername ?? 'Someone') + ' wants to be your friend.', data: { type, requestId: data.requestId ?? '' } };
+    case 'FRIEND_REQUEST_ACCEPTED':
+      return { title: 'Friend added', body: (data.username ?? 'Someone') + ' accepted your friend request.', data: { type, userId: data.userId ?? '' } };
   }
 }
 
@@ -71,12 +78,22 @@ async function sendPush(userId: string, type: NotificationType, data: Record<str
     const chunks = expo.chunkPushNotifications(messages);
     const tickets: ExpoPushTicket[] = [];
     for (const chunk of chunks) { const chunkTickets = await expo.sendPushNotificationsAsync(chunk); tickets.push(...chunkTickets); }
-    for (const ticket of tickets) {
+    // Tickets come back in message order, so map each to its token directly.
+    const flat = chunks.flat();
+    const receiptTokens = new Map<string, string>();
+    for (let i = 0; i < tickets.length; i++) {
+      const ticket = tickets[i];
+      const to = flat[i]?.to;
+      const tokenStr = typeof to === 'string' ? to : undefined;
       if (ticket.status === 'error') {
         logger.error({ ticket }, 'Push notification error');
-        if (ticket.details?.error === 'DeviceNotRegistered') await deactivateToken(ticket.message);
+        if (ticket.details?.error === 'DeviceNotRegistered') await deactivateToken(tokenStr ?? ticket.message);
+      } else if (ticket.id && tokenStr) {
+        receiptTokens.set(ticket.id, tokenStr);
       }
     }
+    // Audit 10: DeviceNotRegistered mostly arrives in RECEIPTS, not tickets.
+    if (receiptTokens.size > 0) scheduleReceiptCheck(receiptTokens);
     logger.info({ userId, type, count: messages.length }, 'Push notifications sent');
   } catch (err) { logger.error({ err, userId, type }, 'Failed to send push notification'); }
 }
@@ -85,7 +102,29 @@ export async function notifyMatchPlayers(playerOneId: string, playerTwoId: strin
   await Promise.allSettled([notifyUser(playerOneId, type, data), notifyUser(playerTwoId, type, data)]);
 }
 
-async function deactivateToken(errorMessage: string): Promise<void> {
-  const tokenMatch = /ExponentPushToken\[[^\]]+\]/.exec(errorMessage);
+const RECEIPT_DELAY_MS = 15 * 60 * 1000;
+
+function scheduleReceiptCheck(receiptTokens: Map<string, string>): void {
+  const t = setTimeout(() => {
+    checkReceipts(receiptTokens).catch((err) => logger.warn({ err }, 'Push receipt check failed (non-fatal)'));
+  }, RECEIPT_DELAY_MS);
+  t.unref?.();
+}
+
+/** Fetch Expo receipts and deactivate tokens Expo reports as unregistered. */
+export async function checkReceipts(receiptTokens: Map<string, string>): Promise<void> {
+  const ids = [...receiptTokens.keys()];
+  for (const chunk of expo.chunkPushNotificationReceiptIds(ids)) {
+    const receipts = await expo.getPushNotificationReceiptsAsync(chunk);
+    for (const [id, receipt] of Object.entries(receipts)) {
+      if (receipt.status === 'error' && receipt.details?.error === 'DeviceNotRegistered') {
+        await deactivateToken(receiptTokens.get(id) ?? receipt.message ?? '');
+      }
+    }
+  }
+}
+
+export async function deactivateToken(errorMessage: string): Promise<void> {
+  const tokenMatch = /Expo(?:nent)?PushToken\[[^\]]+\]/.exec(errorMessage);
   if (tokenMatch) { await query('UPDATE push_tokens SET is_active = FALSE WHERE token = $1', [tokenMatch[0]]); logger.info({ token: tokenMatch[0] }, 'Deactivated invalid push token'); }
 }

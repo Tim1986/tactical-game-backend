@@ -1,5 +1,6 @@
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 
 /**
  * Minimal Resend integration over its REST API (no SDK dependency — Node's global
@@ -61,13 +62,14 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       logger.error({ status: res.status, body }, 'Resend API returned an error');
+      captureError(new Error(`Resend responded ${res.status}`), { status: res.status });
       return { ok: false, error: `Resend responded ${res.status}` };
     }
 
     const data = (await res.json().catch(() => ({}))) as { id?: string };
     return { ok: true, id: data.id };
   } catch (err) {
-    logger.error({ err }, 'Failed to reach Resend API');
+    logger.error({ err }, 'Failed to reach Resend API'); captureError(err, { msg: 'Failed to reach Resend API' });
     return { ok: false, error: 'network_error' };
   }
 }

@@ -1,3 +1,5 @@
+import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
@@ -55,11 +57,12 @@ export interface RegisterResult {
 }
 
 export async function register(input: RegisterInput): Promise<RegisterResult> {
-  const { username, email, password } = input;
+  const { username, password } = input;
+  const email = input.email.trim().toLowerCase(); // audit S5: one account per address, any case
 
   // Check for existing username/email
   const existing = await query<{ id: string }>(
-    'SELECT id FROM users WHERE username = $1 OR email = $2 LIMIT 1',
+    'SELECT id FROM users WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2) LIMIT 1',
     [username, email]
   );
   if (existing.rowCount && existing.rowCount > 0) {
@@ -175,7 +178,8 @@ export async function login(input: LoginInput): Promise<LoginResult> {
   }>(
     `SELECT id, username, email, password_hash, elo, account_level, token_version
      FROM users
-     WHERE (username = $1 OR email = $1) AND deleted_at IS NULL
+     WHERE (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)) AND deleted_at IS NULL
+     ORDER BY (username = $1 OR email = $1) DESC
      LIMIT 1`,
     [usernameOrEmail]
   );
@@ -263,6 +267,8 @@ export async function logout(_userId: string): Promise<void> {
 
 const RESET_CODE_TTL_MS = 15 * 60 * 1000;
 const RESET_MAX_ATTEMPTS = 5;
+const RESET_MAX_REQUESTS_PER_DAY = 5;
+const RESET_LOCK_AFTER_FAILURES = 15;
 
 function generateResetCode(): string {
   // 6-digit numeric code, cryptographically random, no leading-zero loss
@@ -277,25 +283,68 @@ function generateResetCode(): string {
  */
 export async function requestPasswordReset(email: string): Promise<void> {
   const result = await query<{ id: string; email: string }>(
-    'SELECT id, email FROM users WHERE email = $1 AND deleted_at IS NULL',
+    'SELECT id, email FROM users WHERE LOWER(email) = LOWER($1) AND deleted_at IS NULL LIMIT 1',
     [email]
   );
   const user = result.rows[0];
   if (!user) return; // silent — do not leak account existence
 
+  // Per-account throttle (audit S2): one mail per minute (the live code is reused),
+  // at most RESET_MAX_REQUESTS_PER_DAY per 24h window, none while locked.
+  const prev = await query<{ fresh: boolean; locked: boolean; window_fresh: boolean; request_count: number }>(
+    `SELECT (created_at > NOW() - INTERVAL '60 seconds' AND expires_at > NOW()) AS fresh,
+            (locked_until IS NOT NULL AND locked_until > NOW()) AS locked,
+            (window_started_at > NOW() - INTERVAL '24 hours') AS window_fresh,
+            request_count
+     FROM password_reset_codes WHERE user_id = $1`,
+    [user.id]
+  );
+  const p = prev.rows[0];
+  if (p && (p.locked || p.fresh)) return;
+  if (p && p.window_fresh && p.request_count >= RESET_MAX_REQUESTS_PER_DAY) return;
+
+  // Audit 8: hashing and delivery run off the request path, so an existing
+  // account answers as fast as a missing one (no timing oracle).
+  setImmediate(() => {
+    issueResetCode(user.id, user.email).catch((err) => {
+      logger.error({ err }, 'Password reset issue failed (non-fatal)'); captureError(err, { msg: 'Password reset issue failed (non-fatal)' });
+    });
+  });
+}
+
+/** Store a fresh code, send it, and give the throttle back if delivery failed. */
+export async function issueResetCode(userId: string, email: string): Promise<void> {
   const code = generateResetCode();
   const codeHash = await bcrypt.hash(code, BCRYPT_ROUNDS);
   await query(
-    `INSERT INTO password_reset_codes (user_id, code_hash, expires_at, attempts)
-     VALUES ($1, $2, NOW() + INTERVAL '15 minutes', 0)
+    `INSERT INTO password_reset_codes (user_id, code_hash, expires_at, attempts, request_count, window_started_at, failed_total)
+     VALUES ($1, $2, NOW() + INTERVAL '15 minutes', 0, 1, NOW(), 0)
      ON CONFLICT (user_id) DO UPDATE
        SET code_hash = EXCLUDED.code_hash,
            expires_at = EXCLUDED.expires_at,
            attempts = 0,
-           created_at = NOW()`,
-    [user.id, codeHash]
+           created_at = NOW(),
+           request_count = CASE WHEN password_reset_codes.window_started_at > NOW() - INTERVAL '24 hours'
+                                THEN password_reset_codes.request_count + 1 ELSE 1 END,
+           failed_total = CASE WHEN password_reset_codes.window_started_at > NOW() - INTERVAL '24 hours'
+                               THEN password_reset_codes.failed_total ELSE 0 END,
+           window_started_at = CASE WHEN password_reset_codes.window_started_at > NOW() - INTERVAL '24 hours'
+                                    THEN password_reset_codes.window_started_at ELSE NOW() END`,
+    [userId, codeHash]
   );
-  await sendPasswordResetEmail(user.email, code);
+  const ok = await sendPasswordResetEmail(email, code);
+  if (!ok) {
+    // Audit 8: a failed send must not burn the 60 s gate or a daily slot.
+    // The undelivered code is expired too.
+    await query(
+      `UPDATE password_reset_codes
+         SET request_count = GREATEST(request_count - 1, 0),
+             created_at = NOW() - INTERVAL '1 hour',
+             expires_at = NOW()
+       WHERE user_id = $1`,
+      [userId]
+    );
+  }
 }
 
 /**
@@ -307,11 +356,12 @@ export async function resetPassword(email: string, code: string, newPassword: st
     user_id: string;
     code_hash: string;
     expires_at: Date;
-    attempts: number;
+    locked_until: Date | null;
   }>(
-    `SELECT r.user_id, r.code_hash, r.expires_at, r.attempts
+    `SELECT r.user_id, r.code_hash, r.expires_at, r.locked_until
      FROM password_reset_codes r JOIN users u ON u.id = r.user_id
-     WHERE u.email = $1`,
+     WHERE LOWER(u.email) = LOWER($1) AND u.deleted_at IS NULL
+     LIMIT 1`,
     [email]
   );
   const row = result.rows[0];
@@ -319,16 +369,25 @@ export async function resetPassword(email: string, code: string, newPassword: st
   const fail = () => new AuthError('Invalid or expired reset code');
 
   if (!row) throw fail();
-  if (new Date(row.expires_at).getTime() < Date.now() || row.attempts >= RESET_MAX_ATTEMPTS) {
-    await query('DELETE FROM password_reset_codes WHERE user_id = $1', [row.user_id]);
-    throw fail();
-  }
+  // Rows are kept (not deleted) on expiry so the per-account counters survive.
+  if (new Date(row.expires_at).getTime() < Date.now()) throw fail();
+  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) throw fail();
+
+  // Claim a guess atomically before comparing, so parallel requests cannot
+  // exceed RESET_MAX_ATTEMPTS per code. 15 guesses in the window lock resets for 24h.
+  const claim = await query(
+    `UPDATE password_reset_codes
+       SET attempts = attempts + 1,
+           failed_total = failed_total + 1,
+           locked_until = CASE WHEN failed_total + 1 >= $3 THEN NOW() + INTERVAL '24 hours' ELSE locked_until END
+     WHERE user_id = $1 AND code_hash = $2 AND attempts < $4
+     RETURNING attempts`,
+    [row.user_id, row.code_hash, RESET_LOCK_AFTER_FAILURES, RESET_MAX_ATTEMPTS]
+  );
+  if (!claim.rowCount) throw fail();
 
   const ok = await bcrypt.compare(code, row.code_hash);
-  if (!ok) {
-    await query('UPDATE password_reset_codes SET attempts = attempts + 1 WHERE user_id = $1', [row.user_id]);
-    throw fail();
-  }
+  if (!ok) throw fail();
 
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
   await withTransaction(async (client) => {
@@ -343,6 +402,33 @@ export async function resetPassword(email: string, code: string, newPassword: st
 // ---------------------------------------------------------------
 // Register/save push token
 // ---------------------------------------------------------------
+
+/** Logout: stop pushes to this device. Keyed by the token itself (the app may already have dropped its session). */
+/**
+ * Audit 9: logout must work with the session already gone, but must not
+ * silence a token that was re-registered after the DELETE was issued.
+ *  - userId (from a valid bearer, when the app still has one): only that
+ *    user's row is touched, so a new account's registration is safe.
+ *  - issuedAt (client clock when logout started): rows registered or
+ *    refreshed after that moment are left alone. Clamped to now.
+ */
+export async function deactivatePushToken(
+  token: string,
+  opts: { userId?: string; issuedAt?: Date } = {},
+): Promise<void> {
+  const params: unknown[] = [token];
+  let sql = `UPDATE push_tokens SET is_active = FALSE, updated_at = NOW() WHERE token = $1`;
+  if (opts.userId) {
+    params.push(opts.userId);
+    sql += ` AND user_id = $${params.length}`;
+  }
+  if (opts.issuedAt && !Number.isNaN(opts.issuedAt.getTime())) {
+    const at = opts.issuedAt.getTime() > Date.now() ? new Date() : opts.issuedAt;
+    params.push(at.toISOString());
+    sql += ` AND updated_at <= $${params.length}::timestamptz`;
+  }
+  await query(sql, params);
+}
 
 export async function savePushToken(
   userId: string,

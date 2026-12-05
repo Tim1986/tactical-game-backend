@@ -7,14 +7,15 @@ import { sendSuccess, Errors } from '../utils/response.js';
 export const matchmakingRouter = Router();
 matchmakingRouter.use(requireAuth);
 
+// M9: the queue's app_version comes from the X-App-Version header (what the
+// gate sees); the body field is a fallback for clients that do not send it.
 const EnterQueueSchema = z.object({ teamId: z.string().uuid('Invalid team ID'), appVersion: z.string().optional() });
-const ChallengeSchema = z.object({ teamId: z.string().uuid('Invalid team ID'), opponentId: z.string().uuid('Invalid opponent ID') });
 
 matchmakingRouter.post('/queue', async (req: Request, res: Response): Promise<void> => {
   const parsed = EnterQueueSchema.safeParse(req.body);
   if (!parsed.success) { Errors.validation(res, 'Invalid queue data', parsed.error.flatten()); return; }
   try {
-    const result = await matchmakingService.enterQueue(req.user!.id, parsed.data.teamId, parsed.data.appVersion);
+    const result = await matchmakingService.enterQueue(req.user!.id, parsed.data.teamId, req.get('X-App-Version') ?? parsed.data.appVersion);
     sendSuccess(res, { message: 'Entered matchmaking queue', position: result.position }, 201);
   } catch (err) {
     if (err instanceof matchmakingService.AlreadyInQueueError) { Errors.conflict(res, err.message); return; }
@@ -38,15 +39,4 @@ matchmakingRouter.get('/queue', async (req: Request, res: Response): Promise<voi
   sendSuccess(res, status);
 });
 
-matchmakingRouter.post('/challenge', async (req: Request, res: Response): Promise<void> => {
-  const parsed = ChallengeSchema.safeParse(req.body);
-  if (!parsed.success) { Errors.validation(res, 'Invalid challenge data', parsed.error.flatten()); return; }
-  try {
-    await matchmakingService.sendChallenge(req.user!.id, parsed.data.teamId, parsed.data.opponentId);
-    sendSuccess(res, { message: 'Challenge sent' }, 201);
-  } catch (err) {
-    if (err instanceof matchmakingService.ChallengeError) { Errors.validation(res, err.message); return; }
-    if (err instanceof matchmakingService.TeamNotFoundError) { Errors.notFound(res, 'Team'); return; }
-    throw err;
-  }
-});
+// M4: POST /challenge removed — the app uses /challenges (consent flow).

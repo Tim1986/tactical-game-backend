@@ -1,3 +1,4 @@
+import { FABLE_PLAYER_ID } from '../game/initialState.js';
 import { query } from '../db/pool.js';
 
 export interface LeaderboardEntry {
@@ -61,9 +62,12 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
      FROM users u
      LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
        AND m.status = 'completed'
+     WHERE u.deleted_at IS NULL AND u.id <> $1
      GROUP BY u.id
-     ORDER BY u.elo DESC
-     LIMIT 10`
+     HAVING COUNT(m.id) > 0
+     ORDER BY u.elo DESC, u.id
+     LIMIT 10`,
+    [FABLE_PLAYER_ID]
   );
 
   return liveResult.rows.map((r, i) => ({
@@ -81,31 +85,24 @@ export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
 // Refresh snapshot — called by daily cron job
 // ---------------------------------------------------------------
 export async function refreshLeaderboardSnapshot(): Promise<void> {
-  const now = new Date().toISOString();
-
-  const result = await query<{
-    id: string; username: string; elo: number; win_count: number; match_count: number;
-  }>(
-    `SELECT u.id, u.username, u.elo,
-            COUNT(CASE WHEN (m.winner_id = u.id) THEN 1 END)::int AS win_count,
-            COUNT(m.id)::int AS match_count
-     FROM users u
-     LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
-       AND m.status = 'completed'
-     GROUP BY u.id
-     ORDER BY u.elo DESC
-     LIMIT 10`
-  );
-
-  if (result.rows.length === 0) return;
-
-  const values = result.rows.map((r, i) =>
-    `('${now}', ${i + 1}, '${r.id}', '${r.username.replace(/'/g, "''")}', ${r.elo}, ${r.win_count}, ${r.match_count})`
-  ).join(', ');
-
+  // Single parameterised INSERT ... SELECT (audit S6: no hand-built SQL).
   await query(
     `INSERT INTO leaderboard_snapshots (snapshotted_at, rank, user_id, username, elo, win_count, match_count)
-     VALUES ${values}`
+     SELECT $1::timestamptz, ROW_NUMBER() OVER (ORDER BY t.elo DESC, t.id), t.id, t.username, t.elo, t.win_count, t.match_count
+     FROM (
+       SELECT u.id, u.username, u.elo,
+              COUNT(CASE WHEN (m.winner_id = u.id) THEN 1 END)::int AS win_count,
+              COUNT(m.id)::int AS match_count
+       FROM users u
+       LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
+         AND m.status = 'completed'
+       WHERE u.deleted_at IS NULL AND u.id <> $2
+       GROUP BY u.id
+       HAVING COUNT(m.id) > 0
+       ORDER BY u.elo DESC, u.id
+       LIMIT 10
+     ) t`,
+    [new Date().toISOString(), FABLE_PLAYER_ID]
   );
 }
 

@@ -1,6 +1,8 @@
 import { Pool, PoolClient } from 'pg';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
+import { captureError } from '../observability/sentry.js';
+import { beginAfterCommit, flushAfterCommit, discardAfterCommit } from './afterCommit.js';
 
 // Single shared pool — never create more than one.
 export const pool = new Pool({
@@ -12,6 +14,7 @@ export const pool = new Pool({
 
 pool.on('error', (err: Error) => {
   logger.error({ err }, 'Unexpected error on idle database client');
+  captureError(err, { kind: 'pgPoolIdle' });
 });
 
 // Convenience wrapper: run a single query from the pool
@@ -34,15 +37,29 @@ export async function withTransaction<T>(
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    beginAfterCommit(client);
     const result = await fn(client);
     await client.query('COMMIT');
+    flushAfterCommit(client);
     return result;
   } catch (err) {
+    discardAfterCommit(client);
     await client.query('ROLLBACK');
     throw err;
   } finally {
     client.release();
   }
+}
+
+/**
+ * Cheap liveness probe for GET /health: SELECT 1, failing after `timeoutMs`
+ * so a hung pool answers 503 quickly instead of hanging the monitor.
+ */
+export async function pingDatabase(timeoutMs = 2000): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), timeoutMs); });
+  const ping = pool.query('SELECT 1').then(() => true, () => false);
+  try { return await Promise.race([ping, timeout]); } finally { clearTimeout(timer); }
 }
 
 // Health check — used on startup and by health endpoint

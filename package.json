@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/db/migrate.js && node dist/db/seed.js && node dist/index.js",
+    "start": "node dist/db/migrate.js && (node dist/db/seed.js || echo \"[BOOT-ERROR] SEED FAILED - serving with the previous definitions (seed is one transaction, nothing half-applied)\" 1>&2) && node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "migrate": "tsx src/db/migrate.ts",

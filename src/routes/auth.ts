@@ -1,7 +1,10 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
+import { isReservedUsername } from '../utils/username.js';
 import * as authService from '../services/authService.js';
 import { requireAuth } from '../middleware/auth.js';
+import jwt from 'jsonwebtoken';
+import type { AccessTokenPayload } from '../types/index.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { config } from '../config/index.js';
 
@@ -16,7 +19,8 @@ const RegisterSchema = z.object({
     .string()
     .min(3, 'Username must be at least 3 characters')
     .max(20, 'Username must be at most 20 characters')
-    .regex(/^[a-zA-Z0-9_]+$/, 'Username may only contain letters, numbers, and underscores'),
+    .regex(/^[a-zA-Z0-9_]+$/, 'Username may only contain letters, numbers, and underscores')
+    .refine((n) => !isReservedUsername(n), 'That username is not available'),
   email: z.string().email('Invalid email address'),
   password: z
     .string()
@@ -181,6 +185,30 @@ authRouter.post('/logout', requireAuth, async (req: Request, res: Response): Pro
 authRouter.post('/logout-all', requireAuth, async (req: Request, res: Response): Promise<void> => {
   await authService.logoutAll(req.user!.id);
   sendSuccess(res, { message: 'Logged out from all devices' });
+});
+
+// ---------------------------------------------------------------
+// DELETE /auth/push-token  (logout: stop pushes to this device; no auth, the token is the key)
+// ---------------------------------------------------------------
+authRouter.delete('/push-token', async (req: Request, res: Response): Promise<void> => {
+  const token = req.body?.token;
+  if (typeof token !== 'string' || token.length === 0 || token.length > 500) {
+    Errors.validation(res, 'Invalid push token', {});
+    return;
+  }
+  // Audit 9: auth is optional here (logout may run after the session is gone);
+  // when a valid bearer or an issuedAt is sent, a re-registered token is spared.
+  let userId: string | undefined;
+  const header = req.headers.authorization;
+  if (header?.startsWith('Bearer ')) {
+    try {
+      userId = (jwt.verify(header.slice(7), config.jwt.accessSecret) as AccessTokenPayload).sub;
+    } catch { /* expired or bad: fall back to token-only */ }
+  }
+  const rawIssued = req.body?.issuedAt;
+  const issuedAt = typeof rawIssued === 'number' || typeof rawIssued === 'string' ? new Date(rawIssued) : undefined;
+  await authService.deactivatePushToken(token, { userId, issuedAt });
+  sendSuccess(res, { message: 'Push token removed' });
 });
 
 // ---------------------------------------------------------------

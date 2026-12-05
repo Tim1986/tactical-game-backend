@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { query, withTransaction } from '../db/pool.js';
 import { PublicUser, User } from '../types/index.js';
 import * as matchService from './matchService.js';
+import { deleteFriendDataTx } from './friendService.js';
 
 // ---------------------------------------------------------------
 // Get current user's full profile (private — for /users/me)
@@ -75,6 +76,11 @@ export class UsernameConflictError extends Error {
 }
 
 export async function updateUsername(userId: string, newUsername: string): Promise<void> {
+  const clash = await query(
+    'SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2 LIMIT 1',
+    [newUsername, userId]
+  );
+  if (clash.rowCount) throw new UsernameConflictError();
   try {
     await query(
       'UPDATE users SET username = $1, last_active_at = NOW() WHERE id = $2',
@@ -139,7 +145,8 @@ export async function deleteAccount(userId: string, password: string): Promise<v
   // rejects deleted accounts, so the app logs out on its next call).
   await withTransaction(async (client) => {
     const anonSuffix = userId.replace(/-/g, '').slice(0, 12);
-    const anonUsername = `deleted_${anonSuffix}`;
+    // '-' is outside the username regex, so nobody can squat the tombstone (audit S5).
+    const anonUsername = `deleted-${anonSuffix}`;
     const anonEmail = `deleted+${userId}@deleted.invalid`;
     const deadHash = await bcrypt.hash(crypto.randomUUID(), 12);
 
@@ -156,5 +163,13 @@ export async function deleteAccount(userId: string, password: string): Promise<v
     await client.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM leaderboard_snapshots WHERE user_id = $1', [userId]);
     await client.query('DELETE FROM password_reset_codes WHERE user_id = $1', [userId]);
+    // Audit 7: nothing pending may turn into a match against a tombstone.
+    await client.query(
+      `UPDATE challenges SET status = 'expired'
+       WHERE status = 'pending' AND (challenger_id = $1 OR opponent_id = $1)`, [userId]);
+    await client.query(
+      `UPDATE challenge_invites SET status = 'expired' WHERE status = 'open' AND challenger_id = $1`, [userId]);
+    // Friends (FRIENDS_DESIGN.md section 10): soft delete never cascades, so delete explicitly.
+    await deleteFriendDataTx(client, userId);
   });
 }

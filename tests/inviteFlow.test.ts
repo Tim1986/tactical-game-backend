@@ -38,7 +38,7 @@ const fakeUnitDef = {
   id: UNIT_DEF_ID, slug: 'fighter', name: 'Fighter',
   max_health: 40, armor_class: 14, movement_range: 3,
   abilities: ['melee_strike'], passives: [], special_options: [], passive_options: [],
-  unlock_level: 1, asset_key: 'fighter', is_active: true,
+  asset_key: 'fighter', is_active: true,
 };
 
 const fakeAbility = {
@@ -94,6 +94,12 @@ function fakeQuery(text: string, params: unknown[] = []) {
     const team = teams[id];
     if (team && team.user_id === userId && team.is_active) return { rows: [{ id }], rowCount: 1 };
     return { rows: [], rowCount: 0 };
+  }
+  if (t.startsWith('SELECT 1 FROM TEAMS T JOIN USERS U')) {
+    const team = teams[params[0] as string];
+    const user = users[params[1] as string];
+    const ok = !!team && team.user_id === params[1] && team.is_active && !!user && user.deleted_at === null;
+    return { rows: ok ? [{}] : [], rowCount: ok ? 1 : 0 };
   }
   if (t.startsWith('SELECT * FROM USERS WHERE ID =') || t.startsWith('SELECT ID, USERNAME')) {
     const id = params[0] as string;

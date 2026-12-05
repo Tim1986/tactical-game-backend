@@ -112,7 +112,7 @@ export const ABILITY_DEFS = [
     // the ally wades in — Heal and Purify already do reactive repair better.
     slug: 'ward',
     name: 'Ward',
-    description: 'Grants an ally within 3 steps +16 maximum health for the rest of the match, and a shield that fully negates the next hit against them (even an unblockable one).',
+    description: 'Grants yourself or an ally within 3 steps +16 maximum health for the rest of the match, and a shield that fully negates the next hit against them (even an unblockable one). The shield wears off after 3 of their turns if nothing hits it.',
     targeting_type: 'single',
     range: 3,
     area_radius: 0,
@@ -218,7 +218,7 @@ export const ABILITY_DEFS = [
   {
     slug: 'assassinate',
     name: 'Kill Shot',
-    description: 'Instantly kills an adjacent enemy at or below 22 health. Fails if the target is above that.',
+    description: 'Instantly kills an adjacent enemy at or below 22 health. Can\'t be cast if the target is above that.',
     targeting_type: 'single',
     range: 1,
     area_radius: 0,
@@ -337,7 +337,7 @@ export const ABILITY_DEFS = [
   {
     slug: 'flame_jet',
     name: 'Flame Jet',
-    description: 'Deals 16 unblockable damage to an enemy within 4 steps.',
+    description: 'Fires a 4-tile line in a straight direction (up, down, sideways or diagonal), dealing 16 unblockable damage to EVERY unit on it, allies included. Can only reach units in a straight line from the caster.',
     targeting_type: 'line',
     range: 4,
     area_radius: 0,
@@ -366,7 +366,7 @@ export const ABILITY_DEFS = [
   {
     slug: 'eldritch',
     name: 'Demon Blast',
-    description: 'Deals 11 damage to an enemy within 4 steps.',
+    description: 'Deals 11 unblockable damage to an enemy within 4 steps.',
     targeting_type: 'single',
     range: 4,
     area_radius: 0,
@@ -573,14 +573,14 @@ const SORCERER_PASSIVES: PassiveOption[] = [STALWART_3, OPPORTUNIST, UNDYING_5];
 const WARLOCK_PASSIVES: PassiveOption[] = [STALWART_1, OPPORTUNIST, SIPHON];
 
 export const UNIT_DEFS = [
-  { slug: 'fighter',   name: 'Fighter',   max_health: 52, armor_class: 12, movement_range: 3, abilities: ['sword',    'second_wind'], passives: [], special_options: ['second_wind', 'concussive', 'shield_bash'], passive_options: FIGHTER_PASSIVES, unlock_level: 1, asset_key: 'unit_fighter',   is_active: true },
-  { slug: 'barbarian', name: 'Barbarian', max_health: 55, armor_class:  9, movement_range: 3, abilities: ['strike',   'whirlwind'],   passives: [], special_options: ['whirlwind', 'shockwave', 'roar'],      passive_options: BARBARIAN_PASSIVES, unlock_level: 1, asset_key: 'unit_barbarian', is_active: true },
-  { slug: 'ranger',    name: 'Ranger',    max_health: 38, armor_class: 11, movement_range: 3, abilities: ['arrow',    'piercing'],    passives: [], special_options: ['piercing', 'pinning', 'longshot'],      passive_options: RANGER_PASSIVES,  unlock_level: 1, asset_key: 'unit_ranger',    is_active: true },
-  { slug: 'rogue',     name: 'Rogue',     max_health: 45, armor_class: 8, movement_range: 4, abilities: ['twin',     'assassinate'], passives: [], special_options: ['assassinate', 'dagger_toss', 'expose'], passive_options: ROGUE_PASSIVES,  unlock_level: 1, asset_key: 'unit_rogue',     is_active: true },
-  { slug: 'cleric',    name: 'Cleric',    max_health: 50, armor_class: 9, movement_range: 3, abilities: ['mace',     'heal'],        passives: [], special_options: ['heal', 'ward', 'purify'],               passive_options: CLERIC_PASSIVES,  unlock_level: 3, asset_key: 'unit_cleric',    is_active: true },
-  { slug: 'wizard',    name: 'Wizard',    max_health: 32, armor_class: 11, movement_range: 3, abilities: ['missile',  'freeze'],      passives: [], special_options: ['freeze', 'blizzard', 'cold_snap'],      passive_options: WIZARD_PASSIVES,  unlock_level: 3, asset_key: 'unit_wizard',    is_active: true },
-  { slug: 'sorcerer',  name: 'Sorcerer',  max_health: 34, armor_class: 9, movement_range: 3, abilities: ['bolt',     'ffh'],         passives: [], special_options: ['ffh', 'flame_jet', 'ignite'],           passive_options: SORCERER_PASSIVES,  unlock_level: 3, asset_key: 'unit_sorcerer',  is_active: true },
-  { slug: 'warlock',   name: 'Warlock',   max_health: 43, armor_class: 9, movement_range: 3, abilities: ['eldritch', 'fear'],        passives: [], special_options: ['fear', 'grasp', 'drain'],               passive_options: WARLOCK_PASSIVES,  unlock_level: 3, asset_key: 'unit_warlock',   is_active: true },
+  { slug: 'fighter',   name: 'Fighter',   max_health: 52, armor_class: 12, movement_range: 3, abilities: ['sword',    'second_wind'], passives: [], special_options: ['second_wind', 'concussive', 'shield_bash'], passive_options: FIGHTER_PASSIVES, asset_key: 'unit_fighter',   is_active: true },
+  { slug: 'barbarian', name: 'Barbarian', max_health: 55, armor_class:  9, movement_range: 3, abilities: ['strike',   'whirlwind'],   passives: [], special_options: ['whirlwind', 'shockwave', 'roar'],      passive_options: BARBARIAN_PASSIVES, asset_key: 'unit_barbarian', is_active: true },
+  { slug: 'ranger',    name: 'Ranger',    max_health: 38, armor_class: 11, movement_range: 3, abilities: ['arrow',    'piercing'],    passives: [], special_options: ['piercing', 'pinning', 'longshot'],      passive_options: RANGER_PASSIVES, asset_key: 'unit_ranger',    is_active: true },
+  { slug: 'rogue',     name: 'Rogue',     max_health: 45, armor_class: 8, movement_range: 4, abilities: ['twin',     'assassinate'], passives: [], special_options: ['assassinate', 'dagger_toss', 'expose'], passive_options: ROGUE_PASSIVES, asset_key: 'unit_rogue',     is_active: true },
+  { slug: 'cleric',    name: 'Cleric',    max_health: 50, armor_class: 9, movement_range: 3, abilities: ['mace',     'heal'],        passives: [], special_options: ['heal', 'ward', 'purify'],               passive_options: CLERIC_PASSIVES, asset_key: 'unit_cleric',    is_active: true },
+  { slug: 'wizard',    name: 'Wizard',    max_health: 32, armor_class: 11, movement_range: 3, abilities: ['missile',  'freeze'],      passives: [], special_options: ['freeze', 'blizzard', 'cold_snap'],      passive_options: WIZARD_PASSIVES, asset_key: 'unit_wizard',    is_active: true },
+  { slug: 'sorcerer',  name: 'Sorcerer',  max_health: 34, armor_class: 9, movement_range: 3, abilities: ['bolt',     'ffh'],         passives: [], special_options: ['ffh', 'flame_jet', 'ignite'],           passive_options: SORCERER_PASSIVES, asset_key: 'unit_sorcerer',  is_active: true },
+  { slug: 'warlock',   name: 'Warlock',   max_health: 43, armor_class: 9, movement_range: 3, abilities: ['eldritch', 'fear'],        passives: [], special_options: ['fear', 'grasp', 'drain'],               passive_options: WARLOCK_PASSIVES, asset_key: 'unit_warlock',   is_active: true },
 ];
 
 /**

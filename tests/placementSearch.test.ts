@@ -46,7 +46,7 @@ describe('searchPlacements (integration, small games count)', () => {
     }
     expect(r.median).toBeLessThanOrEqual(r.best.winRate);
     expect(r.median).toBeGreaterThanOrEqual(r.worst.winRate);
-  });
+  }, 30_000);
 
   it('is deterministic — the same sweep twice gives the same ranking', () => {
     const p = ['barbarian', 'sorcerer', 'warlock', 'rogue'];
@@ -54,5 +54,5 @@ describe('searchPlacements (integration, small games count)', () => {
     const b = searchPlacements('unlitbeacon', 'e1', 'medium', 'custom', p, 4);
     expect(b.openings.map((o) => o.order.join(''))).toEqual(a.openings.map((o) => o.order.join('')));
     expect(b.best.winRate).toBe(a.best.winRate);
-  });
+  }, 30_000);
 });

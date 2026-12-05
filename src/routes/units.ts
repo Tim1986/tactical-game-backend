@@ -21,6 +21,6 @@ unitRouter.get('/', async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  const { units, abilities } = await unitService.getUnlockedUnits(me.accountLevel);
+  const { units, abilities } = await unitService.getActiveUnits();
   sendSuccess(res, { units, abilities });
 });

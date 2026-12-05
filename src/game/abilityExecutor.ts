@@ -113,12 +113,17 @@ export function applyEntryHazard(state: MatchState, unit: UnitInstance, events: 
   const hz = state.terrain?.hazards?.find((h) => h.pos.x === unit.position.x && h.pos.y === unit.position.y);
   if (!hz) return;
   if (hz.type === 'fire') {
+    // Two burn ticks however the unit got there (owner ruling 2026-12-04): a
+    // unit entering on its OWN turn has that turn's end-of-turn decrement still
+    // to come, so it gets one extra turn to land both start-of-turn ticks.
+    const ownTurn = state.turnContext?.actingUnitId === unit.instanceId;
+    const burnTurns = FIRE_HAZARD_BURN_TURNS + (ownTurn ? 1 : 0);
     const existing = unit.statusEffects.find((se) => se.slug === 'burning');
     if (existing) {
-      existing.turnsRemaining = Math.max(existing.turnsRemaining, FIRE_HAZARD_BURN_TURNS);
+      existing.turnsRemaining = Math.max(existing.turnsRemaining, burnTurns);
       existing.stacks = Math.min(existing.stacks + 1, 3);
     } else {
-      unit.statusEffects.push({ slug: 'burning', turnsRemaining: FIRE_HAZARD_BURN_TURNS, stacks: 1, sourceUnitInstanceId: unit.instanceId });
+      unit.statusEffects.push({ slug: 'burning', turnsRemaining: burnTurns, stacks: 1, sourceUnitInstanceId: unit.instanceId });
     }
     events.push({ type: 'STATUS_APPLIED', sourceUnitInstanceId: unit.instanceId, targetUnitInstanceId: unit.instanceId, statusSlug: 'burning', message: 'Scorched by the flames' });
   }
@@ -539,13 +544,18 @@ function applyDamage(ctx: ExecutionContext, target: UnitInstance, effect: Damage
     applyThornsRetaliation(ctx, target);
     // Siphon: the caster leeches a little health each time one of its abilities
     // damages an ENEMY (never friendly fire), capped at its max.
-    if (hasPassive(ctx.caster, 'siphon') && ctx.caster.isAlive
-        && target.ownerPlayerId !== ctx.caster.ownerPlayerId) {
-      const heal = Math.min(SIPHON_HEAL, ctx.caster.maxHealth - ctx.caster.currentHealth);
-      if (heal > 0) {
-        ctx.caster.currentHealth += heal;
-        ctx.events.push({ type: 'HEALING_DONE', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: ctx.caster.instanceId, value: heal, message: 'Siphon' });
-      }
+    applySiphon(ctx, target);
+  }
+}
+
+/** Siphon: heal SIPHON_HEAL when one of the caster's abilities damages an enemy (incl. lifesteal). */
+function applySiphon(ctx: ExecutionContext, target: UnitInstance): void {
+  if (hasPassive(ctx.caster, 'siphon') && ctx.caster.isAlive
+      && target.ownerPlayerId !== ctx.caster.ownerPlayerId) {
+    const heal = Math.min(SIPHON_HEAL, ctx.caster.maxHealth - ctx.caster.currentHealth);
+    if (heal > 0) {
+      ctx.caster.currentHealth += heal;
+      ctx.events.push({ type: 'HEALING_DONE', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: ctx.caster.instanceId, value: heal, message: 'Siphon' });
     }
   }
 }
@@ -557,7 +567,10 @@ function applyLifesteal(ctx: ExecutionContext, target: UnitInstance, effect: Lif
     const parts2 = actual === damage ? parts : [];
     ctx.events.push({ type: 'DAMAGE_DEALT', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, value: actual, message: `${actual} damage`, ...(parts2.length ? { damageParts: parts2 } : {}) });
   });
-  if (actualDamage > 0) applyThornsRetaliation(ctx, target);
+  if (actualDamage > 0) {
+    applyThornsRetaliation(ctx, target);
+    applySiphon(ctx, target);
+  }
   if (ctx.caster.isAlive) {
     const healAmount = Math.min(effect.healValue, ctx.caster.maxHealth - ctx.caster.currentHealth);
     if (healAmount > 0) {

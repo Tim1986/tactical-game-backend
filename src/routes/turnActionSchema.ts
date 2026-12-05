@@ -18,4 +18,10 @@ const RodActionSchema = z.discriminatedUnion('type', [MoveActionSchema, ChargeAc
 export const SubmitRodActionSchema = z.object({
   action: RodActionSchema,
   seq: z.number().int().min(0),
+  // M10: optional so the shipped client keeps working; when sent, a request
+  // for a different turn than the match is on is rejected (409).
+  turnNumber: z.number().int().min(1).optional(),
 });
+
+// M10: optional body for /end-turn — the turn being ended, for idempotent retry.
+export const SubmitRodEndTurnSchema = z.object({ turnNumber: z.number().int().min(1).optional() }).passthrough();

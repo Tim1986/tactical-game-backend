@@ -29,10 +29,13 @@ import { reachableFrom, findPath, isCorner as geoIsCorner } from '../ai/geometry
 import { buildUnitInstance, buildInitialState } from './initialState.js';
 import { applyLoadoutRule } from './teamLoadout.js';
 import { PER_UNIT_LOADOUTS } from '../config/gameData.js';
-import { buildCampaignPlayerInstance, GIFT_MOVEMENT_BONUS, GIFT_ARMOR_BONUS } from '../campaigns/runtime.js';
+import { buildCampaignPlayerInstance, buildEncounterState, campaignGrowthFor, GIFT_MOVEMENT_BONUS, GIFT_ARMOR_BONUS } from '../campaigns/runtime.js';
+import { sealedDeepCampaign } from '../campaigns/sealeddeep.js';
+import { CAMPAIGN_SPECIAL_DAMAGE, CAMPAIGN_TUNING_MIN_LEVEL } from './abilityOverrides.js';
 import { GIFT_DAMAGE_BONUS } from './abilityExecutor.js';
 import { DEFAULT_UNITS, DEFAULT_ABILITIES } from '../ai/defaultData.js';
 import { isInAoe, getLineTiles } from './boardUtils.js';
+import { applyRoomAttrition, ROOM_ATTRITION_DAMAGE } from './encounterFlow.js';
 
 // defaultData's UnitDefinition is the slim AI-facing shape; buildUnitInstance
 // wants the full one. The fields it reads all exist on both.
@@ -1085,6 +1088,9 @@ export const RULE_CHECKS: RuleCheck[] = [
       const anchored = mkUnit(P1, 5, 5, { passives: ['immovable'] });
       castAt(leap, anchored, { x: 5, y: 3 }, [anchored]);
       assert(anchored.position.y === 3, 'Anchor must not prevent a unit leaping under its own power');
+      const stalwart = mkUnit(P1, 5, 5, { passives: ['stalwart'] });
+      castAt(leap, stalwart, { x: 5, y: 3 }, [stalwart]);
+      assert(stalwart.position.y === 3, 'Stalwart must not prevent a unit leaping under its own power');
     },
   },
 
@@ -1448,6 +1454,12 @@ export const RULE_CHECKS: RuleCheck[] = [
       const t2 = mkUnit(P2, 3, 3);
       cast(mkAbility({ isUnblockable: true }), full, t2, [full, t2]);
       assert(full.currentHealth === full.maxHealth, 'siphon must not heal above maximum');
+      // Ruling 2026-12-04: Essence Drain (lifesteal) is ability damage too, so Siphon procs on it.
+      const drainer = mkUnit(P1, 3, 2, { passives: ['siphon'] });
+      drainer.currentHealth = 50;
+      const t3 = mkUnit(P2, 3, 3);
+      cast(mkAbility({ isUnblockable: true, effects: [{ type: 'lifesteal', formula: 'flat', value: 10, healValue: 8 }] } as Partial<AbilityDefinition>), drainer, t3, [drainer, t3]);
+      assert(drainer.currentHealth === 50 + 8 + 1, 'siphon must heal 1 on top of lifesteal healing');
     },
   },
 
@@ -1478,7 +1490,7 @@ export const RULE_CHECKS: RuleCheck[] = [
     },
   },
   {
-    rule: 'GFT-2', name: 'Gift of Stride grants +1 movement at campaign build',
+    rule: 'GFT-2', name: 'Gift of Stride grants +2 movement at campaign build',
     run: () => {
       const def = DEFAULT_UNITS['fighter'];
       const base = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
@@ -1487,12 +1499,71 @@ export const RULE_CHECKS: RuleCheck[] = [
     },
   },
   {
-    rule: 'GFT-3', name: 'Gift of Stone grants +2 armor class at campaign build',
+    rule: 'GFT-3', name: 'Gift of Stone grants +3 armor class at campaign build',
     run: () => {
       const def = DEFAULT_UNITS['fighter'];
       const base = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
       const gifted = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash', deepGiftSlug: 'armor' });
       assert(gifted.armorClass === base.armorClass + GIFT_ARMOR_BONUS, 'Stone must add its bonus over the ungifted build');
+    },
+  },
+  {
+    rule: 'GFT-6', name: 'campaign growth: field and Rogue rows exactly as the rule states; nothing below L6',
+    run: () => {
+      const row = (c: string) => [5, 6, 7, 8, 9, 10].map((l) => campaignGrowthFor(c, l)).map((g) => `${g.maxHp}/${g.basicDamage}`).join(' ');
+      assert(row('fighter') === '0/0 3/0 3/1 6/1 9/1 9/2', `field row was ${row('fighter')}`);
+      assert(row('rogue') === '0/0 3/0 5/0 7/0 9/0 9/1', `rogue row was ${row('rogue')}`);
+      const def = DEFAULT_UNITS['fighter'];
+      const l5 = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 5, { specialSlug: 'shield_bash' });
+      const l10 = buildCampaignPlayerInstance(def, P1, { x: 1, y: 1 }, 10, { specialSlug: 'shield_bash' });
+      assert(l10.maxHealth === l5.maxHealth + 9, 'L10 must carry +9 max HP over L5');
+    },
+  },
+  {
+    rule: 'GFT-7', name: 'campaign special damage starts at level 6 and covers damaging specials only',
+    run: () => {
+      assert(CAMPAIGN_TUNING_MIN_LEVEL === 6, 'tuning must start at level 6');
+      for (const s of ['heal', 'fear', 'freeze', 'purify']) assert(!(s in CAMPAIGN_SPECIAL_DAMAGE), `${s} must not be tuned`);
+      assert('whirlwind' in CAMPAIGN_SPECIAL_DAMAGE, 'damaging specials are tuned');
+    },
+  },
+  {
+    rule: 'GFT-8', name: 'boons apply to the whole party for the encounter: HP, movement, armor, shield',
+    run: () => {
+      const c = sealedDeepCampaign;
+      const enc = Object.keys(c.encounters)[0];
+      const party = ['fighter', 'cleric'];
+      const build = (boons: string[]) => buildEncounterState(c, enc, party, [undefined, undefined], 6, 'medium', P1, P2, undefined, boons).state.units.filter((u) => u.ownerPlayerId === P1);
+      const base = build([]);
+      assert(base.length === 2, 'party of two expected');
+      const boosted = build(['seal_her_out', 'swift_footing', 'iron_resolve', 'stand_with_vessa']);
+      base.forEach((b, i) => {
+        const u = boosted[i];
+        assert(u.maxHealth === b.maxHealth + 6, 'partyMaxHp must add to every unit');
+        assert(u.movementRange === b.movementRange + 1, 'partyMovement must add to every unit');
+        assert(u.armorClass === b.armorClass + 3, 'partyArmorClass must add to every unit');
+        assert(has(u, 'shielded'), 'startShielded all must shield every unit');
+      });
+    },
+  },
+  {
+    rule: 'GFT-5', name: 'room attrition: 1 damage per party turn once the door is open; on_clear rooms wait for the clear; enemies never tick',
+    run: () => {
+      const party = mkUnit(P1, 1, 1, { currentHealth: 40 });
+      const foe = mkUnit(P2, 6, 6, { currentHealth: 40 });
+      const mkSt = (mode: 'on_clear' | 'always', units: UnitInstance[]) => ({
+        board: { width: 8, height: 8 }, units, roundNumber: 1,
+        encounterProgress: {
+          waves: [], rooms: [{}], exitDoors: [{ x: 7, y: 3 }], doorMode: mode,
+          partyIds: [party.instanceId], roomIndex: 0, roomEnteredRound: 0,
+        },
+      } as unknown as MatchState);
+      applyRoomAttrition(mkSt('on_clear', [party, foe]), party, []);
+      assert(party.currentHealth === 40, 'a locked on_clear door must not tick');
+      applyRoomAttrition(mkSt('always', [party, foe]), party, []);
+      assert(party.currentHealth === 40 - ROOM_ATTRITION_DAMAGE && ROOM_ATTRITION_DAMAGE === 1, 'an open door ticks 1');
+      applyRoomAttrition(mkSt('always', [party, foe]), foe, []);
+      assert(foe.currentHealth === 40, 'enemies never take attrition');
     },
   },
   {

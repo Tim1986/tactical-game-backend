@@ -88,7 +88,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     { slug: 'held_the_gate',      name: 'Held the Gate',       description: 'Turn back the first column without losing anyone.' },
     { slug: 'every_lantern_lit',  name: 'Every Lantern Lit',   description: 'Hold both bridgeheads with the whole party still standing.' },
     { slug: 'dry_boots',          name: 'Dry Boots',           description: 'Cross the Frozen Mere by round 6.' },
-    { slug: 'reader_unharmed',    name: 'The Reading',         description: 'Bring Tam to the parley ring without a scratch on anyone.' },
+    { slug: 'reader_unharmed',    name: 'The Reading',         description: 'Bring Tam to the parley ring without losing anyone.' },
     { slug: 'answered_alone',     name: 'Answered Alone',      description: 'Let the hero personally strike down the Adjutant.' },
     { slug: 'whole_line_home',    name: 'The Whole Line Home', description: 'Face the Marshal and lose no one.' },
   ],
@@ -277,7 +277,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // not decide the fight by itself on the tier most players are on.
     flame_jet_soft: {
       id: 'flame_jet_soft', slug: 'flame_jet_soft', name: 'Flame Jet',
-      description: 'Deals 13 unblockable damage to an enemy within 4 steps.',
+      description: 'Fires a 4-tile line in a straight direction (up, down, sideways or diagonal), dealing 13 unblockable damage to EVERY unit on it, allies included. Can only reach units in a straight line from the caster.',
       targetingType: 'line', range: 4, areaRadius: 0, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: false, areaShape: 'chebyshev', isMultiHit: false,
@@ -413,7 +413,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // pikemen try to SHOVE holders off the marks — shield_bash versus a
     // simultaneous-tiles objective is the whole puzzle, and it is new.
     e3: {
-      level: 2,
+      level: 3,
       terrain: {
         theme: 'snow',
         // The river: a blocked channel with two bridge gaps at y=1 and y=6.
@@ -820,7 +820,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // Voices FREEZE runners (a skipped turn is a lost round) and wisps phase
     // through the drift walls.
     e7: {
-      level: 6,
+      level: 5,
       terrain: {
         theme: 'snow',
         blocked: [
@@ -1092,7 +1092,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
     // parley ring to read the discharge aloud; mode:'follow' (first use), so
     // Tam moves with the party instead of walking a scripted lane.
     e10: {
-      level: 9,
+      level: 8,
       terrain: { theme: 'snow' },
       allies: {
         tam: {
@@ -1114,7 +1114,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 6, y: 1 }, { x: 6, y: 6 }, { x: 5, y: 4 }, { x: 7, y: 2 }],
       playerPlacement: [{ x: 1, y: 3 }, { x: 1, y: 5 }, { x: 2, y: 3 }, { x: 2, y: 5 }],
       goals: [
-        { slug: 'reader_unharmed', name: 'The Reading', description: 'Bring Tam to the parley ring without a scratch on anyone.', check: { kind: 'no_party_deaths' } },
+        { slug: 'reader_unharmed', name: 'The Reading', description: 'Bring Tam to the parley ring without losing anyone.', check: { kind: 'no_party_deaths' } },
       ],
       // ⚠ Gate 1 re-walk: 96/92/72/44%. Raised, but MODESTLY at the top —
       // the trilogy's escort lesson applies: the VIP's HP does not scale with

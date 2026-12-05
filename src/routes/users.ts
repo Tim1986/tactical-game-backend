@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { isReservedUsername } from '../utils/username.js';
 import * as userService from '../services/userService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
@@ -28,6 +29,7 @@ const UpdateMeSchema = z.object({
     .min(3, 'Username must be at least 3 characters')
     .max(20, 'Username must be at most 20 characters')
     .regex(/^[a-zA-Z0-9_]+$/, 'Username may only contain letters, numbers, and underscores')
+    .refine((n) => !isReservedUsername(n), 'That username is not available')
     .optional(),
 });
 

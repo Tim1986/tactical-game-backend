@@ -2,7 +2,7 @@
  * giftHarness.ts — [E0.4] Measures what a Deep Gift is actually WORTH.
  *
  * WHY THIS EXISTS
- * The Deep Gift menu (+1 damage / +1 movement / +2 AC, DEEP_GIFTS in
+ * The Deep Gift menu (+2 damage / +2 movement / +3 AC, DEEP_GIFTS in
  * campaigns/runtime.ts) is a CHOICE, and a choice is only real if different
  * parties want different things. A gift every party always takes, or one no
  * party ever takes, is a non-choice — the exact failure that killed the boon

@@ -1,4 +1,5 @@
 import express from 'express';
+import './middleware/asyncErrors.js';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -9,18 +10,25 @@ import { unitRouter } from './routes/units.js';
 import { teamRouter } from './routes/teams.js';
 import { matchRouter } from './routes/matches.js';
 import { matchmakingRouter } from './routes/matchmaking.js';
-import { challengeRouter } from './routes/challenges.js';
+import { challengeRouter, createChallengeIssueLimiter } from './routes/challenges.js';
+import { requireAuth } from './middleware/auth.js';
 import { achievementRouter } from './routes/achievements.js';
 import { puzzleRouter } from './routes/puzzles.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
+import { createFriendRouter } from './routes/friends.js';
 import { versionRouter } from './routes/version.js';
 import { webRouter, WEB_ROOT, webNotFound } from './routes/web.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requireAppVersion } from './middleware/versionCheck.js';
 import { sendSuccess } from './utils/response.js';
+import { pingDatabase } from './db/pool.js';
 
 export function createApp(): express.Application {
   const app = express();
+  // UNVERIFIED (audit WEB 3, 2026-12-04): 1 hop is right for app traffic that hits
+  // *.up.railway.app directly. Site traffic is Cloudflare → Railway → app, where req.ip
+  // may be a shared Cloudflare edge address. Not changed without seeing req.ip /
+  // X-Forwarded-For in prod logs; see mobile DECISIONS_FOR_REVIEW.md (WEB-TRUST-PROXY).
   app.set('trust proxy', 1);
   // CSP tuned for the marketing site: same-origin scripts, same-origin + Google Fonts
   // styles, self + data images. The /l/ smart-link route overrides this per response
@@ -47,31 +55,48 @@ export function createApp(): express.Application {
   // CORS allowlist: only browser-based clients (web) are restricted by this; native iOS/Android apps are unaffected.
   const corsOrigins = ['http://localhost:8081', config.web.origin].filter(Boolean);
   app.use(cors({ origin: corsOrigins, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-App-Version'] }));
-  app.use(express.json({ limit: '100kb' }));
   const authLimiter = rateLimit({ windowMs: config.rateLimit.auth.windowMs, max: config.rateLimit.auth.max, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } });
   const apiLimiter = rateLimit({ windowMs: config.rateLimit.api.windowMs, max: config.rateLimit.api.max, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } });
-  app.get('/health', (_req: express.Request, res: express.Response) => { sendSuccess(res, { status: 'ok', timestamp: new Date().toISOString() }); });
+  // Coarse per-IP limiter before body parsing so malformed bodies are rate limited too (audit S3).
+  app.use(rateLimit({ windowMs: 60_000, max: 600, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } }));
+  app.use(express.json({ limit: '100kb' }));
+  // Audit WEB 1: /health touches the DB (SELECT 1, 2 s cap) so an uptime monitor sees a dead Postgres.
+  app.get('/health', async (_req: express.Request, res: express.Response) => {
+    const db = await pingDatabase(2000);
+    const body = { status: db ? 'ok' : 'degraded', db: db ? 'ok' : 'down', timestamp: new Date().toISOString() };
+    if (db) sendSuccess(res, body);
+    else res.status(503).json({ success: false, data: body, error: { code: 'DB_UNAVAILABLE', message: 'Database unreachable' } });
+  });
 
   // Public website: dynamic routes (smart links, support, config, association files)
   // first, then static assets from backend/web (serves index.html at '/').
   app.use('/', webRouter);
   app.use(express.static(WEB_ROOT, { extensions: ['html'], maxAge: '1h' }));
 
-  app.use('/auth', authLimiter, authRouter);
+  // AUDIT RC124 #7: the strict limiter guards only credential guessing. Session
+  // housekeeping (refresh, logout, push-token register/unregister) runs on every
+  // launch and account switch and gets the general API limit instead, so a few
+  // account switches cannot lock out login.
+  const AUTH_HOUSEKEEPING = new Set(['/refresh', '/logout', '/logout-all', '/push-token']);
+  app.use('/auth', (req: express.Request, res: express.Response, next: express.NextFunction) =>
+    (AUTH_HOUSEKEEPING.has(req.path) ? apiLimiter : authLimiter)(req, res, next), authRouter);
   app.use('/users', apiLimiter, userRouter);
   app.use('/units', apiLimiter, unitRouter);
   app.use('/teams', apiLimiter, teamRouter);
   app.use('/matches', apiLimiter, requireAppVersion, matchRouter);
   app.use('/matchmaking', apiLimiter, requireAppVersion, matchmakingRouter);
-  app.use('/challenges', apiLimiter, requireAppVersion, challengeRouter);
+  // requireAuth first so the S3 issue limiter keys on the user (the router's own requireAuth re-runs harmlessly).
+  app.use('/challenges', apiLimiter, requireAppVersion, requireAuth, createChallengeIssueLimiter(), challengeRouter);
   app.use('/achievements', apiLimiter, achievementRouter);
   // No requireAppVersion: puzzle progress is a personal record, and an outdated
   // client must not silently lose a streak while waiting to update.
   app.use('/puzzles', apiLimiter, puzzleRouter);
   app.use('/leaderboard', apiLimiter, leaderboardRouter);
+  // Friends: no requireAppVersion (not gameplay; an old app should still see its list).
+  app.use('/friends', apiLimiter, createFriendRouter());
   app.use('/version', apiLimiter, versionRouter);
   // API paths get a JSON 404; everything else gets the branded web 404.
-  const API_PREFIXES = ['/auth', '/users', '/units', '/teams', '/matches', '/matchmaking', '/challenges', '/achievements', '/leaderboard', '/version'];
+  const API_PREFIXES = ['/auth', '/users', '/units', '/teams', '/matches', '/matchmaking', '/challenges', '/achievements', '/leaderboard', '/version', '/puzzles', '/friends'];
   app.use((req, res, next) => {
     if (API_PREFIXES.some(p => req.path.startsWith(p))) return notFoundHandler(req, res);
     webNotFound(req, res);

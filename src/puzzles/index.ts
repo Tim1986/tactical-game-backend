@@ -220,27 +220,84 @@ export const PUZZLE_ROTATION: PuzzleDefinition[] = [
 
 const MS_PER_DAY = 86_400_000;
 
+/** US-Eastern offset from UTC in hours at instant `ms` without ICU: EDT (-4)
+ *  from 2 AM local on the second Sunday of March to 2 AM local on the first
+ *  Sunday of November, else EST (-5). Only used when Intl is unavailable. */
+function easternOffsetHoursFallback(ms: number): number {
+  const y = new Date(ms).getUTCFullYear();
+  const nthSunday = (month: number, n: number) => {
+    const first = new Date(Date.UTC(y, month, 1)).getUTCDay();
+    return 1 + ((7 - first) % 7) + 7 * (n - 1);
+  };
+  const dstStart = Date.UTC(y, 2, nthSunday(2, 2), 7); // 2 AM EST = 07:00Z
+  const dstEnd = Date.UTC(y, 10, nthSunday(10, 1), 6); // 2 AM EDT = 06:00Z
+  return ms >= dstStart && ms < dstEnd ? -4 : -5;
+}
+
+/**
+ * The US-Eastern calendar day of `date` as 'YYYY-MM-DD'. This is the ONE day
+ * key for puzzles: the daily flips on it, and streak credit is keyed by it
+ * (client and server), so a 9 PM solve credits the day whose puzzle it was.
+ */
+export function easternDateStr(date: Date = new Date()): string {
+  const ms = date.getTime();
+  if (Number.isNaN(ms)) throw new RangeError('easternDateStr: invalid date');
+  try {
+    const s = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(date);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  } catch { /* no ICU — fall through */ }
+  return new Date(ms + easternOffsetHoursFallback(ms) * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/** True for a real calendar date 'YYYY-MM-DD' (rejects 2026-02-31). */
+export function isValidDayKey(day: string): boolean {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const ms = Date.parse(day + 'T00:00:00Z');
+  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === day;
+}
+
+/** The featured puzzle for an Eastern day key 'YYYY-MM-DD'. */
+export function dailyPuzzleForDay(day: string): PuzzleDefinition | undefined {
+  if (!isValidDayKey(day)) return undefined;
+  const dayIndex = Math.floor(Date.parse(day + 'T00:00:00Z') / MS_PER_DAY);
+  const n = PUZZLE_ROTATION.length;
+  return PUZZLE_ROTATION[((dayIndex % n) + n) % n];
+}
+
+/** Shift a day key by whole days. */
+export function addDays(day: string, delta: number): string {
+  return new Date(Date.parse(day + 'T00:00:00Z') + delta * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * Map a stored streak day for `puzzleId` onto the Eastern day key, or null if
+ * it cannot be a real daily solve of that puzzle.
+ *
+ * COMPATIBILITY (audit 2026-12-04 #1): clients before this fix credited the
+ * UTC date, which is the Eastern date or the day after it (an evening solve).
+ * Exactly one of {day, day-1} has `puzzleId` as its daily (rotation > 1), so
+ * a legacy UTC key is recovered losslessly and an Eastern key is unchanged.
+ */
+export function normalizeDailyDay(puzzleId: string, day: string): string | null {
+  if (!isValidDayKey(day)) return null;
+  if (dailyPuzzleForDay(day)?.id === puzzleId) return day;
+  const prev = addDays(day, -1);
+  if (dailyPuzzleForDay(prev)?.id === puzzleId) return prev;
+  return null;
+}
+
 /**
  * The puzzle featured on a given US-Eastern calendar day. Deterministic
  * worldwide: the index is the day number in America/New_York modulo the
  * rotation length, so every player sees the same puzzle for the same Eastern
  * date and the daily flips at midnight Eastern (owner ruling 2026-09-12 —
  * the previous UTC keying flipped the puzzle at 5 PM Pacific).
+ * An invalid date falls back to now rather than returning undefined.
  */
 export function getDailyPuzzle(date: Date = new Date()): PuzzleDefinition {
-  let dayIndex: number;
-  try {
-    // 'en-CA' formats as YYYY-MM-DD; parsing that is UTC midnight of the
-    // Eastern calendar date, giving a stable integer day number.
-    const eastern = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(date);
-    dayIndex = Math.floor(Date.parse(eastern) / MS_PER_DAY);
-  } catch {
-    // No ICU (shouldn't happen on Hermes/web/node) — approximate with EST.
-    dayIndex = Math.floor((date.getTime() - 5 * 3600 * 1000) / MS_PER_DAY);
-  }
-  const n = PUZZLE_ROTATION.length;
-  return PUZZLE_ROTATION[((dayIndex % n) + n) % n];
+  const safe = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  return dailyPuzzleForDay(easternDateStr(safe)) ?? PUZZLE_ROTATION[0];
 }
 
-/** The puzzle currently featured (today's daily). */
-export const CURRENT_PUZZLE: PuzzleDefinition = getDailyPuzzle();

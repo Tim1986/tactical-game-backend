@@ -69,9 +69,9 @@ export const sealedDeepCampaign: CampaignDefinition = {
     // Battle goals (A7) — slug must match the encounter goal's slug.
     { slug: 'clean_descent',      name: 'Clean Descent',       description: 'Clear the barrow steps without losing anyone.' },
     { slug: 'quiet_gallery',      name: 'Quiet Gallery',       description: 'Carve through the collapsed gallery without the hero taking a scratch.' },
-    { slug: 'kept_the_watch',     name: 'Kept the Watch',      description: 'Keep the whistling survivor alive to the very end.' },
+    { slug: 'kept_the_watch',     name: 'Kept the Watch',      description: 'Keep your whole party standing to the very end.' },
     { slug: 'outpaced_the_dead',  name: 'Outpaced the Dead',   description: 'Win the counting song by round 8.' },
-    { slug: 'crew_intact',        name: 'Crew Intact',         description: 'Bring the whole survey crew out alive.' },
+    { slug: 'crew_intact',        name: 'Crew Intact',         description: 'Bring your whole party out alive.' },
     { slug: 'final_note',         name: 'The Final Note',      description: 'Let the hero personally silence the bone choir.' },
   ],
 
@@ -102,7 +102,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
   abilities: {
     counting_song: {
       id: 'counting_song', slug: 'counting_song', name: 'Counting Song',
-      description: 'The chant dulls your edge: 2 unblockable damage to every enemy around a tile within 4 steps, and their special abilities are set back 1 turn.',
+      description: 'The chant dulls your edge: 2 unblockable damage to every enemy on or around a tile within 4 steps, and their special abilities are set back 1 turn.',
       targetingType: 'aoe', range: 4, areaRadius: 1, cooldownTurns: 99,
       canTargetAlly: false, isSpecial: true, isUnblockable: true,
       excludeAllies: true, areaShape: 'chebyshev', isMultiHit: false,
@@ -223,7 +223,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     },
     // ── e8's dedicated escort hunter (own aiHints key, per the escort rule) ──
     barrow_hound: {
-      baseClass: 'rogue', artKey: 'ghoul', name: 'Barrow Hound',
+      baseClass: 'rogue', artKey: 'ghoul', name: 'Barrow Hound', abilities: ['twin'], // basic-only, as played since launch (assassinate is banned for enemies; audit 12-04 P3-6)
       maxHealth: 40, armorClass: 8, movementRange: 5,
       aiHints: { priorityTarget: 'ally' },
       nightmare: { acBonus: 1 },
@@ -337,7 +337,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     // for the party AI's +40% protect instinct to switch on. Boss-tier HP
     // (~60) and placed outside round-1 enemy reach.
     e3: {
-      level: 2,
+      level: 3,
       terrain: { theme: 'crypt' },
       allies: {
         survivor: {
@@ -364,7 +364,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 3, y: 3 }, { x: 2, y: 4 }, { x: 3, y: 5 }],
       playerPlacement: [{ x: 4, y: 2 }, { x: 4, y: 3 }, { x: 4, y: 4 }, { x: 5, y: 5 }],
       goals: [
-        { slug: 'kept_the_watch', name: 'Kept the Watch', description: 'Keep the whistling survivor alive to the very end.', check: { kind: 'unit_survives', scope: 'all' } },
+        { slug: 'kept_the_watch', name: 'Kept the Watch', description: 'Keep your whole party standing to the very end.', check: { kind: 'unit_survives', scope: 'all' } },
       ],
       // With the VIP at 85 HP the walls collapsed: easy 0.90 -> 89% and 0%
       // walled, where 60 HP gave 69% mean with 26% walled. Walk: hard 0.90 -> 81
@@ -379,7 +379,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
 
     // e4 — The Censer Hall (hazard). Fire-tile grid from tipped censers.
     e4: {
-      level: 3,
+      level: 4,
       terrain: {
         theme: 'crypt',
         // Two fire tiles, not four (2026-08-23, same pass as the ghoul->zombie
@@ -478,7 +478,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     // also wins) is accepted per the design doc; the round target is a
     // ceiling, not a guarantee.
     e5: {
-      level: 4,
+      level: 5,
       // NO blocked tiles, deliberately. The original carve was meant to read as
       // "cover that cannot save you", but against PHASING enemies a wall is
       // pure player downside: the wraiths and specter walk through it while the
@@ -795,7 +795,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       enemyPlacement: [{ x: 4, y: 4 }, { x: 5, y: 3 }, { x: 5, y: 5 }, { x: 5, y: 2 }],
       playerPlacement: [{ x: 2, y: 3 }, { x: 2, y: 4 }, { x: 2, y: 5 }, { x: 1, y: 4 }],
       goals: [
-        { slug: 'crew_intact', name: 'Crew Intact', description: 'Bring the whole survey crew out alive.', check: { kind: 'unit_survives', scope: 'all' } },
+        { slug: 'crew_intact', name: 'Crew Intact', description: 'Bring your whole party out alive.', check: { kind: 'unit_survives', scope: 'all' } },
       ],
       // Walk with the 105 HP crew: easy 1.25 -> 90 (4% walled) ·
       // hard 1.70 -> 72 · 2.00 -> 65 · 2.30 -> 58 (24% walled) ·
@@ -1034,7 +1034,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     whistle_node: {
       kind: 'encounter', encounter: 'e3',
       preText: 'The survivor presses back against the stone, whistling through chattering teeth, too hurt to run. Feral shapes circle the lantern light. {mainName} plants between them and the beam.',
-      next: 'lv2b_skip',
+      next: 'lv4',
     },
     // e3 is the one early fight with no level-up (design doc §4) — story beat only.
     lv2b_skip: {
@@ -1050,9 +1050,9 @@ export const sealedDeepCampaign: CampaignDefinition = {
     censer_node: {
       kind: 'encounter', encounter: 'e4',
       preText: 'The ghouls scatter toward the fire lanes, using the flame to herd {mainName} instead of fearing it themselves. Something heavier comes on behind them, too slow to care about the fire at all. A hooded cultist stands at the hall\'s center, watching with open curiosity rather than alarm.',
-      next: 'lv4',
+      next: 'lv5',
     },
-    lv4: { kind: 'levelup', level: 4, next: 'walls_note' },
+    lv4: { kind: 'levelup', level: 4, next: 'lv2b_skip' },
     walls_note: {
       kind: 'story',
       text: 'The cultist did not run when the fight turned. "You\'ll want to be careful past here," they said, almost kindly, before {mainName} could ask anything else. "Some of them don\'t need doors anymore."\n\nA moment later, {mainName} understands: a pale shape drifts straight through solid stone ahead, unbothered, patient, and utterly wrong to look at.',
@@ -1061,9 +1061,9 @@ export const sealedDeepCampaign: CampaignDefinition = {
     walls_node: {
       kind: 'encounter', encounter: 'e5',
       preText: 'The wraiths do not walk around the crypt walls — they walk through them, appearing on whichever side is least defended. {mainName} plants the party where they can watch every angle and simply endures.',
-      next: 'lv5',
+      next: 'counting_note',
     },
-    lv5: { kind: 'levelup', level: 5, next: 'counting_note' },
+    lv5: { kind: 'levelup', level: 5, next: 'walls_note' },
     counting_note: {
       kind: 'story',
       text: 'A chant echoes up from a lower chamber, counted out in a slow, steady rhythm — cultists keeping time with something {mainName} can\'t see yet. A witch stands apart from the circle, unbothered by the growing frost creeping across the stone.\n\nThe counting is getting faster. Whatever it is building toward, it will finish with or without permission.',
@@ -1072,7 +1072,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     counting_node: {
       kind: 'encounter', encounter: 'e6',
       preText: 'The cultists break the chant only to defend it, falling back into rhythm the instant they can. The witch weaves frost between {mainName}\'s party and the circle, buying every second she can.',
-      next: 'fork_allegiance',
+      next: 'lv6',
     },
     fork_allegiance: {
       kind: 'choice',
@@ -1092,6 +1092,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       preText: 'The stair floods a step at a time, and the barrow itself seems to be answering the choice at the door — water rising faster than it should, dead things surging up through it. {mainName} races for the landing above the flood line.',
       next: 'lv7',
     },
+    lv6: { kind: 'levelup', level: 6, next: 'fork_allegiance' },
     lv7: { kind: 'levelup', level: 7, next: 'long_way_note' },
     long_way_note: {
       kind: 'story',
@@ -1112,7 +1113,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
     tide_node: {
       kind: 'encounter', encounter: 'e9',
       preText: 'Zombies plant themselves at the chamber\'s heart, patient as stone, while more of the dead keep filing in from deeper passages as the fight wears on. Clearing the room does not stop the tide — only outlasting it does.',
-      next: 'choir_note',
+      next: 'lv9',
     },
     choir_note: {
       kind: 'story',
@@ -1137,6 +1138,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       preText: 'The three choristers begin to hum the instant {mainName} enters — a low, rising note that seems to pull at the walls themselves. The conductor never moves from the dais, never has to. Silence the choir.',
       next: 'lv10',
     },
+    lv9: { kind: 'levelup', level: 9, next: 'choir_note' },
     lv10: { kind: 'levelup', level: 10, next: 'wards_note' },
     wards_note: {
       kind: 'story',

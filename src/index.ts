@@ -49,5 +49,6 @@ process.on('uncaughtException', (err) => {
 
 main().catch((err) => {
   logger.error({ err }, 'Failed to start server');
-  process.exit(1);
+  captureError(err, { kind: 'startupFailure' });
+  void flushSentry().finally(() => process.exit(1));
 });

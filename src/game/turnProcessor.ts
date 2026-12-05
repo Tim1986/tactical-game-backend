@@ -529,8 +529,9 @@ function finalizeTurnInternal(
   if (!forcedCommit) {
     applyRoomAttrition(ws, actingUnit, events);
   }
+  let crossedRoom = false;
   if (!forcedCommit && actingUnit.isAlive) {
-    maybeRoomTransition(ws, actingUnit, events);
+    crossedRoom = maybeRoomTransition(ws, actingUnit, events);
   }
 
   // ⚠ CAPTURED BEFORE the advance below, which is what increments the round.
@@ -545,7 +546,12 @@ function finalizeTurnInternal(
     advanceRound1AfterCommit(ws, submittingPlayerId, playerOneId, playerTwoId, events);
   } else {
     // Round 2+: advance slot
-    const next = advanceSlot(initiative, ws.units, events);
+    // A room crossing already put the order at slot 0 (the new room starts at
+    // the top). Advance FROM -1 so slot 0 is the next to act instead of being
+    // skipped (audit 2026-12-04 P1-2). Not a new lap, so no round increment.
+    const next = crossedRoom
+      ? { ...advanceSlot({ ...initiative, slot: -1 }, ws.units, events), newRoundStarted: false }
+      : advanceSlot(initiative, ws.units, events);
     if (next.newRoundStarted) {
       for (const u of ws.units) { u.hasMovedThisTurn = false; u.hasActedThisTurn = false; }
       ws.roundNumber += 1;                 // one lap of the order = one round
@@ -761,6 +767,7 @@ function processCharge(state: MatchState, action: ChargeAction, playerId: string
   unit.position = action.destination;
   unit.hasActedThisTurn = true;
   events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination, message: `${unit.definitionSlug} charged` });
+  applyEntryHazard(state, unit, events); // Move Again onto fire burns too (ruling 2026-12-04)
 }
 
 function processMove(state: MatchState, action: MoveAction, playerId: string, events: GameEvent[]): void {

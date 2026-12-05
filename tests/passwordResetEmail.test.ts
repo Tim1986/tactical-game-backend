@@ -21,12 +21,12 @@ describe('sendPasswordResetEmail', () => {
 
   it('resolves when Resend reports an error', async () => {
     mockSend.mockResolvedValue({ ok: false, error: 'Resend responded 403' });
-    await expect(sendPasswordResetEmail('a@b.test', '123456')).resolves.toBeUndefined();
+    await expect(sendPasswordResetEmail('a@b.test', '123456')).resolves.toBe(false);
   });
 
   it('resolves when email is not configured at all', async () => {
     mockSend.mockResolvedValue({ ok: false, disabled: true });
-    await expect(sendPasswordResetEmail('a@b.test', '123456')).resolves.toBeUndefined();
+    await expect(sendPasswordResetEmail('a@b.test', '123456')).resolves.toBe(false);
   });
 
   it('puts the code in both the text and html bodies', async () => {
