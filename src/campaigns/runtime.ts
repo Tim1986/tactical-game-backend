@@ -907,7 +907,7 @@ export function buildEncounterState(
       ...(allyIds.length ? { allyIds } : {}),
       // [OBJ-0902] Precise default: name the room count when there are rooms,
       // so room one and room three read the same objective the same way.
-      text: (enc.rooms?.length ?? 0) > 0 ? `Kill every enemy in all ${enc.rooms!.length} rooms` : 'Kill every enemy',
+      text: (enc.rooms?.length ?? 0) > 0 ? 'Kill every enemy, room by room' : 'Kill every enemy',
       win: [{ kind: 'all_enemies_dead' }], loss: [],
     };
   }

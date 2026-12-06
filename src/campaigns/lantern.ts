@@ -933,7 +933,7 @@ export const lanternCampaign: CampaignDefinition = {
     },
     e3_pre: {
       kind: 'encounter', encounter: 'e3',
-      preText: 'They come out of the bramble for the CART, not for you — quick little shapes with cloth-wrapped hands, reaching straight past your blades for the hot coals.\n\nThe carter dives clear. The brazier cannot run and cannot fight. Six rounds until the wagon-team is hitched and away, {mainName}. Keep it burning.',
+      preText: 'They come out of the bramble for the CART, not for you — quick little shapes with cloth-wrapped hands, reaching straight past your blades for the hot coals.\n\nThe carter dives clear. The brazier cannot run and cannot fight. Hold until the wagon-team is hitched and away, {mainName}. Keep it burning.',
       next: 'lv4',
     },
     lv4: { kind: 'levelup', level: 4, next: 'orchard_note' },
@@ -1008,7 +1008,7 @@ export const lanternCampaign: CampaignDefinition = {
     },
     e9_pre: {
       kind: 'encounter', encounter: 'e9',
-      preText: 'You cannot see the walls. You can see each other, barely, and that only while somebody keeps a blade raised to catch what light there is.\n\nThings come out of the black, take hold, and pull — and whoever gets pulled out of the circle is alone in a way that does not bear thinking about. Seven rounds until the dark thins, {mainName}. Keep the circle.',
+      preText: 'You cannot see the walls. You can see each other, barely, and that only while somebody keeps a blade raised to catch what light there is.\n\nThings come out of the black, take hold, and pull — and whoever gets pulled out of the circle is alone in a way that does not bear thinking about. Hold until the dark thins, {mainName}. Keep the circle.',
       next: 'lv9',
     },
     emberheart: {

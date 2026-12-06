@@ -853,7 +853,7 @@ export const moonberryCampaign: CampaignDefinition = {
     },
     unmask_pre: {
       kind: 'encounter', encounter: 'e9',
-      preText: 'The palace sweeps the floor for impostors, and the floor is crowded, and every mask looks like every other mask — which is the only thing keeping the company alive.\n\nSeven rounds until the dance changes and the room re-mixes, {mainName}. Do not get cornered. Do not get counted.',
+      preText: 'The palace sweeps the floor for impostors, and the floor is crowded, and every mask looks like every other mask — which is the only thing keeping the company alive.\n\nNot long until the dance changes and the room re-mixes, {mainName}. Do not get cornered. Do not get counted.',
       next: 'lv9',
     },
     // ── FORK 2 (level 9) ────────────────────────────────────────────────────
@@ -884,7 +884,7 @@ export const moonberryCampaign: CampaignDefinition = {
     lv10: { kind: 'levelup', level: 10, next: 'reveal' },
     roof_pre: {
       kind: 'encounter', encounter: 'e12',
-      preText: 'The sash is in {mainName}\'s hand and the alarm is up — {if cutLights}shouted from window to window, since nothing in this wing will light{else}shouted, and only shouted, since nothing in this palace will ring{/if} — and the whole household is between the company and the water.\n\nUp, then. Across the roof line, to the gondola mooring at the east end.\n\nEight rounds, and everyone goes over the edge together, {mainName}. Nobody gets left on this roof.',
+      preText: 'The sash is in {mainName}\'s hand and the alarm is up — {if cutLights}shouted from window to window, since nothing in this wing will light{else}shouted, and only shouted, since nothing in this palace will ring{/if} — and the whole household is between the company and the water.\n\nUp, then. Across the roof line, to the gondola mooring at the east end.\n\nNot long, and everyone goes over the edge together, {mainName}. Nobody gets left on this roof.',
       next: 'finale',
     },
     finale: {

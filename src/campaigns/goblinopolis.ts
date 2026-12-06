@@ -861,7 +861,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
     },
     barge_pre: {
       kind: 'encounter', encounter: 'e6',
-      preText: 'Seven rounds until the barge casts off with or without you, {mainName}. The inspectors are not villains — they are people with a job and a checklist, standing exactly where you need to be.\n\nSettle it quickly. The tide is the enemy here.',
+      preText: 'Not long until the barge casts off with or without you, {mainName}. The inspectors are not villains — they are people with a job and a checklist, standing exactly where you need to be.\n\nSettle it quickly. The tide is the enemy here.',
       next: 'lv6',
     },
     // ── FORK 1 (level 6) ────────────────────────────────────────────────────
@@ -934,7 +934,7 @@ export const goblinopolisCampaign: CampaignDefinition = {
     lv10: { kind: 'levelup', level: 10, next: 'stair_pre' },
     ring_pre: {
       kind: 'encounter', encounter: 'e12',
-      preText: 'The bell hangs. The rope is in reach. Down in the lower streets the crest is coming up the avenue like a hand pushed under a rug — and four days downriver, Amrun\'s watchmen are standing in the rain waiting for a sound that cannot possibly come from their own cracked tower.\n\nSound carries a long way over water, {mainName}. Eight rounds. Reach the rope.',
+      preText: 'The bell hangs. The rope is in reach. Down in the lower streets the crest is coming up the avenue like a hand pushed under a rug — and four days downriver, Amrun\'s watchmen are standing in the rain waiting for a sound that cannot possibly come from their own cracked tower.\n\nSound carries a long way over water, {mainName}. Not long now. Reach the rope.',
       next: 'finale',
     },
     finale: {
