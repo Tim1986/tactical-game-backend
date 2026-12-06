@@ -7,11 +7,15 @@ import request from 'supertest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-process.env.DATABASE_URL = 'postgres://fake/fake';
-process.env.JWT_ACCESS_SECRET = 'test-access-secret-long-enough-for-hs256';
-process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-long-enough-for-hs256';
-process.env.RATE_LIMIT_API_MAX = '100000';
-process.env.RATE_LIMIT_AUTH_MAX = '100000';
+// vi.hoisted: static src imports below are hoisted above plain statements, so
+// config would read the local .env secret first (test tokens then fail with 401).
+vi.hoisted(() => {
+  process.env.DATABASE_URL = 'postgres://fake/fake';
+  process.env.JWT_ACCESS_SECRET = 'test-access-secret-long-enough-for-hs256';
+  process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-long-enough-for-hs256';
+  process.env.RATE_LIMIT_API_MAX = '100000';
+  process.env.RATE_LIMIT_AUTH_MAX = '100000';
+});
 
 vi.mock('../src/db/pool.js', async () => (await import('./helpers/friendsFakeDb.js')).poolMock);
 const notify = vi.fn(async () => {});
