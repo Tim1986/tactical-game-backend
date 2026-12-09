@@ -143,6 +143,9 @@ img { max-width: 100%; height: auto; display: block; }
   margin-bottom: 20px;
 }
 .hero h1 { font-size: clamp(38px, 6vw, 62px); font-weight: 700; letter-spacing: 1px; }
+/* Logo 12-09: the sigil wordmark (bow D, staff R) is the hero title; the topbar and footer keep icon + text (too small for the detail). */
+.hero h1 .hero-wordmark { display: block; width: min(100%, 520px); height: auto; filter: drop-shadow(0 2px 3px rgba(46, 32, 19, 0.35)); }
+@media (max-width: 860px) { .hero h1 .hero-wordmark { margin: 0 auto; } }
 .hero h1 .sub { display: block; font-size: clamp(16px, 2.4vw, 22px); color: var(--gold-dark); letter-spacing: 4px; margin-top: 8px; }
 .lede { font-size: 20px; color: var(--ink-soft); max-width: 40ch; margin: 18px 0 22px; }
 @media (max-width: 860px) { .lede { margin-left: auto; margin-right: auto; } .stores { justify-content: center; } }
