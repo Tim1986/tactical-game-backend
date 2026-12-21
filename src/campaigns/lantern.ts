@@ -45,7 +45,7 @@ export const lanternCampaign: CampaignDefinition = {
   title: 'The Lantern of Elmsworth',
   blurb: 'Goblins have stolen the Harvest Lantern on the eve of the festival — and the reason why is colder than the theft.',
   enemyFactionName: 'Goblins',
-  free: true,
+  free: false,   // owner 12-21: Unlit Beacon is the free campaign for now
   startNode: 'intro',
   // TODO(skins): no skin system exists yet — unlock is recorded in campaign
   // meta locally; wire to the skin picker when skins ship.

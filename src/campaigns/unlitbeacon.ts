@@ -61,7 +61,7 @@ export const unlitBeaconCampaign: CampaignDefinition = {
   title: 'The Unlit Beacon',
   blurb: 'The beacon above Coldgate Pass went dark three nights ago, and the army under the glacier is marching home — straight through Frostmere.',
   enemyFactionName: 'The Winter Host',
-  free: false,
+  free: true,    // owner 12-21: the free campaign until the new intro campaign exists
   startNode: 'intro',
   // Owner call (2026-08-20): reward skins run through the goblin/orc series one
   // at a time. Claimed so far: rogue 50101 (Lantern), ranger 40101
