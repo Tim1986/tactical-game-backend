@@ -1,0 +1,15 @@
+The Sealed Deep — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 9a74b6bdb455
+
+  e3 hard       mean  65%  median  70%  walls 3%  ⚠
+
+shard done in 2.7 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e3   L3  hard          150   70%    75%>=45%   20%  <= 65%    3%  ⚠ TOO EASY
+
+⚠ 1 cell(s) failing: e3/hard(TOO EASY)
+
+JSON written: sim_out/2026-12-21c/r2/sealeddeep_e3_hard.json

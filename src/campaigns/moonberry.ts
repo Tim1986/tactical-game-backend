@@ -405,7 +405,7 @@ export const moonberryCampaign: CampaignDefinition = {
         { slug: 'good_audition', name: 'A Good Audition', description: 'Take the stage without losing anyone.', check: { kind: 'no_party_deaths' } },
       ],
       // TUNE-D1 (2026-09-02): from the D1 battery + tuner; MOONBERRY_BALANCE_NOTES. Nightmare 4% (55% walled) at 1.30; sits on hard.
-      hpScaleOverride: { easy: 0.95, medium: 1.00, hard: 1.20, nightmare: 1.20 },
+      hpScaleOverride: { easy: 0.95, medium: 1.00, hard: 1.10, nightmare: 1.10 }, // BAL-1 (2026-12-21): hard/nm 1.20 -> 1.10, toward fork twin e4b
     },
 
     // e5 — The Servants' Wing (rooms). Two rooms, laundry then silver hall.
@@ -599,9 +599,10 @@ export const moonberryCampaign: CampaignDefinition = {
           trigger: { on: 'round', round: 3 },
         },
         {
-          enemies: ['velvet_gate_guard', 'mooncap_marksman'],
-          placement: [{ x: 7, y: 5 }, { x: 0, y: 2 }],
-          trigger: { on: 'round', round: 5 },
+          // BAL-2b (2026-12-21): marksman dropped from the nightmare wave.
+          enemies: ['velvet_gate_guard'],
+          placement: [{ x: 7, y: 5 }],
+          trigger: { on: 'round', round: 6 }, // BAL-2 (2026-12-21): r5 -> r6, nightmare wall
           difficulties: ['nightmare'],
         },
         // 100/88% at easy/medium — the sweep needs to actually sweep.

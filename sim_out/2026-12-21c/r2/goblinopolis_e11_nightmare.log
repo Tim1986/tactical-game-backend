@@ -1,0 +1,15 @@
+The Bell of Goblinopolis — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 89c95ce2e9ee
+
+  e11 nightmare  mean  51%  median  50%  walls 6%  ⚠
+
+shard done in 3.4 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e11  L10 nightmare     150   50%    62%>=40%   10%  <= 45%    6%  ⚠ TOO EASY
+
+⚠ 1 cell(s) failing: e11/nightmare(TOO EASY)
+
+JSON written: sim_out/2026-12-21c/r2/goblinopolis_e11_nightmare.json

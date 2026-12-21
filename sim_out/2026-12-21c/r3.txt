@@ -1,0 +1,7 @@
+moonberry e9 nightmare
+lantern e10 medium
+lantern e10 hard
+lantern e8 easy
+lantern e8 medium
+lantern e8 hard
+lantern e8 nightmare

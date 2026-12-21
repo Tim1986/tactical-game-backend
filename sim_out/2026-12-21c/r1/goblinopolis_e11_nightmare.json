@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "campaign": "goblinopolis",
+    "contentHash": "89063e8331a9",
+    "games": 10,
+    "builds": 150,
+    "shard": 0,
+    "shards": 1
+  },
+  "rows": [
+    {
+      "campaign": "goblinopolis",
+      "encounter": "e11",
+      "difficulty": "nightmare",
+      "level": 10,
+      "builds": [
+        {
+          "label": "barbarian(roar/stalwart/damage) + wizard(cold_snap/stalwart/damage) + sorcerer(flame_jet/undying/damage) + ranger(piercing/thorns/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(shockwave/thorns/armor) + rogue(dagger_toss/vengeful/armor) + sorcerer(ignite/stalwart/armor) + wizard(blizzard/channeler/movement) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "warlock(fear/opportunist/movement) + wizard(blizzard/stalwart/armor) + sorcerer(ignite/opportunist/damage) + barbarian(whirlwind/vengeful/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + sorcerer(ignite/stalwart/damage) + ranger(pinning/opportunist/armor) + cleric(purify/warded/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + sorcerer(flame_jet/opportunist/movement) + fighter(concussive/thorns/armor) + cleric(purify/undying/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.4
+        },
+        {
+          "label": "barbarian(roar/thorns/damage) + rogue(dagger_toss/opportunist/armor) + fighter(shield_bash/undying/movement) + wizard(freeze/opportunist/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(purify/undying/damage) + rogue(assassinate/swift/movement) + warlock(fear/opportunist/armor) + ranger(pinning/stalwart/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(concussive/undying/armor) + rogue(expose/swift/damage) + cleric(ward/stalwart/movement) + wizard(freeze/opportunist/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/movement) + barbarian(whirlwind/stalwart/damage) + ranger(pinning/stalwart/damage) + cleric(purify/stalwart/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "cleric(heal/undying/movement) + rogue(assassinate/opportunist/movement) + warlock(drain/siphon/armor) + sorcerer(flame_jet/stalwart/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "fighter(shield_bash/thorns/armor) + wizard(freeze/stalwart/movement) + barbarian(whirlwind/stalwart/damage) + sorcerer(ffh/undying/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "rogue(expose/opportunist/movement) + sorcerer(flame_jet/stalwart/armor) + cleric(purify/stalwart/armor) + wizard(freeze/channeler/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "rogue(expose/opportunist/damage) + sorcerer(ignite/stalwart/armor) + cleric(purify/stalwart/damage) + ranger(piercing/thorns/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + sorcerer(ffh/stalwart/movement) + rogue(assassinate/vengeful/armor) + wizard(blizzard/channeler/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.7
+        },
+        {
+          "label": "rogue(dagger_toss/swift/armor) + barbarian(roar/stalwart/armor) + ranger(longshot/thorns/armor) + sorcerer(flame_jet/undying/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(heal/undying/damage) + barbarian(roar/thorns/movement) + warlock(grasp/stalwart/damage) + rogue(expose/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/armor) + rogue(assassinate/swift/damage) + fighter(concussive/undying/armor) + wizard(freeze/channeler/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + barbarian(roar/thorns/damage) + warlock(drain/opportunist/damage) + fighter(concussive/stalwart/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "cleric(ward/warded/armor) + sorcerer(ignite/opportunist/damage) + rogue(expose/swift/armor) + wizard(cold_snap/stalwart/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(roar/stalwart/damage) + rogue(expose/vengeful/movement) + cleric(heal/undying/armor) + ranger(piercing/stalwart/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(expose/opportunist/movement) + barbarian(roar/stalwart/damage) + cleric(purify/warded/armor) + fighter(concussive/stalwart/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "ranger(longshot/opportunist/movement) + sorcerer(ffh/stalwart/damage) + rogue(expose/vengeful/damage) + wizard(cold_snap/channeler/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/undying/movement) + rogue(dagger_toss/opportunist/armor) + fighter(concussive/undying/damage) + warlock(grasp/stalwart/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.6
+        },
+        {
+          "label": "fighter(second_wind/thorns/armor) + warlock(fear/siphon/movement) + wizard(blizzard/opportunist/movement) + cleric(heal/stalwart/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/opportunist/damage) + cleric(ward/stalwart/movement) + sorcerer(ffh/stalwart/damage) + barbarian(shockwave/thorns/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/armor) + cleric(heal/stalwart/armor) + rogue(dagger_toss/opportunist/movement) + fighter(concussive/thorns/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/thorns/movement) + warlock(drain/opportunist/armor) + rogue(expose/vengeful/damage) + cleric(heal/warded/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + ranger(longshot/opportunist/movement) + warlock(drain/opportunist/armor) + sorcerer(ffh/stalwart/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "warlock(grasp/stalwart/movement) + cleric(heal/stalwart/damage) + rogue(assassinate/opportunist/damage) + ranger(longshot/stalwart/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/armor) + barbarian(whirlwind/stalwart/movement) + fighter(shield_bash/stalwart/damage) + ranger(pinning/stalwart/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + wizard(blizzard/channeler/armor) + ranger(pinning/stalwart/armor) + barbarian(whirlwind/vengeful/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.5
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/damage) + wizard(blizzard/stalwart/movement) + warlock(grasp/opportunist/damage) + ranger(longshot/stalwart/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + fighter(second_wind/undying/damage) + ranger(longshot/stalwart/damage) + cleric(purify/undying/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/movement) + sorcerer(ffh/stalwart/armor) + warlock(fear/siphon/movement) + fighter(shield_bash/stalwart/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + wizard(blizzard/stalwart/damage) + sorcerer(flame_jet/stalwart/damage) + warlock(fear/opportunist/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + wizard(freeze/stalwart/movement) + rogue(dagger_toss/opportunist/armor) + cleric(purify/undying/movement) [the_published_lot,ledger_boots]",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(cold_snap/channeler/movement) + sorcerer(ignite/undying/damage) + fighter(second_wind/undying/movement) + ranger(pinning/stalwart/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(longshot/stalwart/armor) + fighter(concussive/stalwart/movement) + barbarian(whirlwind/stalwart/movement) + rogue(assassinate/vengeful/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.3
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + rogue(expose/vengeful/armor) + fighter(second_wind/thorns/movement) + sorcerer(flame_jet/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + barbarian(roar/thorns/armor) + fighter(second_wind/thorns/damage) + wizard(cold_snap/opportunist/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(longshot/stalwart/armor) + fighter(shield_bash/stalwart/movement) + sorcerer(ignite/stalwart/damage) + barbarian(roar/vengeful/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(assassinate/swift/armor) + sorcerer(ffh/undying/armor) + cleric(ward/warded/armor) + warlock(fear/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.3
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + wizard(cold_snap/channeler/movement) + fighter(shield_bash/thorns/damage) + barbarian(whirlwind/vengeful/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/movement) + cleric(heal/stalwart/damage) + sorcerer(ffh/undying/movement) + barbarian(roar/vengeful/movement) [the_published_lot,ledger_boots]",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + cleric(purify/stalwart/damage) + sorcerer(flame_jet/stalwart/damage) + barbarian(roar/thorns/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(assassinate/vengeful/damage) + wizard(blizzard/channeler/armor) + ranger(piercing/stalwart/movement) + warlock(fear/stalwart/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/armor) + wizard(freeze/stalwart/movement) + ranger(piercing/thorns/damage) + barbarian(whirlwind/thorns/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(freeze/channeler/movement) + barbarian(shockwave/thorns/movement) + cleric(heal/warded/movement) + fighter(shield_bash/stalwart/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/armor) + fighter(concussive/stalwart/damage) + warlock(fear/opportunist/armor) + wizard(cold_snap/channeler/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "cleric(ward/undying/movement) + sorcerer(ignite/stalwart/damage) + ranger(longshot/opportunist/damage) + warlock(drain/opportunist/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/movement) + cleric(heal/warded/damage) + warlock(grasp/siphon/damage) + rogue(assassinate/vengeful/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/movement) + warlock(grasp/opportunist/movement) + ranger(pinning/thorns/damage) + rogue(dagger_toss/opportunist/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(grasp/stalwart/armor) + rogue(assassinate/swift/armor) + ranger(pinning/stalwart/armor) + cleric(ward/stalwart/damage) [the_published_lot,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + cleric(heal/stalwart/armor) + warlock(drain/siphon/movement) + sorcerer(ffh/opportunist/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/damage) + rogue(dagger_toss/opportunist/armor) + wizard(freeze/channeler/movement) + cleric(heal/stalwart/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/damage) + ranger(longshot/opportunist/armor) + rogue(dagger_toss/swift/armor) + sorcerer(flame_jet/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(second_wind/stalwart/damage) + wizard(freeze/opportunist/damage) + ranger(pinning/opportunist/armor) + barbarian(shockwave/thorns/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/armor) + warlock(drain/siphon/movement) + barbarian(whirlwind/thorns/armor) + wizard(blizzard/opportunist/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + sorcerer(flame_jet/opportunist/armor) + rogue(dagger_toss/opportunist/armor) + warlock(grasp/siphon/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + wizard(cold_snap/opportunist/armor) + rogue(dagger_toss/vengeful/movement) + sorcerer(ffh/opportunist/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/damage) + ranger(pinning/opportunist/movement) + wizard(freeze/channeler/damage) + fighter(shield_bash/undying/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.6
+        },
+        {
+          "label": "ranger(piercing/stalwart/damage) + cleric(purify/undying/damage) + wizard(freeze/opportunist/damage) + sorcerer(ffh/opportunist/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(roar/vengeful/movement) + warlock(grasp/opportunist/damage) + ranger(longshot/opportunist/damage) + fighter(shield_bash/undying/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/armor) + ranger(pinning/thorns/armor) + cleric(ward/stalwart/armor) + wizard(cold_snap/channeler/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "fighter(concussive/stalwart/damage) + sorcerer(ignite/opportunist/armor) + barbarian(shockwave/stalwart/damage) + rogue(assassinate/swift/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + fighter(concussive/undying/armor) + ranger(longshot/thorns/movement) + rogue(expose/vengeful/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.8
+        },
+        {
+          "label": "ranger(pinning/stalwart/armor) + wizard(cold_snap/stalwart/damage) + fighter(second_wind/undying/damage) + sorcerer(ffh/undying/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(shockwave/thorns/armor) + cleric(purify/undying/armor) + warlock(drain/opportunist/movement) + wizard(cold_snap/channeler/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.7
+        },
+        {
+          "label": "cleric(ward/warded/movement) + fighter(shield_bash/stalwart/damage) + barbarian(roar/stalwart/damage) + ranger(pinning/thorns/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.9
+        },
+        {
+          "label": "fighter(shield_bash/undying/armor) + rogue(expose/vengeful/armor) + sorcerer(ffh/opportunist/movement) + cleric(heal/stalwart/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/movement) + rogue(assassinate/opportunist/armor) + fighter(concussive/thorns/armor) + sorcerer(ffh/opportunist/movement) [the_published_lot,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/armor) + barbarian(shockwave/stalwart/damage) + warlock(drain/siphon/damage) + rogue(dagger_toss/opportunist/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/armor) + wizard(freeze/channeler/damage) + cleric(heal/stalwart/movement) + warlock(fear/stalwart/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(grasp/stalwart/armor) + cleric(purify/undying/movement) + wizard(freeze/channeler/damage) + ranger(piercing/opportunist/movement) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(roar/stalwart/movement) + wizard(freeze/channeler/armor) + rogue(expose/opportunist/damage) + ranger(pinning/opportunist/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.8
+        },
+        {
+          "label": "warlock(grasp/opportunist/armor) + wizard(blizzard/channeler/movement) + barbarian(whirlwind/vengeful/armor) + fighter(shield_bash/thorns/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.1
+        },
+        {
+          "label": "wizard(freeze/opportunist/armor) + warlock(grasp/stalwart/armor) + rogue(expose/vengeful/armor) + sorcerer(flame_jet/undying/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(drain/opportunist/movement) + fighter(concussive/stalwart/damage) + sorcerer(flame_jet/stalwart/movement) + barbarian(whirlwind/stalwart/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(freeze/stalwart/armor) + ranger(pinning/thorns/damage) + rogue(expose/swift/movement) + barbarian(whirlwind/thorns/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(expose/swift/damage) + barbarian(roar/vengeful/movement) + fighter(shield_bash/thorns/armor) + ranger(pinning/thorns/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + sorcerer(flame_jet/stalwart/movement) + barbarian(roar/vengeful/movement) + fighter(second_wind/stalwart/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/movement) + cleric(purify/undying/armor) + rogue(dagger_toss/swift/movement) + warlock(drain/siphon/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/armor) + wizard(blizzard/channeler/damage) + cleric(ward/warded/armor) + barbarian(whirlwind/vengeful/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "ranger(longshot/stalwart/armor) + barbarian(shockwave/stalwart/armor) + rogue(expose/swift/armor) + cleric(purify/stalwart/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.3
+        },
+        {
+          "label": "rogue(dagger_toss/swift/movement) + sorcerer(ffh/stalwart/armor) + warlock(fear/stalwart/armor) + fighter(second_wind/stalwart/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/armor) + ranger(piercing/opportunist/damage) + cleric(heal/undying/armor) + rogue(expose/vengeful/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/movement) + warlock(grasp/opportunist/damage) + barbarian(roar/vengeful/damage) + rogue(expose/opportunist/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.6
+        },
+        {
+          "label": "warlock(fear/stalwart/movement) + rogue(expose/opportunist/movement) + ranger(pinning/stalwart/armor) + sorcerer(ffh/opportunist/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(heal/stalwart/movement) + sorcerer(ffh/stalwart/movement) + warlock(drain/siphon/damage) + rogue(expose/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/movement) + warlock(grasp/opportunist/armor) + cleric(purify/warded/armor) + rogue(expose/vengeful/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + cleric(heal/stalwart/damage) + sorcerer(ffh/stalwart/damage) + wizard(blizzard/stalwart/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.3
+        },
+        {
+          "label": "fighter(second_wind/undying/movement) + warlock(grasp/opportunist/armor) + rogue(expose/vengeful/armor) + sorcerer(ignite/undying/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(assassinate/opportunist/armor) + warlock(grasp/stalwart/movement) + ranger(piercing/thorns/damage) + cleric(ward/stalwart/movement) [the_published_lot,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(heal/warded/armor) + rogue(expose/opportunist/armor) + barbarian(shockwave/stalwart/damage) + fighter(second_wind/stalwart/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + wizard(freeze/stalwart/damage) + fighter(shield_bash/thorns/movement) + sorcerer(flame_jet/opportunist/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/movement) + wizard(freeze/opportunist/movement) + sorcerer(ignite/stalwart/movement) + ranger(longshot/opportunist/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/armor) + ranger(pinning/thorns/damage) + wizard(blizzard/stalwart/damage) + warlock(grasp/siphon/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.1
+        },
+        {
+          "label": "wizard(freeze/stalwart/armor) + ranger(piercing/thorns/armor) + fighter(shield_bash/thorns/armor) + barbarian(whirlwind/vengeful/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(fear/siphon/damage) + rogue(dagger_toss/swift/armor) + ranger(longshot/opportunist/movement) + sorcerer(ignite/opportunist/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(blizzard/channeler/movement) + fighter(shield_bash/thorns/damage) + warlock(fear/opportunist/armor) + rogue(dagger_toss/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(drain/stalwart/movement) + cleric(ward/undying/movement) + ranger(piercing/opportunist/movement) + sorcerer(ignite/opportunist/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/damage) + rogue(dagger_toss/opportunist/movement) + fighter(shield_bash/stalwart/movement) + sorcerer(ignite/undying/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/damage) + ranger(piercing/thorns/armor) + fighter(concussive/stalwart/armor) + wizard(cold_snap/stalwart/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(roar/thorns/damage) + sorcerer(ignite/undying/movement) + warlock(fear/stalwart/movement) + wizard(cold_snap/opportunist/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "warlock(grasp/stalwart/armor) + ranger(piercing/opportunist/damage) + wizard(freeze/channeler/movement) + barbarian(whirlwind/thorns/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "ranger(longshot/thorns/movement) + sorcerer(flame_jet/stalwart/movement) + wizard(freeze/channeler/movement) + warlock(fear/opportunist/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/warded/armor) + rogue(assassinate/swift/armor) + wizard(cold_snap/channeler/damage) + fighter(concussive/thorns/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + sorcerer(ffh/opportunist/armor) + rogue(dagger_toss/swift/armor) + cleric(purify/undying/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + fighter(shield_bash/undying/damage) + sorcerer(ignite/stalwart/movement) + barbarian(whirlwind/vengeful/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "barbarian(roar/vengeful/damage) + ranger(longshot/thorns/armor) + cleric(purify/warded/movement) + rogue(assassinate/vengeful/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(piercing/opportunist/armor) + sorcerer(ignite/opportunist/movement) + cleric(ward/undying/damage) + barbarian(shockwave/vengeful/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(ward/warded/movement) + wizard(blizzard/opportunist/movement) + rogue(dagger_toss/opportunist/movement) + sorcerer(ignite/opportunist/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/damage) + warlock(grasp/stalwart/armor) + cleric(ward/undying/damage) + wizard(blizzard/stalwart/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/armor) + ranger(longshot/opportunist/movement) + rogue(dagger_toss/vengeful/damage) + fighter(second_wind/thorns/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.5
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/armor) + warlock(grasp/stalwart/movement) + sorcerer(ffh/opportunist/movement) + cleric(purify/undying/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/armor) + cleric(purify/warded/armor) + warlock(grasp/stalwart/damage) + barbarian(shockwave/vengeful/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.4
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/armor) + ranger(pinning/opportunist/damage) + fighter(concussive/stalwart/movement) + warlock(grasp/stalwart/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/movement) + cleric(ward/warded/armor) + fighter(concussive/stalwart/movement) + wizard(cold_snap/opportunist/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.3
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/movement) + sorcerer(ignite/undying/armor) + barbarian(roar/stalwart/damage) + fighter(shield_bash/thorns/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "wizard(cold_snap/channeler/armor) + barbarian(shockwave/vengeful/movement) + ranger(pinning/thorns/damage) + warlock(grasp/stalwart/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(fear/siphon/movement) + fighter(second_wind/undying/armor) + rogue(assassinate/opportunist/movement) + sorcerer(flame_jet/undying/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + barbarian(shockwave/thorns/damage) + fighter(concussive/stalwart/damage) + wizard(freeze/opportunist/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/armor) + sorcerer(ignite/stalwart/armor) + warlock(fear/stalwart/armor) + ranger(pinning/opportunist/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "ranger(pinning/opportunist/movement) + warlock(grasp/stalwart/movement) + cleric(heal/stalwart/damage) + fighter(shield_bash/undying/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "fighter(shield_bash/thorns/movement) + warlock(drain/siphon/armor) + wizard(freeze/stalwart/armor) + cleric(purify/warded/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "fighter(second_wind/thorns/armor) + barbarian(whirlwind/thorns/armor) + rogue(dagger_toss/opportunist/damage) + cleric(ward/undying/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(freeze/opportunist/damage) + fighter(concussive/undying/damage) + cleric(purify/warded/armor) + warlock(grasp/opportunist/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(ward/stalwart/damage) + ranger(piercing/stalwart/armor) + fighter(second_wind/undying/movement) + sorcerer(flame_jet/stalwart/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.2
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + sorcerer(ffh/undying/damage) + cleric(ward/stalwart/damage) + wizard(cold_snap/channeler/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/damage) + rogue(expose/swift/armor) + ranger(pinning/stalwart/movement) + sorcerer(ignite/stalwart/movement) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/armor) + ranger(pinning/stalwart/armor) + warlock(grasp/siphon/armor) + fighter(concussive/thorns/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "fighter(second_wind/undying/movement) + warlock(grasp/stalwart/armor) + ranger(piercing/thorns/damage) + sorcerer(flame_jet/undying/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(purify/undying/movement) + ranger(pinning/opportunist/armor) + sorcerer(ffh/undying/armor) + barbarian(roar/thorns/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/damage) + wizard(blizzard/opportunist/movement) + barbarian(whirlwind/thorns/movement) + ranger(piercing/stalwart/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + wizard(cold_snap/opportunist/armor) + cleric(purify/warded/armor) + warlock(grasp/stalwart/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.3
+        },
+        {
+          "label": "cleric(heal/undying/damage) + sorcerer(ffh/stalwart/movement) + fighter(concussive/thorns/armor) + warlock(drain/stalwart/damage) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(drain/opportunist/movement) + ranger(piercing/opportunist/movement) + rogue(expose/vengeful/movement) + sorcerer(ffh/opportunist/damage) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/opportunist/damage) + cleric(ward/undying/damage) + warlock(fear/stalwart/damage) + rogue(expose/opportunist/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/armor) + warlock(drain/siphon/damage) + wizard(blizzard/opportunist/damage) + ranger(pinning/stalwart/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/vengeful/armor) + cleric(heal/warded/damage) + sorcerer(ignite/undying/armor) + wizard(blizzard/channeler/armor) [returned_by_hand,sparkyard_plate]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(assassinate/swift/armor) + barbarian(roar/vengeful/damage) + fighter(shield_bash/undying/armor) + cleric(purify/undying/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(second_wind/thorns/armor) + barbarian(shockwave/vengeful/movement) + rogue(expose/vengeful/movement) + cleric(heal/stalwart/armor) [returned_by_hand,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(drain/stalwart/armor) + fighter(shield_bash/thorns/movement) + wizard(blizzard/opportunist/damage) + barbarian(roar/thorns/movement) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(blizzard/opportunist/damage) + sorcerer(flame_jet/opportunist/armor) + fighter(shield_bash/thorns/armor) + rogue(expose/opportunist/armor) [the_published_lot,ledger_boots]",
+          "winRate": 0.9
+        },
+        {
+          "label": "cleric(ward/stalwart/armor) + warlock(drain/stalwart/movement) + fighter(concussive/stalwart/movement) + barbarian(shockwave/thorns/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(blizzard/opportunist/damage) + cleric(purify/warded/armor) + sorcerer(flame_jet/stalwart/movement) + ranger(piercing/stalwart/movement) [returned_by_hand,ledger_boots]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + barbarian(shockwave/vengeful/armor) + wizard(blizzard/channeler/armor) + cleric(heal/stalwart/damage) [the_published_lot,sparkyard_plate]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/vengeful/armor) + barbarian(roar/thorns/armor) + fighter(concussive/stalwart/armor) + cleric(purify/undying/movement) [the_published_lot,ledger_boots]",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(shield_bash/thorns/armor) + rogue(dagger_toss/swift/damage) + ranger(longshot/thorns/armor) + sorcerer(ffh/opportunist/damage) [the_published_lot,ledger_boots]",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/armor) + wizard(blizzard/opportunist/damage) + ranger(pinning/opportunist/damage) + cleric(purify/undying/armor) [the_published_lot,sparkyard_plate]",
+          "winRate": 0.7
+        }
+      ]
+    }
+  ]
+}

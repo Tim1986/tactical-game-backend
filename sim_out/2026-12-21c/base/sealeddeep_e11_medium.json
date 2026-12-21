@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "campaign": "sealeddeep",
+    "contentHash": "7782431badbb",
+    "games": 10,
+    "builds": 150,
+    "shard": 0,
+    "shards": 1
+  },
+  "rows": [
+    {
+      "campaign": "sealeddeep",
+      "encounter": "e11",
+      "difficulty": "medium",
+      "level": 10,
+      "builds": [
+        {
+          "label": "fighter(second_wind/thorns/armor) + warlock(grasp/siphon/movement) + ranger(pinning/opportunist/armor) + barbarian(whirlwind/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.3
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + sorcerer(flame_jet/stalwart/movement) + ranger(pinning/stalwart/damage) + warlock(grasp/stalwart/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "cleric(ward/undying/armor) + rogue(dagger_toss/vengeful/armor) + barbarian(roar/thorns/movement) + sorcerer(flame_jet/undying/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "fighter(second_wind/thorns/damage) + ranger(pinning/stalwart/movement) + sorcerer(flame_jet/undying/movement) + cleric(heal/stalwart/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/damage) + rogue(expose/swift/damage) + ranger(pinning/opportunist/movement) + sorcerer(flame_jet/undying/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/warded/armor) + barbarian(shockwave/stalwart/armor) + wizard(cold_snap/channeler/movement) + warlock(grasp/siphon/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + barbarian(roar/vengeful/armor) + sorcerer(ignite/opportunist/movement) + cleric(purify/stalwart/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/opportunist/movement) + barbarian(shockwave/thorns/movement) + rogue(assassinate/swift/movement) + ranger(piercing/thorns/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/damage) + fighter(concussive/thorns/damage) + sorcerer(flame_jet/opportunist/movement) + wizard(freeze/opportunist/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/opportunist/armor) + barbarian(shockwave/thorns/armor) + fighter(second_wind/thorns/damage) + rogue(assassinate/opportunist/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(drain/siphon/armor) + fighter(concussive/stalwart/movement) + rogue(assassinate/vengeful/damage) + sorcerer(flame_jet/stalwart/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.4
+        },
+        {
+          "label": "barbarian(roar/stalwart/damage) + cleric(ward/stalwart/movement) + fighter(concussive/undying/movement) + sorcerer(ignite/opportunist/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(ward/warded/damage) + warlock(grasp/siphon/movement) + ranger(piercing/thorns/movement) + fighter(shield_bash/stalwart/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(roar/stalwart/damage) + fighter(concussive/thorns/movement) + warlock(grasp/siphon/damage) + ranger(longshot/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "fighter(concussive/undying/movement) + ranger(piercing/thorns/armor) + wizard(blizzard/opportunist/movement) + barbarian(roar/thorns/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.3
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/movement) + rogue(expose/opportunist/movement) + fighter(second_wind/undying/armor) + wizard(freeze/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/siphon/movement) + barbarian(shockwave/vengeful/armor) + rogue(dagger_toss/opportunist/armor) + sorcerer(flame_jet/stalwart/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + warlock(drain/siphon/armor) + fighter(concussive/stalwart/movement) + sorcerer(ffh/undying/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(blizzard/channeler/movement) + barbarian(roar/thorns/movement) + warlock(fear/siphon/movement) + sorcerer(flame_jet/undying/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.5
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/armor) + sorcerer(ignite/undying/damage) + warlock(grasp/stalwart/armor) + fighter(shield_bash/stalwart/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + warlock(fear/stalwart/movement) + ranger(pinning/thorns/armor) + wizard(cold_snap/channeler/movement) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/stalwart/damage) + sorcerer(flame_jet/undying/movement) + rogue(expose/opportunist/armor) + cleric(heal/undying/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/opportunist/armor) + sorcerer(ignite/opportunist/armor) + cleric(ward/undying/armor) + rogue(assassinate/opportunist/damage) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/opportunist/armor) + sorcerer(ignite/stalwart/armor) + fighter(shield_bash/thorns/damage) + barbarian(shockwave/thorns/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(pinning/thorns/damage) + barbarian(shockwave/vengeful/armor) + cleric(ward/stalwart/armor) + rogue(expose/vengeful/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/damage) + warlock(grasp/opportunist/armor) + rogue(dagger_toss/swift/armor) + ranger(piercing/stalwart/damage) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/movement) + fighter(shield_bash/thorns/armor) + ranger(piercing/opportunist/movement) + wizard(cold_snap/stalwart/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(pinning/opportunist/movement) + cleric(heal/undying/damage) + wizard(freeze/opportunist/movement) + sorcerer(flame_jet/stalwart/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/movement) + cleric(purify/stalwart/movement) + fighter(second_wind/stalwart/movement) + warlock(drain/opportunist/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.3
+        },
+        {
+          "label": "wizard(freeze/channeler/armor) + cleric(purify/stalwart/movement) + rogue(expose/swift/movement) + ranger(pinning/stalwart/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/damage) + ranger(piercing/stalwart/armor) + rogue(expose/swift/movement) + sorcerer(ignite/undying/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + warlock(grasp/opportunist/movement) + rogue(assassinate/vengeful/damage) + cleric(ward/undying/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/damage) + fighter(second_wind/thorns/movement) + ranger(longshot/thorns/damage) + barbarian(whirlwind/vengeful/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + warlock(fear/stalwart/damage) + barbarian(shockwave/thorns/movement) + sorcerer(flame_jet/undying/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(piercing/stalwart/armor) + fighter(concussive/undying/movement) + cleric(heal/stalwart/movement) + rogue(assassinate/opportunist/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.4
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + cleric(purify/undying/armor) + fighter(concussive/thorns/armor) + wizard(cold_snap/channeler/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + fighter(second_wind/thorns/armor) + barbarian(whirlwind/thorns/damage) + ranger(pinning/stalwart/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(freeze/opportunist/movement) + barbarian(roar/stalwart/movement) + ranger(pinning/opportunist/armor) + rogue(expose/swift/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/armor) + barbarian(shockwave/thorns/movement) + warlock(drain/stalwart/damage) + cleric(heal/warded/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(second_wind/undying/armor) + warlock(drain/siphon/damage) + cleric(ward/warded/damage) + ranger(pinning/stalwart/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + cleric(ward/warded/damage) + sorcerer(flame_jet/opportunist/damage) + wizard(freeze/channeler/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.2
+        },
+        {
+          "label": "rogue(dagger_toss/swift/armor) + fighter(shield_bash/thorns/armor) + wizard(blizzard/stalwart/damage) + ranger(longshot/stalwart/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "warlock(fear/stalwart/movement) + fighter(shield_bash/thorns/armor) + ranger(piercing/thorns/armor) + cleric(purify/warded/movement) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/damage) + sorcerer(ffh/undying/damage) + ranger(pinning/opportunist/armor) + warlock(drain/siphon/armor) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/undying/damage) + sorcerer(flame_jet/stalwart/movement) + wizard(freeze/stalwart/armor) + barbarian(roar/stalwart/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(fear/opportunist/armor) + barbarian(roar/vengeful/movement) + sorcerer(ignite/stalwart/movement) + wizard(freeze/opportunist/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.5
+        },
+        {
+          "label": "warlock(grasp/stalwart/armor) + fighter(second_wind/undying/armor) + sorcerer(ffh/undying/movement) + cleric(ward/undying/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.3
+        },
+        {
+          "label": "ranger(piercing/thorns/damage) + wizard(cold_snap/channeler/armor) + barbarian(roar/stalwart/movement) + warlock(grasp/opportunist/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.5
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/movement) + wizard(blizzard/opportunist/armor) + rogue(expose/swift/movement) + sorcerer(ffh/opportunist/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.6
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + ranger(longshot/stalwart/movement) + rogue(expose/swift/armor) + warlock(drain/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(piercing/thorns/movement) + fighter(concussive/thorns/damage) + warlock(drain/stalwart/damage) + sorcerer(ffh/opportunist/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/channeler/movement) + cleric(heal/warded/armor) + sorcerer(ffh/undying/armor) + fighter(shield_bash/thorns/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.6
+        },
+        {
+          "label": "warlock(fear/siphon/damage) + cleric(purify/undying/armor) + fighter(second_wind/undying/movement) + sorcerer(ignite/opportunist/armor) [iron_resolve,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(freeze/opportunist/armor) + sorcerer(flame_jet/stalwart/damage) + fighter(shield_bash/thorns/movement) + rogue(dagger_toss/vengeful/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "rogue(assassinate/vengeful/movement) + sorcerer(flame_jet/opportunist/movement) + warlock(drain/opportunist/movement) + ranger(piercing/stalwart/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "ranger(pinning/stalwart/damage) + sorcerer(ignite/opportunist/armor) + cleric(purify/undying/movement) + fighter(shield_bash/stalwart/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/damage) + sorcerer(ffh/stalwart/damage) + warlock(grasp/stalwart/armor) + cleric(ward/undying/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + rogue(assassinate/swift/movement) + warlock(drain/stalwart/movement) + ranger(longshot/opportunist/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "rogue(dagger_toss/swift/armor) + ranger(longshot/thorns/damage) + fighter(second_wind/undying/movement) + cleric(heal/warded/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + warlock(grasp/opportunist/damage) + wizard(cold_snap/channeler/movement) + fighter(concussive/thorns/movement) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/thorns/armor) + fighter(second_wind/undying/movement) + sorcerer(flame_jet/opportunist/damage) + cleric(ward/undying/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.6
+        },
+        {
+          "label": "warlock(grasp/opportunist/movement) + sorcerer(flame_jet/opportunist/damage) + cleric(heal/warded/armor) + fighter(shield_bash/thorns/movement) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/movement) + barbarian(whirlwind/thorns/damage) + ranger(piercing/opportunist/armor) + sorcerer(flame_jet/stalwart/damage) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/armor) + ranger(piercing/opportunist/armor) + sorcerer(flame_jet/opportunist/armor) + rogue(assassinate/swift/movement) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/movement) + wizard(blizzard/opportunist/damage) + ranger(longshot/thorns/armor) + sorcerer(ffh/undying/armor) [iron_resolve,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + barbarian(shockwave/stalwart/armor) + rogue(dagger_toss/vengeful/armor) + warlock(drain/siphon/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + cleric(purify/warded/armor) + ranger(longshot/stalwart/armor) + fighter(shield_bash/stalwart/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + barbarian(shockwave/stalwart/armor) + rogue(assassinate/opportunist/damage) + sorcerer(flame_jet/opportunist/armor) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/armor) + rogue(dagger_toss/vengeful/damage) + sorcerer(flame_jet/stalwart/movement) + ranger(pinning/opportunist/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "fighter(concussive/thorns/damage) + ranger(longshot/thorns/movement) + rogue(dagger_toss/swift/damage) + sorcerer(ignite/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + rogue(dagger_toss/swift/damage) + cleric(purify/stalwart/damage) + ranger(longshot/stalwart/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/movement) + fighter(second_wind/stalwart/armor) + ranger(longshot/stalwart/movement) + barbarian(shockwave/thorns/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "sorcerer(ignite/undying/armor) + cleric(ward/undying/movement) + barbarian(shockwave/vengeful/armor) + fighter(concussive/stalwart/armor) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/damage) + sorcerer(ffh/undying/damage) + cleric(ward/stalwart/movement) + rogue(assassinate/opportunist/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(ward/warded/damage) + sorcerer(flame_jet/undying/damage) + rogue(assassinate/vengeful/movement) + barbarian(shockwave/stalwart/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/opportunist/movement) + ranger(pinning/stalwart/damage) + sorcerer(ffh/stalwart/armor) + cleric(heal/stalwart/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(piercing/thorns/armor) + rogue(dagger_toss/vengeful/armor) + barbarian(roar/stalwart/damage) + cleric(heal/warded/armor) [iron_resolve,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + sorcerer(ffh/undying/movement) + ranger(longshot/opportunist/movement) + warlock(fear/opportunist/armor) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/armor) + warlock(grasp/opportunist/movement) + rogue(assassinate/opportunist/movement) + wizard(blizzard/stalwart/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/movement) + ranger(pinning/opportunist/damage) + fighter(concussive/undying/movement) + wizard(blizzard/opportunist/damage) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.6
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + ranger(piercing/thorns/armor) + fighter(shield_bash/undying/movement) + cleric(ward/warded/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.4
+        },
+        {
+          "label": "fighter(concussive/undying/movement) + rogue(dagger_toss/swift/armor) + warlock(drain/opportunist/armor) + sorcerer(flame_jet/undying/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/movement) + rogue(expose/opportunist/movement) + sorcerer(ignite/undying/armor) + warlock(drain/opportunist/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/movement) + fighter(shield_bash/stalwart/damage) + warlock(drain/siphon/movement) + wizard(cold_snap/opportunist/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(assassinate/opportunist/armor) + cleric(ward/stalwart/damage) + sorcerer(ignite/opportunist/movement) + barbarian(roar/stalwart/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "warlock(grasp/stalwart/armor) + barbarian(whirlwind/thorns/armor) + rogue(assassinate/vengeful/damage) + cleric(heal/undying/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(roar/thorns/movement) + ranger(piercing/thorns/damage) + wizard(cold_snap/opportunist/armor) + warlock(fear/siphon/movement) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/vengeful/damage) + sorcerer(flame_jet/undying/damage) + fighter(second_wind/thorns/movement) + cleric(heal/stalwart/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.6
+        },
+        {
+          "label": "ranger(pinning/stalwart/armor) + cleric(purify/undying/damage) + fighter(shield_bash/thorns/damage) + sorcerer(ignite/undying/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(expose/vengeful/movement) + cleric(ward/warded/damage) + ranger(pinning/thorns/movement) + wizard(blizzard/channeler/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/movement) + wizard(cold_snap/channeler/armor) + sorcerer(ignite/opportunist/armor) + ranger(pinning/thorns/damage) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "fighter(concussive/undying/damage) + warlock(grasp/siphon/movement) + sorcerer(ffh/stalwart/movement) + wizard(freeze/opportunist/armor) [iron_resolve,seal_her_out]",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(shield_bash/thorns/damage) + warlock(fear/opportunist/armor) + rogue(expose/vengeful/damage) + sorcerer(ignite/undying/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + fighter(shield_bash/stalwart/armor) + warlock(fear/siphon/movement) + wizard(blizzard/opportunist/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 0.3
+        },
+        {
+          "label": "cleric(ward/warded/armor) + wizard(freeze/channeler/armor) + warlock(fear/opportunist/damage) + fighter(shield_bash/thorns/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + barbarian(roar/thorns/damage) + fighter(shield_bash/stalwart/armor) + wizard(blizzard/stalwart/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "fighter(concussive/undying/movement) + wizard(blizzard/opportunist/damage) + warlock(drain/stalwart/armor) + rogue(dagger_toss/vengeful/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/armor) + fighter(concussive/undying/movement) + barbarian(shockwave/stalwart/movement) + wizard(cold_snap/channeler/armor) [swift_footing,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/stalwart/movement) + wizard(freeze/stalwart/damage) + sorcerer(ffh/stalwart/armor) + warlock(fear/siphon/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/damage) + cleric(heal/stalwart/movement) + fighter(shield_bash/undying/movement) + warlock(grasp/opportunist/armor) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/movement) + ranger(pinning/opportunist/movement) + wizard(blizzard/stalwart/damage) + barbarian(roar/thorns/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.3
+        },
+        {
+          "label": "wizard(blizzard/stalwart/damage) + cleric(heal/undying/armor) + barbarian(roar/vengeful/movement) + sorcerer(flame_jet/undying/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "cleric(ward/stalwart/movement) + ranger(piercing/stalwart/movement) + rogue(assassinate/opportunist/movement) + warlock(grasp/siphon/armor) [iron_resolve,seal_her_out]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + barbarian(whirlwind/thorns/damage) + fighter(concussive/undying/movement) + ranger(longshot/stalwart/damage) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/movement) + barbarian(roar/thorns/movement) + fighter(concussive/undying/movement) + sorcerer(flame_jet/undying/movement) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/thorns/armor) + warlock(drain/siphon/damage) + wizard(blizzard/channeler/damage) + barbarian(whirlwind/vengeful/damage) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/armor) + cleric(ward/undying/armor) + barbarian(roar/stalwart/movement) + rogue(assassinate/swift/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/channeler/movement) + fighter(second_wind/thorns/armor) + cleric(ward/stalwart/damage) + barbarian(shockwave/thorns/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(drain/stalwart/movement) + barbarian(whirlwind/stalwart/armor) + cleric(purify/stalwart/damage) + ranger(piercing/stalwart/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(assassinate/vengeful/armor) + wizard(blizzard/stalwart/damage) + ranger(piercing/opportunist/movement) + fighter(second_wind/thorns/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/damage) + fighter(shield_bash/undying/damage) + barbarian(whirlwind/vengeful/movement) + wizard(freeze/opportunist/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(pinning/stalwart/armor) + sorcerer(ffh/undying/movement) + barbarian(whirlwind/vengeful/damage) + cleric(heal/warded/armor) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/damage) + fighter(concussive/stalwart/damage) + cleric(heal/undying/movement) + barbarian(shockwave/thorns/damage) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/stalwart/damage) + barbarian(whirlwind/vengeful/movement) + rogue(expose/vengeful/damage) + sorcerer(ignite/undying/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/armor) + rogue(assassinate/opportunist/movement) + ranger(pinning/stalwart/damage) + barbarian(shockwave/thorns/damage) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(purify/stalwart/damage) + sorcerer(ignite/undying/damage) + rogue(dagger_toss/vengeful/armor) + barbarian(roar/thorns/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(heal/undying/armor) + fighter(second_wind/undying/movement) + warlock(drain/opportunist/damage) + rogue(assassinate/vengeful/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/damage) + warlock(grasp/opportunist/armor) + barbarian(shockwave/thorns/movement) + rogue(dagger_toss/vengeful/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/movement) + ranger(piercing/thorns/armor) + barbarian(roar/vengeful/movement) + rogue(expose/opportunist/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(grasp/opportunist/movement) + rogue(assassinate/swift/armor) + sorcerer(flame_jet/opportunist/damage) + cleric(heal/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(roar/stalwart/movement) + warlock(grasp/stalwart/movement) + rogue(assassinate/opportunist/armor) + wizard(cold_snap/channeler/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.5
+        },
+        {
+          "label": "ranger(longshot/opportunist/armor) + fighter(shield_bash/undying/armor) + wizard(cold_snap/stalwart/movement) + barbarian(whirlwind/stalwart/damage) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/armor) + wizard(freeze/opportunist/movement) + cleric(heal/undying/movement) + rogue(expose/swift/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "warlock(grasp/siphon/armor) + barbarian(shockwave/thorns/armor) + wizard(freeze/stalwart/movement) + ranger(pinning/thorns/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.6
+        },
+        {
+          "label": "ranger(longshot/stalwart/movement) + cleric(heal/undying/damage) + fighter(concussive/thorns/armor) + rogue(dagger_toss/swift/damage) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/armor) + wizard(blizzard/stalwart/movement) + cleric(purify/stalwart/movement) + warlock(grasp/siphon/armor) [iron_resolve,seal_her_out]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose/swift/damage) + ranger(pinning/stalwart/movement) + cleric(ward/undying/armor) + fighter(concussive/stalwart/movement) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/stalwart/damage) + rogue(dagger_toss/swift/movement) + warlock(grasp/siphon/armor) + wizard(cold_snap/opportunist/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(heal/undying/movement) + barbarian(shockwave/stalwart/damage) + warlock(drain/stalwart/damage) + ranger(pinning/thorns/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.6
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + wizard(cold_snap/stalwart/damage) + fighter(shield_bash/undying/damage) + ranger(longshot/opportunist/armor) [iron_resolve,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/armor) + wizard(blizzard/opportunist/armor) + cleric(heal/warded/armor) + ranger(piercing/opportunist/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + fighter(concussive/stalwart/damage) + sorcerer(ignite/undying/movement) + warlock(fear/stalwart/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + wizard(cold_snap/stalwart/damage) + rogue(expose/swift/damage) + cleric(purify/warded/armor) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/movement) + wizard(cold_snap/opportunist/damage) + warlock(fear/opportunist/damage) + sorcerer(flame_jet/opportunist/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "fighter(concussive/undying/armor) + cleric(heal/warded/damage) + sorcerer(flame_jet/undying/movement) + ranger(pinning/opportunist/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.9
+        },
+        {
+          "label": "warlock(drain/siphon/armor) + fighter(concussive/undying/movement) + barbarian(shockwave/vengeful/damage) + ranger(piercing/opportunist/armor) [swift_footing,seal_her_out]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/movement) + rogue(expose/swift/armor) + wizard(blizzard/channeler/movement) + barbarian(shockwave/vengeful/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.4
+        },
+        {
+          "label": "cleric(ward/stalwart/damage) + ranger(longshot/stalwart/damage) + barbarian(shockwave/thorns/damage) + fighter(shield_bash/undying/armor) [swift_footing,seal_her_out]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(grasp/opportunist/movement) + ranger(pinning/stalwart/damage) + sorcerer(flame_jet/stalwart/movement) + wizard(blizzard/channeler/movement) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/armor) + cleric(heal/stalwart/movement) + barbarian(shockwave/stalwart/movement) + warlock(fear/siphon/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/movement) + rogue(assassinate/swift/damage) + ranger(longshot/stalwart/movement) + fighter(shield_bash/undying/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(freeze/channeler/armor) + fighter(second_wind/undying/armor) + rogue(expose/vengeful/armor) + ranger(pinning/opportunist/movement) [swift_footing,stand_with_vessa]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/stalwart/movement) + sorcerer(ffh/stalwart/damage) + ranger(longshot/opportunist/damage) + cleric(heal/warded/damage) [swift_footing,seal_her_out]",
+          "winRate": 0.3
+        },
+        {
+          "label": "wizard(freeze/channeler/damage) + rogue(expose/swift/armor) + sorcerer(flame_jet/undying/armor) + warlock(fear/stalwart/damage) [swift_footing,stand_with_vessa]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(blizzard/stalwart/movement) + warlock(fear/stalwart/armor) + rogue(dagger_toss/vengeful/movement) + ranger(piercing/stalwart/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.7
+        },
+        {
+          "label": "wizard(cold_snap/channeler/damage) + barbarian(shockwave/thorns/damage) + warlock(grasp/opportunist/damage) + cleric(ward/warded/movement) [swift_footing,seal_her_out]",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(pinning/stalwart/movement) + wizard(cold_snap/stalwart/armor) + barbarian(shockwave/vengeful/movement) + fighter(shield_bash/thorns/movement) [iron_resolve,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(heal/warded/armor) + ranger(piercing/thorns/movement) + warlock(fear/stalwart/armor) + wizard(blizzard/channeler/armor) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        },
+        {
+          "label": "cleric(purify/undying/damage) + barbarian(whirlwind/thorns/damage) + fighter(concussive/undying/armor) + ranger(longshot/opportunist/damage) [iron_resolve,seal_her_out]",
+          "winRate": 0.8
+        },
+        {
+          "label": "ranger(piercing/opportunist/damage) + cleric(purify/warded/movement) + barbarian(roar/stalwart/armor) + sorcerer(ffh/stalwart/damage) [iron_resolve,stand_with_vessa]",
+          "winRate": 0.9
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+The Lantern of Elmsworth — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 654a5e7aaa1e
+
+  e8 hard       mean  71%  median 100%  walls 11%  ⚠
+
+shard done in 2.5 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e8   L7  hard          150  100%    70%>=45%   20%  <= 65%   11%  ⚠ TOO EASY  ⚠ bimodal
+
+⚠ 1 cell(s) failing: e8/hard(TOO EASY)
+
+JSON written: sim_out/2026-12-21c/r1/lantern_e8_hard.json

@@ -1,0 +1,17 @@
+moonberry e9 hard
+moonberry e9 nightmare
+lantern e10 easy
+lantern e10 medium
+lantern e10 hard
+lantern e10 nightmare
+lantern e8 easy
+lantern e8 medium
+lantern e8 hard
+lantern e8 nightmare
+sealeddeep e2 hard
+sealeddeep e3 hard
+sealeddeep e3 nightmare
+sealeddeep e4 hard
+sealeddeep e4 nightmare
+goblinopolis e2 hard
+goblinopolis e11 nightmare

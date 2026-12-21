@@ -768,7 +768,7 @@ export const lanternCampaign: CampaignDefinition = {
           // stand in the scrum — the flavor (a cook in stolen kitchen plate,
           // swinging a pan) is doing real mechanical work here.
           name: 'Nib the Cook', baseClass: 'cleric',
-          maxHealth: 72, armorClass: 12, movementRange: 3,
+          maxHealth: 96, armorClass: 12, movementRange: 3, // BAL-3 (2026-12-21): 72 -> 96, walled at every tier
           abilities: ['mace', 'heal'],
           behavior: { mode: 'follow' },
           placement: { x: 1, y: 4 },
@@ -798,7 +798,14 @@ export const lanternCampaign: CampaignDefinition = {
         {
           enemies: ['wolfpelt_runner', 'goblin_scrapper'],
           placement: [{ x: 0, y: 3 }, { x: 0, y: 5 }],
+          trigger: { on: 'round', round: 4 }, // BAL-3b (2026-12-21): r3 -> r4 (medium keeps r3, below)
+          difficulties: ['easy', 'hard', 'nightmare'],
+        },
+        {
+          enemies: ['wolfpelt_runner', 'goblin_scrapper'],
+          placement: [{ x: 0, y: 3 }, { x: 0, y: 5 }],
           trigger: { on: 'round', round: 3 },
+          difficulties: ['medium'],
         },
       ],
       playerPlacement: [{ x: 1, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 5 }, { x: 0, y: 2 }],
@@ -807,7 +814,7 @@ export const lanternCampaign: CampaignDefinition = {
       ],
       // TOO EASY at easy/medium/hard in battery 1 (95/76/72% mean).
       // TUNE-D1 (2026-09-02): campaignTune ladder, reconciled monotonic; see LANTERN_BALANCE_NOTES §7.
-      hpScaleOverride: { easy: 1.50, medium: 1.60, hard: 1.90, nightmare: 2.20 },
+      hpScaleOverride: { easy: 1.50, medium: 1.60, hard: 2.00, nightmare: 2.20 }, // BAL-3c (2026-12-21): hard 1.90 -> 2.00
     },
 
     // e11 — The Undervault (rooms). NEW. Two rooms: the cold hall where the

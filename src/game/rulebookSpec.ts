@@ -1539,7 +1539,7 @@ export const RULE_CHECKS: RuleCheck[] = [
       const boosted = build(['seal_her_out', 'swift_footing', 'iron_resolve', 'stand_with_vessa']);
       base.forEach((b, i) => {
         const u = boosted[i];
-        assert(u.maxHealth === b.maxHealth + 6, 'partyMaxHp must add to every unit');
+        assert(u.maxHealth === b.maxHealth + (c.boons!.seal_her_out.effects.partyMaxHp ?? 0), 'partyMaxHp must add to every unit');
         assert(u.movementRange === b.movementRange + 1, 'partyMovement must add to every unit');
         assert(u.armorClass === b.armorClass + 3, 'partyArmorClass must add to every unit');
         assert(has(u, 'shielded'), 'startShielded all must shield every unit');
