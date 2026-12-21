@@ -1,0 +1,333 @@
+Campaign: The Lantern of Elmsworth — 10 games/cell
+
+enc  lvl  difficulty  party     winrate  band        avg-turns   margin
+e1   L1   easy       melee     100%    [ 80%, 95%] ⚠  22   margin  44% HP · 3.4/4 alive
+       └ W:kill-all×10
+e1   L1   easy       ranged     30%    [ 80%, 95%] ⚠  23   margin  13% HP · 1.3/4 alive
+       └ L:kill-all×7  W:kill-all×3
+e1   L1   easy       balanced  100%    [ 80%, 95%] ⚠  25   margin  41% HP · 3.5/4 alive
+       └ W:kill-all×10
+     mean  77%  [ 80%, 95%] ⚠  ⚠ WALL below floor( 60%): ranged
+e1   L1   medium     melee      90%    [ 65%, 80%] ⚠  27   margin  35% HP · 3.3/4 alive
+       └ W:kill-all×9  L:kill-all×1
+e1   L1   medium     ranged     70%    [ 65%, 80%]    24   margin  29% HP · 2.0/4 alive
+e1   L1   medium     balanced   80%    [ 65%, 80%]    29   margin  31% HP · 2.8/4 alive
+     mean  80%  [ 65%, 80%] ⚠
+e1   L1   hard       melee      80%    [ 45%, 65%] ⚠  30   margin  35% HP · 2.6/4 alive
+       └ W:kill-all×8  L:kill-all×2
+e1   L1   hard       ranged     60%    [ 45%, 65%]    30   margin  21% HP · 1.8/4 alive
+e1   L1   hard       balanced   50%    [ 45%, 65%]    34   margin  14% HP · 2.0/4 alive
+     mean  63%  [ 45%, 65%] ✓
+e1   L1   nightmare  melee      40%    [ 15%, 45%]    37   margin  18% HP · 2.3/4 alive
+e1   L1   nightmare  ranged      0%    [ 15%, 45%] ⚠  32
+       └ L:kill-all×10
+e1   L1   nightmare  balanced   40%    [ 15%, 45%]    33   margin  23% HP · 2.0/4 alive
+     mean  27%  [ 15%, 45%] ✓
+
+e2   L2   easy       melee      80%    [ 80%, 95%]    35   margin  40% HP · 3.0/4 alive
+e2   L2   easy       ranged    100%    [ 80%, 95%] ⚠  28   margin  52% HP · 3.2/4 alive
+       └ W:kill-all×10
+e2   L2   easy       balanced  100%    [ 80%, 95%] ⚠  30   margin  54% HP · 3.2/4 alive
+       └ W:kill-all×10
+     mean  93%  [ 80%, 95%] ✓
+e2   L2   medium     melee      80%    [ 65%, 80%]    41   margin  38% HP · 2.6/4 alive
+e2   L2   medium     ranged     80%    [ 65%, 80%]    33   margin  29% HP · 1.8/4 alive
+e2   L2   medium     balanced   80%    [ 65%, 80%]    37   margin  42% HP · 2.9/4 alive
+     mean  80%  [ 65%, 80%] ⚠
+e2   L2   hard       melee      50%    [ 45%, 65%]    52   margin  19% HP · 1.8/4 alive
+e2   L2   hard       ranged     80%    [ 45%, 65%] ⚠  35   margin  29% HP · 2.1/4 alive
+       └ W:kill-all×8  L:kill-all×2
+e2   L2   hard       balanced   50%    [ 45%, 65%]    38   margin  42% HP · 2.4/4 alive
+     mean  60%  [ 45%, 65%] ✓
+e2   L2   nightmare  melee      40%    [ 15%, 45%]    49   margin  28% HP · 2.3/4 alive
+e2   L2   nightmare  ranged     60%    [ 15%, 45%] ⚠  39   margin  14% HP · 1.3/4 alive
+       └ W:kill-all×6  L:kill-all×4
+e2   L2   nightmare  balanced   50%    [ 15%, 45%] ⚠  42   margin  21% HP · 2.4/4 alive
+       └ W:kill-all×5  L:kill-all×5
+     mean  50%  [ 15%, 45%] ⚠
+
+e3   L3   easy       melee     100%    [ 80%, 95%] ⚠  39   margin  48% HP · 2.8/4 alive
+       └ W:You survived 5 rounds×10
+e3   L3   easy       ranged    100%    [ 80%, 95%] ⚠  36   margin  47% HP · 3.6/4 alive
+       └ W:You survived 5 rounds×10
+e3   L3   easy       balanced  100%    [ 80%, 95%] ⚠  38   margin  56% HP · 3.7/4 alive
+       └ W:You survived 5 rounds×10
+     mean 100%  [ 80%, 95%] ⚠
+e3   L3   medium     melee      40%    [ 65%, 80%] ⚠  43   margin  40% HP · 2.5/4 alive
+       └ L:Your party has fallen×6  W:You survived 6 rounds×4
+e3   L3   medium     ranged    100%    [ 65%, 80%] ⚠  43   margin  36% HP · 3.7/4 alive
+       └ W:You survived 6 rounds×10
+e3   L3   medium     balanced  100%    [ 65%, 80%] ⚠  45   margin  54% HP · 3.3/4 alive
+       └ W:You survived 6 rounds×10
+     mean  80%  [ 65%, 80%] ✓
+e3   L3   hard       melee      50%    [ 45%, 65%]    43   margin  31% HP · 2.2/4 alive
+e3   L3   hard       ranged     80%    [ 45%, 65%] ⚠  42   margin  39% HP · 3.3/4 alive
+       └ W:You survived 6 rounds×8  L:Your charge has fallen×2
+e3   L3   hard       balanced  100%    [ 45%, 65%] ⚠  46   margin  49% HP · 3.0/4 alive
+       └ W:You survived 6 rounds×10
+     mean  77%  [ 45%, 65%] ⚠
+e3   L3   nightmare  melee      30%    [ 15%, 45%]    47   margin  18% HP · 2.0/4 alive
+e3   L3   nightmare  ranged     10%    [ 15%, 45%] ⚠  45   margin  21% HP · 3.0/4 alive
+       └ L:Your charge has fallen×9  W:You survived 6 rounds×1
+e3   L3   nightmare  balanced   60%    [ 15%, 45%] ⚠  48   margin  27% HP · 2.7/4 alive
+       └ W:You survived 6 rounds×6  L:Your charge has fallen×4
+     mean  33%  [ 15%, 45%] ✓
+
+e4   L4   easy       melee       0%    [ 80%, 95%] ⚠  39
+       └ L:Your party has fallen×10
+e4   L4   easy       ranged     90%    [ 80%, 95%]    28   margin  47% HP · 2.8/4 alive
+e4   L4   easy       balanced   90%    [ 80%, 95%]    38   margin  32% HP · 2.0/4 alive
+     mean  60%  [ 80%, 95%] ⚠  ⚠ WALL below floor( 60%): melee
+e4   L4   medium     melee      50%    [ 65%, 80%] ⚠  38   margin  23% HP · 2.2/4 alive
+       └ L:Your party has fallen×5  W:Every enemy has fallen×5
+e4   L4   medium     ranged     90%    [ 65%, 80%] ⚠  30   margin  22% HP · 2.6/4 alive
+       └ W:Every enemy has fallen×9  L:Your party has fallen×1
+e4   L4   medium     balanced   10%    [ 65%, 80%] ⚠  40   margin  21% HP · 2.0/4 alive
+       └ L:Your party has fallen×9  W:Every enemy has fallen×1
+     mean  50%  [ 65%, 80%] ⚠  ⚠ WALL below floor( 35%): balanced
+e4   L4   hard       melee       0%    [ 45%, 65%] ⚠  37
+       └ L:Your party has fallen×10
+e4   L4   hard       ranged     50%    [ 45%, 65%]    36   margin  15% HP · 1.8/4 alive
+e4   L4   hard       balanced   10%    [ 45%, 65%] ⚠  38   margin  19% HP · 2.0/4 alive
+       └ L:Your party has fallen×9  W:Every enemy has fallen×1
+     mean  20%  [ 45%, 65%] ⚠  ⚠ WALL below floor( 10%): melee
+e4   L4   nightmare  melee       0%    [ 15%, 45%] ⚠  38
+       └ L:Your party has fallen×10
+e4   L4   nightmare  ranged     20%    [ 15%, 45%]    37   margin  17% HP · 1.5/4 alive
+e4   L4   nightmare  balanced   10%    [ 15%, 45%] ⚠  41   margin   9% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:Every enemy has fallen×1
+     mean  10%  [ 15%, 45%] ⚠  ⚠ UNSOLVABLE: best party  20% <  40%
+
+e5   L5   easy       melee      90%    [ 80%, 95%]    38   margin  14% HP · 1.4/4 alive
+e5   L5   easy       ranged     90%    [ 80%, 95%]    37   margin  26% HP · 2.8/4 alive
+e5   L5   easy       balanced  100%    [ 80%, 95%] ⚠  41   margin  28% HP · 2.0/4 alive
+       └ W:You survived 6 rounds×10
+     mean  93%  [ 80%, 95%] ✓
+e5   L5   medium     melee      90%    [ 65%, 80%] ⚠  42   margin   9% HP · 1.3/4 alive
+       └ W:You survived 7 rounds×9  L:Your party has fallen×1
+e5   L5   medium     ranged     90%    [ 65%, 80%] ⚠  41   margin  18% HP · 1.8/4 alive
+       └ W:You survived 7 rounds×9  L:Your party has fallen×1
+e5   L5   medium     balanced  100%    [ 65%, 80%] ⚠  45   margin  14% HP · 1.4/4 alive
+       └ W:You survived 7 rounds×10
+     mean  93%  [ 65%, 80%] ⚠
+e5   L5   hard       melee      70%    [ 45%, 65%] ⚠  45   margin  15% HP · 1.1/4 alive
+       └ W:You survived 7 rounds×7  L:Your party has fallen×3
+e5   L5   hard       ranged     10%    [ 45%, 65%] ⚠  37   margin   8% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:You survived 7 rounds×1
+e5   L5   hard       balanced   60%    [ 45%, 65%]    46   margin   7% HP · 1.2/4 alive
+     mean  47%  [ 45%, 65%] ✓
+e5   L5   nightmare  melee       0%    [ 15%, 45%] ⚠  44
+       └ L:Your party has fallen×10
+e5   L5   nightmare  ranged     10%    [ 15%, 45%] ⚠  42   margin   8% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:You survived 7 rounds×1
+e5   L5   nightmare  balanced   50%    [ 15%, 45%] ⚠  51   margin  16% HP · 1.4/4 alive
+       └ W:You survived 7 rounds×5  L:Your party has fallen×5
+     mean  20%  [ 15%, 45%] ✓
+
+e6   L5   easy       melee     100%    [ 80%, 95%] ⚠  24   margin  45% HP · 2.9/4 alive
+       └ W:The target is destroyed×10
+e6   L5   easy       ranged    100%    [ 80%, 95%] ⚠  19   margin  67% HP · 3.4/4 alive
+       └ W:The target is destroyed×10
+e6   L5   easy       balanced  100%    [ 80%, 95%] ⚠  22   margin  59% HP · 3.5/4 alive
+       └ W:The target is destroyed×10
+     mean 100%  [ 80%, 95%] ⚠
+e6   L5   medium     melee      80%    [ 65%, 80%]    30   margin  29% HP · 2.3/4 alive
+e6   L5   medium     ranged    100%    [ 65%, 80%] ⚠  22   margin  46% HP · 2.9/4 alive
+       └ W:The target is destroyed×10
+e6   L5   medium     balanced   80%    [ 65%, 80%]    29   margin  53% HP · 3.4/4 alive
+     mean  87%  [ 65%, 80%] ⚠
+e6   L5   hard       melee      50%    [ 45%, 65%]    32   margin  44% HP · 2.8/4 alive
+e6   L5   hard       ranged    100%    [ 45%, 65%] ⚠  25   margin  35% HP · 2.3/4 alive
+       └ W:The target is destroyed×10
+e6   L5   hard       balanced   80%    [ 45%, 65%] ⚠  30   margin  31% HP · 2.5/4 alive
+       └ W:The target is destroyed×8  L:The deadline passed×1  L:Your party has fallen×1
+     mean  77%  [ 45%, 65%] ⚠
+e6   L5   nightmare  melee      40%    [ 15%, 45%]    35   margin  29% HP · 2.8/4 alive
+e6   L5   nightmare  ranged    100%    [ 15%, 45%] ⚠  26   margin  34% HP · 2.2/4 alive
+       └ W:The target is destroyed×10
+e6   L5   nightmare  balanced   20%    [ 15%, 45%]    38   margin  30% HP · 2.0/4 alive
+     mean  53%  [ 15%, 45%] ⚠
+
+e7   L6   easy       melee      80%    [ 80%, 95%]    32   margin  32% HP · 2.3/4 alive
+e7   L6   easy       ranged     70%    [ 80%, 95%] ⚠  34   margin  18% HP · 1.3/4 alive
+       └ W:The whole party escaped×7  L:Your party has fallen×3
+e7   L6   easy       balanced  100%    [ 80%, 95%] ⚠  42   margin  48% HP · 3.2/4 alive
+       └ W:The whole party escaped×10
+     mean  83%  [ 80%, 95%] ✓
+e7   L6   medium     melee      40%    [ 65%, 80%] ⚠  72   margin  30% HP · 1.5/4 alive  ⚠ draws  30% (stall)
+       └ W:The whole party escaped×4  DRAW×3  L:Your party has fallen×3
+e7   L6   medium     ranged     80%    [ 65%, 80%]    36   margin  30% HP · 2.3/4 alive
+e7   L6   medium     balanced   80%    [ 65%, 80%]    40   margin  49% HP · 2.8/4 alive
+     mean  67%  [ 65%, 80%] ✓
+e7   L6   hard       melee      10%    [ 45%, 65%] ⚠  39   margin   6% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:The whole party escaped×1
+e7   L6   hard       ranged     80%    [ 45%, 65%] ⚠  36   margin  26% HP · 1.5/4 alive
+       └ W:The whole party escaped×8  L:Your party has fallen×2
+e7   L6   hard       balanced   10%    [ 45%, 65%] ⚠  56   margin   6% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:The whole party escaped×1
+     mean  33%  [ 45%, 65%] ⚠
+e7   L6   nightmare  melee      10%    [ 15%, 45%] ⚠  46   margin  15% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:The whole party escaped×1
+e7   L6   nightmare  ranged     30%    [ 15%, 45%]    46   margin  19% HP · 1.7/4 alive
+e7   L6   nightmare  balanced   10%    [ 15%, 45%] ⚠  52   margin  17% HP · 1.0/4 alive
+       └ L:Your party has fallen×9  W:The whole party escaped×1
+     mean  17%  [ 15%, 45%] ✓  ⚠ UNSOLVABLE: best party  30% <  40%
+
+e8   L7   easy       melee     100%    [ 80%, 95%] ⚠  13   margin  76% HP · 3.9/4 alive
+       └ W:Every mark is held×10
+e8   L7   easy       ranged     80%    [ 80%, 95%]    20   margin  57% HP · 3.3/4 alive
+e8   L7   easy       balanced   80%    [ 80%, 95%]    25   margin  70% HP · 3.5/4 alive
+     mean  87%  [ 80%, 95%] ✓
+e8   L7   medium     melee     100%    [ 65%, 80%] ⚠  3   margin  96% HP · 4.0/4 alive
+       └ W:Every mark is held×10
+e8   L7   medium     ranged     60%    [ 65%, 80%] ⚠  28   margin  36% HP · 2.8/4 alive
+       └ W:Every mark is held×6  L:Your party has fallen×2  L:The deadline passed×2
+e8   L7   medium     balanced   60%    [ 65%, 80%] ⚠  29   margin  70% HP · 3.5/4 alive
+       └ W:Every mark is held×6  L:Your party has fallen×4
+     mean  73%  [ 65%, 80%] ✓
+e8   L7   hard       melee     100%    [ 45%, 65%] ⚠  3   margin  96% HP · 4.0/4 alive
+       └ W:Every mark is held×10
+e8   L7   hard       ranged     40%    [ 45%, 65%] ⚠  26   margin  40% HP · 3.0/4 alive
+       └ L:Your party has fallen×6  W:Every mark is held×4
+e8   L7   hard       balanced   40%    [ 45%, 65%] ⚠  32   margin  69% HP · 3.5/4 alive
+       └ L:Your party has fallen×6  W:Every mark is held×4
+     mean  60%  [ 45%, 65%] ✓
+e8   L7   nightmare  melee     100%    [ 15%, 45%] ⚠  4   margin  96% HP · 4.0/4 alive
+       └ W:Every mark is held×10
+e8   L7   nightmare  ranged     70%    [ 15%, 45%] ⚠  28   margin  36% HP · 2.4/4 alive
+       └ W:Every mark is held×7  L:Your party has fallen×3
+e8   L7   nightmare  balanced   20%    [ 15%, 45%]    43   margin  58% HP · 3.0/4 alive
+     mean  63%  [ 15%, 45%] ⚠
+
+e9   L8   easy       melee      90%    [ 80%, 95%]    43   margin  37% HP · 2.6/4 alive
+e9   L8   easy       ranged    100%    [ 80%, 95%] ⚠  36   margin  31% HP · 2.7/4 alive
+       └ W:You survived 6 rounds×9  W:Every enemy has fallen×1
+e9   L8   easy       balanced  100%    [ 80%, 95%] ⚠  40   margin  43% HP · 2.9/4 alive
+       └ W:You survived 6 rounds×10
+     mean  97%  [ 80%, 95%] ⚠
+e9   L8   medium     melee      50%    [ 65%, 80%] ⚠  49   margin  13% HP · 1.4/4 alive
+       └ W:You survived 7 rounds×5  L:Your party has fallen×5
+e9   L8   medium     ranged     60%    [ 65%, 80%] ⚠  43   margin  12% HP · 1.5/4 alive
+       └ W:You survived 7 rounds×6  L:Your party has fallen×4
+e9   L8   medium     balanced   60%    [ 65%, 80%] ⚠  49   margin  15% HP · 1.7/4 alive
+       └ W:You survived 7 rounds×6  L:Your party has fallen×4
+     mean  57%  [ 65%, 80%] ⚠
+e9   L8   hard       melee      30%    [ 45%, 65%] ⚠  50   margin  13% HP · 1.0/4 alive
+       └ L:Your party has fallen×7  W:You survived 8 rounds×3
+e9   L8   hard       ranged     30%    [ 45%, 65%] ⚠  45   margin   8% HP · 1.0/4 alive
+       └ L:Your party has fallen×7  W:You survived 8 rounds×3
+e9   L8   hard       balanced   50%    [ 45%, 65%]    53   margin  16% HP · 1.4/4 alive
+     mean  37%  [ 45%, 65%] ⚠
+e9   L8   nightmare  melee      50%    [ 15%, 45%] ⚠  51   margin   9% HP · 1.4/4 alive
+       └ W:You survived 8 rounds×5  L:Your party has fallen×5
+e9   L8   nightmare  ranged     30%    [ 15%, 45%]    47   margin   8% HP · 1.0/4 alive
+e9   L8   nightmare  balanced   30%    [ 15%, 45%]    52   margin  13% HP · 1.3/4 alive
+     mean  37%  [ 15%, 45%] ✓
+
+e10  L9   easy       melee      90%    [ 80%, 95%]    54   margin  48% HP · 4.1/4 alive
+e10  L9   easy       ranged     90%    [ 80%, 95%]    48   margin  48% HP · 4.3/4 alive
+e10  L9   easy       balanced   90%    [ 80%, 95%]    42   margin  63% HP · 4.9/4 alive
+     mean  90%  [ 80%, 95%] ✓
+e10  L9   medium     melee      90%    [ 65%, 80%] ⚠  59   margin  55% HP · 4.6/4 alive
+       └ W:The escort made it through×7  W:Every enemy has fallen×2  L:Your charge has fallen×1
+e10  L9   medium     ranged     50%    [ 65%, 80%] ⚠  54   margin  40% HP · 3.4/4 alive
+       └ W:Every enemy has fallen×5  L:Your party has fallen×3  L:Your charge has fallen×2
+e10  L9   medium     balanced   40%    [ 65%, 80%] ⚠  65   margin  58% HP · 4.3/4 alive
+       └ L:Your charge has fallen×3  L:Your party has fallen×3  W:The escort made it through×2
+     mean  60%  [ 65%, 80%] ⚠
+e10  L9   hard       melee      50%    [ 45%, 65%]    46   margin  66% HP · 5.0/4 alive
+e10  L9   hard       ranged     50%    [ 45%, 65%]    54   margin  45% HP · 4.8/4 alive
+e10  L9   hard       balanced    0%    [ 45%, 65%] ⚠  52
+       └ L:Your charge has fallen×9  L:Your party has fallen×1
+     mean  33%  [ 45%, 65%] ⚠  ⚠ WALL below floor( 10%): balanced
+e10  L9   nightmare  melee      40%    [ 15%, 45%]    52   margin  66% HP · 5.0/4 alive
+e10  L9   nightmare  ranged     30%    [ 15%, 45%]    44   margin  44% HP · 4.3/4 alive
+e10  L9   nightmare  balanced    0%    [ 15%, 45%] ⚠  50
+       └ L:Your charge has fallen×10
+     mean  23%  [ 15%, 45%] ✓
+
+e11  L10   easy       melee      90%    [ 80%, 95%]    70   margin  34% HP · 2.7/4 alive
+e11  L10   easy       ranged     70%    [ 80%, 95%] ⚠  55   margin  15% HP · 1.9/4 alive
+       └ W:Every enemy has fallen×7  L:Your party has fallen×3
+e11  L10   easy       balanced   70%    [ 80%, 95%] ⚠  69   margin  19% HP · 2.0/4 alive
+       └ W:Every enemy has fallen×7  L:Your party has fallen×3
+     mean  77%  [ 80%, 95%] ⚠
+e11  L10   medium     melee      40%    [ 65%, 80%] ⚠  74   margin  21% HP · 2.3/4 alive
+       └ L:Your party has fallen×6  W:Every enemy has fallen×4
+e11  L10   medium     ranged     30%    [ 65%, 80%] ⚠  53   margin  15% HP · 1.7/4 alive
+       └ L:Your party has fallen×7  W:Every enemy has fallen×3
+e11  L10   medium     balanced   70%    [ 65%, 80%]    75   margin   9% HP · 1.6/4 alive
+     mean  47%  [ 65%, 80%] ⚠  ⚠ WALL below floor( 35%): ranged
+e11  L10   hard       melee      40%    [ 45%, 65%] ⚠  78   margin  32% HP · 3.0/4 alive
+       └ L:Your party has fallen×6  W:Every enemy has fallen×4
+e11  L10   hard       ranged     20%    [ 45%, 65%] ⚠  58   margin  22% HP · 1.5/4 alive
+       └ L:Your party has fallen×8  W:Every enemy has fallen×2
+e11  L10   hard       balanced    0%    [ 45%, 65%] ⚠  73
+       └ L:Your party has fallen×10
+     mean  20%  [ 45%, 65%] ⚠  ⚠ WALL below floor( 10%): balanced
+e11  L10   nightmare  melee       0%    [ 15%, 45%] ⚠  84
+       └ L:Your party has fallen×10
+e11  L10   nightmare  ranged      0%    [ 15%, 45%] ⚠  58
+       └ L:Your party has fallen×10
+e11  L10   nightmare  balanced    0%    [ 15%, 45%] ⚠  81
+       └ L:Your party has fallen×10
+     mean   0%  [ 15%, 45%] ⚠  ⚠ UNSOLVABLE: best party   0% <  40%
+
+e12  L10   easy       melee      70%    [ 80%, 95%] ⚠  71   margin  23% HP · 2.7/4 alive
+       └ W:The target is destroyed×7  L:Your party has fallen×3
+e12  L10   easy       ranged    100%    [ 80%, 95%] ⚠  55   margin  40% HP · 2.5/4 alive
+       └ W:The target is destroyed×10
+e12  L10   easy       balanced   70%    [ 80%, 95%] ⚠  64   margin  34% HP · 2.9/4 alive
+       └ W:The target is destroyed×7  L:Your party has fallen×3
+     mean  80%  [ 80%, 95%] ⚠
+e12  L10   medium     melee      70%    [ 65%, 80%]    68   margin  28% HP · 2.9/4 alive
+e12  L10   medium     ranged    100%    [ 65%, 80%] ⚠  51   margin  46% HP · 2.8/4 alive
+       └ W:The target is destroyed×10
+e12  L10   medium     balanced   50%    [ 65%, 80%] ⚠  69   margin  38% HP · 3.2/4 alive
+       └ W:The target is destroyed×5  L:Your party has fallen×5
+     mean  73%  [ 65%, 80%] ✓
+e12  L10   hard       melee      60%    [ 45%, 65%]    73   margin  24% HP · 2.5/4 alive
+e12  L10   hard       ranged     90%    [ 45%, 65%] ⚠  58   margin  35% HP · 1.9/4 alive
+       └ W:The target is destroyed×9  L:Your party has fallen×1
+e12  L10   hard       balanced   40%    [ 45%, 65%] ⚠  73   margin  34% HP · 2.8/4 alive
+       └ L:Your party has fallen×6  W:The target is destroyed×4
+     mean  63%  [ 45%, 65%] ✓
+e12  L10   nightmare  melee      30%    [ 15%, 45%]    74   margin  18% HP · 1.7/4 alive
+e12  L10   nightmare  ranged     60%    [ 15%, 45%] ⚠  61   margin  27% HP · 1.5/4 alive
+       └ W:The target is destroyed×6  L:Your party has fallen×4
+e12  L10   nightmare  balanced    0%    [ 15%, 45%] ⚠  67
+       └ L:Your party has fallen×10
+     mean  30%  [ 15%, 45%] ✓
+
+RESULT: FAIL
+  Cells needing tuning (mean in band AND floors held):
+    e1/easy: mean  77% out of band, WALL for: ranged
+    e1/medium: mean  80% out of band
+    e2/medium: mean  80% out of band
+    e2/nightmare: mean  50% out of band
+    e3/easy: mean 100% out of band
+    e3/hard: mean  77% out of band
+    e4/easy: mean  60% out of band, WALL for: melee
+    e4/medium: mean  50% out of band, WALL for: balanced
+    e4/hard: mean  20% out of band, WALL for: melee
+    e4/nightmare: mean  10% out of band, unsolvable (best  20%)
+    e5/medium: mean  93% out of band
+    e6/easy: mean 100% out of band
+    e6/medium: mean  87% out of band
+    e6/hard: mean  77% out of band
+    e6/nightmare: mean  53% out of band
+    e7/hard: mean  33% out of band
+    e7/nightmare: mean  17%, unsolvable (best  30%)
+    e8/nightmare: mean  63% out of band
+    e9/easy: mean  97% out of band
+    e9/medium: mean  57% out of band
+    e9/hard: mean  37% out of band
+    e10/medium: mean  60% out of band
+    e10/hard: mean  33% out of band, WALL for: balanced
+    e11/easy: mean  77% out of band
+    e11/medium: mean  47% out of band, WALL for: ranged
+    e11/hard: mean  20% out of band, WALL for: balanced
+    e11/nightmare: mean   0% out of band, unsolvable (best   0%)
+    e12/easy: mean  80% out of band
+  → Pick the lever by WHICH number is wrong: mean → hpScaleOverride (campaignTune.ts); spread/floor → placement (spreadSweep.ts). See CAMPAIGN_BALANCING.md.
+JSON written: sim_out/2026-12-21/pace_lantern.json

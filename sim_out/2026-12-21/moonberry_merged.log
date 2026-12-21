@@ -1,0 +1,70 @@
+
+MERGED 2 shard(s) — moonberry, 1560 builds across 52 cells
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e1   L1  easy           30  100%   100%>=80%   65%  <=100%    0%  OK  [early]
+e1   L1  medium         30  100%   100%>=65%   50%  <= 90%    0%  ⚠ TOO EASY  [early]
+e1   L1  hard           30   70%    73%>=45%   35%  <= 80%    3%  OK  [early]
+e1   L1  nightmare      30   30%    27%>=40%   20%  <= 60%   17%  OK  [early]
+e2   L2  easy           30  100%    97%>=80%   65%  <=100%    0%  OK  [early]
+e2   L2  medium         30  100%    83%>=65%   50%  <= 90%    0%  ⚠ TOO EASY  [early]
+e2   L2  hard           30   70%    80%>=45%   35%  <= 80%    3%  OK  [early]
+e2   L2  nightmare      30   40%    73%>=40%   20%  <= 60%    3%  OK  [early]
+e3   L3  easy           30  100%    97%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e3   L3  medium         30   75%    60%>=65%   35%  <= 80%   13%  OK
+e3   L3  hard           30   40%    30%>=45%   20%  <= 65%    3%  OK
+e3   L3  nightmare      30   10%    10%>=40%   10%  <= 45%   40%  OK
+e4   L4  easy           30  100%    73%>=80%   50%  <= 95%   10%  ⚠ TOO EASY  ⚠ bimodal
+e4   L4  medium         30   80%    57%>=65%   35%  <= 80%   10%  OK
+e4   L4  hard           30   10%    30%>=45%   20%  <= 65%   30%  ⚠ WALLS  ⚠ bimodal
+       └ walled   0%  cleric(ward/stalwart) + wizard(freeze/channeler) + sorcerer(ffh) + fighter(concussive)
+       └ walled   0%  warlock(drain/siphon) + cleric(purify/stalwart) + rogue(dagger_toss) + barbarian(whirlwind)
+       └ walled   0%  wizard(cold_snap/channeler) + warlock(drain/opportunist) + ranger(longshot) + rogue(expose)
+e4   L4  nightmare      30    0%    10%>=40%   10%  <= 45%   73%  ⚠ WALLS
+       └ walled   0%  wizard(freeze/stalwart) + warlock(drain/opportunist) + rogue(expose) + barbarian(shockwave)
+       └ walled   0%  sorcerer(flame_jet/opportunist) + ranger(piercing/stalwart) + fighter(shield_bash) + barbarian(whirlwind)
+       └ walled   0%  cleric(ward/warded) + warlock(drain/opportunist) + rogue(assassinate) + barbarian(roar)
+e4b  L4  easy           30  100%    73%>=80%   50%  <= 95%   10%  ⚠ TOO EASY  ⚠ bimodal
+e4b  L4  medium         30   90%    73%>=65%   35%  <= 80%   20%  ⚠ TOO EASY+WALLS  ⚠ bimodal
+       └ walled   0%  sorcerer(ignite/opportunist) + barbarian(whirlwind/thorns) + wizard(freeze) + ranger(piercing)
+       └ walled  10%  rogue(assassinate/vengeful) + cleric(heal/undying) + ranger(piercing) + wizard(freeze)
+       └ walled  20%  ranger(longshot/stalwart) + cleric(heal/undying) + fighter(second_wind) + warlock(drain)
+e4b  L4  hard           30   80%    60%>=45%   20%  <= 65%    0%  ⚠ TOO EASY
+e4b  L4  nightmare      30   20%    37%>=40%   10%  <= 45%   37%  OK
+e5   L5  easy           30   90%    60%>=80%   50%  <= 95%   10%  OK  ⚠ bimodal
+e5   L5  medium         30   80%    67%>=65%   35%  <= 80%    3%  OK
+e5   L5  hard           30   50%    60%>=45%   20%  <= 65%   10%  OK
+e5   L5  nightmare      30   20%    33%>=40%   10%  <= 45%   27%  OK
+e6   L5  easy           30  100%    90%>=80%   50%  <= 95%    3%  ⚠ TOO EASY
+e6   L5  medium         30   90%    80%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e6   L5  hard           30   45%    50%>=45%   20%  <= 65%   20%  OK
+e6   L5  nightmare      30   20%    27%>=40%   10%  <= 45%   17%  OK
+e7   L6  easy           30  100%   100%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e7   L6  medium         30   90%    67%>=65%   35%  <= 80%    7%  ⚠ TOO EASY
+e7   L6  hard           30   30%    27%>=45%   20%  <= 65%   17%  OK
+e7   L6  nightmare      30   10%    20%>=40%   10%  <= 45%   30%  OK
+e8   L7  easy           30  100%    90%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e8   L7  medium         30   85%    70%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e8   L7  hard           30   55%    67%>=45%   20%  <= 65%    7%  OK
+e8   L7  nightmare      30   40%    57%>=40%   10%  <= 45%   13%  OK
+e9   L8  easy           30  100%    87%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e9   L8  medium         30   90%    73%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e9   L8  hard           30   60%    67%>=45%   20%  <= 65%    3%  OK
+e9   L8  nightmare      30    0%    10%>=40%   10%  <= 45%   53%  ⚠ WALLS
+       └ walled   0%  barbarian(whirlwind/vengeful/movement) + fighter(concussive/undying/movement) + cleric(ward/undying/damage) + warlock(drain/opportunist/movement) [gondoliers_route]
+       └ walled   0%  fighter(concussive/thorns/movement) + barbarian(roar/thorns/movement) + warlock(fear/siphon/movement) + ranger(pinning/thorns/damage) [forgers_papers]
+       └ walled   0%  ranger(longshot/opportunist/damage) + warlock(fear/opportunist/damage) + rogue(dagger_toss/vengeful/movement) + wizard(cold_snap/channeler/movement) [gondoliers_route]
+e10  L9  easy           30  100%    80%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e10  L9  medium         30   90%    73%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e10  L9  hard           30   65%    70%>=45%   20%  <= 65%    3%  OK
+e10  L9  nightmare      30   30%    40%>=40%   10%  <= 45%   17%  OK
+e11  L10 easy           30  100%   100%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e11  L10 medium         30  100%   100%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e11  L10 hard           30   35%    47%>=45%   20%  <= 65%   17%  OK
+e11  L10 nightmare      30   20%    30%>=40%   10%  <= 45%   27%  OK
+e12  L10 easy           30  100%    97%>=80%   50%  <= 95%    3%  ⚠ TOO EASY
+e12  L10 medium         30  100%    93%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e12  L10 hard           30   70%    67%>=45%   20%  <= 65%    7%  ⚠ TOO EASY
+e12  L10 nightmare      30   55%    70%>=40%   10%  <= 45%    3%  ⚠ TOO EASY
+
+⚠ 26 cell(s) failing: e1/medium(TOO EASY), e2/medium(TOO EASY), e3/easy(TOO EASY), e4/easy(TOO EASY), e4/hard(WALLS), e4/nightmare(WALLS), e4b/easy(TOO EASY), e4b/medium(TOO EASY+WALLS), e4b/hard(TOO EASY), e6/easy(TOO EASY), e6/medium(TOO EASY), e7/easy(TOO EASY), e7/medium(TOO EASY), e8/easy(TOO EASY), e8/medium(TOO EASY), e9/easy(TOO EASY), e9/medium(TOO EASY), e9/nightmare(WALLS), e10/easy(TOO EASY), e10/medium(TOO EASY), e11/easy(TOO EASY), e11/medium(TOO EASY), e12/easy(TOO EASY), e12/medium(TOO EASY), e12/hard(TOO EASY), e12/nightmare(TOO EASY)

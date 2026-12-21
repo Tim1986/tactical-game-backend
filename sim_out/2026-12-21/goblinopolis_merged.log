@@ -1,0 +1,57 @@
+
+MERGED 2 shard(s) — goblinopolis, 1440 builds across 48 cells
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e1   L1  easy           30   90%    87%>=80%   65%  <=100%    0%  OK  [early]
+e1   L1  medium         30   65%    50%>=65%   50%  <= 90%    7%  OK  [early]
+e1   L1  hard           30   50%    53%>=45%   35%  <= 80%    7%  OK  [early]
+e1   L1  nightmare      30   20%    40%>=40%   20%  <= 60%   23%  OK  [early]
+e2   L2  easy           30   90%    73%>=80%   65%  <=100%    0%  OK  [early]
+e2   L2  medium         30   90%    83%>=65%   50%  <= 90%    0%  OK  [early]
+e2   L2  hard           30   90%    97%>=45%   35%  <= 80%    0%  ⚠ TOO EASY  [early]
+e2   L2  nightmare      30   50%    83%>=40%   20%  <= 60%    3%  OK  [early]
+e3   L3  easy           30   90%    63%>=80%   50%  <= 95%    3%  OK
+e3   L3  medium         30   80%    63%>=65%   35%  <= 80%   10%  OK
+e3   L3  hard           30   55%    63%>=45%   20%  <= 65%    0%  OK
+e3   L3  nightmare      30   15%    30%>=40%   10%  <= 45%   20%  OK
+e4   L4  easy           30  100%    83%>=80%   50%  <= 95%    3%  ⚠ TOO EASY
+e4   L4  medium         30   85%    80%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e4   L4  hard           30   80%    73%>=45%   20%  <= 65%    0%  ⚠ TOO EASY
+e4   L4  nightmare      30   60%    63%>=40%   10%  <= 45%    7%  ⚠ TOO EASY
+e5   L5  easy           30   90%    73%>=80%   50%  <= 95%    0%  OK
+e5   L5  medium         30   70%    63%>=65%   35%  <= 80%    3%  OK
+e5   L5  hard           30   50%    53%>=45%   20%  <= 65%    3%  OK
+e5   L5  nightmare      30   30%    40%>=40%   10%  <= 45%   23%  OK
+e6   L5  easy           30   90%    93%>=80%   50%  <= 95%    0%  OK
+e6   L5  medium         30   80%    70%>=65%   35%  <= 80%    3%  OK
+e6   L5  hard           30   65%    70%>=45%   20%  <= 65%    0%  OK
+e6   L5  nightmare      30   40%    63%>=40%   10%  <= 45%    3%  OK
+e7   L6  easy           30  100%   100%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e7   L6  medium         30   70%    63%>=65%   35%  <= 80%   13%  OK
+e7   L6  hard           30   70%    80%>=45%   20%  <= 65%   10%  ⚠ TOO EASY
+e7   L6  nightmare      30   20%    37%>=40%   10%  <= 45%    3%  OK
+e8   L7  easy           30  100%    97%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e8   L7  medium         30   80%    80%>=65%   35%  <= 80%    3%  OK
+e8   L7  hard           30   40%    37%>=45%   20%  <= 65%    7%  OK
+e8   L7  nightmare      30   20%    27%>=40%   10%  <= 45%   17%  OK
+e9   L8  easy           30  100%    87%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e9   L8  medium         30   90%    90%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e9   L8  hard           30   25%    37%>=45%   20%  <= 65%   20%  OK  ⚠ bimodal
+e9   L8  nightmare      30   25%    33%>=40%   10%  <= 45%   23%  OK
+e10  L9  easy           30  100%    70%>=80%   50%  <= 95%   20%  ⚠ TOO EASY+WALLS  ⚠ bimodal
+       └ walled  10%  wizard(freeze/opportunist/armor) + ranger(pinning/thorns/movement) + fighter(second_wind/thorns/armor) + warlock(drain/siphon/armor) [the_published_lot,ledger_boots]
+       └ walled  20%  cleric(ward/stalwart/movement) + sorcerer(ffh/stalwart/damage) + ranger(pinning/stalwart/movement) + wizard(cold_snap/opportunist/armor) [returned_by_hand,ledger_boots]
+       └ walled  30%  ranger(pinning/thorns/armor) + wizard(cold_snap/channeler/movement) + warlock(drain/opportunist/movement) + fighter(concussive/thorns/armor) [returned_by_hand,ledger_boots]
+e10  L9  medium         30   70%    57%>=65%   35%  <= 80%   13%  OK
+e10  L9  hard           30   50%    57%>=45%   20%  <= 65%    7%  OK
+e10  L9  nightmare      30   40%    50%>=40%   10%  <= 45%   27%  OK
+e11  L10 easy           30   90%    80%>=80%   50%  <= 95%    0%  OK
+e11  L10 medium         30   90%    93%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e11  L10 hard           30   70%    80%>=45%   20%  <= 65%    3%  ⚠ TOO EASY
+e11  L10 nightmare      30   70%    83%>=40%   10%  <= 45%    3%  ⚠ TOO EASY
+e12  L10 easy           30  100%    73%>=80%   50%  <= 95%    3%  ⚠ TOO EASY  ⚠ bimodal
+e12  L10 medium         30   80%    63%>=65%   35%  <= 80%    7%  OK
+e12  L10 hard           30   55%    63%>=45%   20%  <= 65%    3%  OK
+e12  L10 nightmare      30   15%    30%>=40%   10%  <= 45%   30%  OK
+
+⚠ 15 cell(s) failing: e2/hard(TOO EASY), e4/easy(TOO EASY), e4/medium(TOO EASY), e4/hard(TOO EASY), e4/nightmare(TOO EASY), e7/easy(TOO EASY), e7/hard(TOO EASY), e8/easy(TOO EASY), e9/easy(TOO EASY), e9/medium(TOO EASY), e10/easy(TOO EASY+WALLS), e11/medium(TOO EASY), e11/hard(TOO EASY), e11/nightmare(TOO EASY), e12/easy(TOO EASY)

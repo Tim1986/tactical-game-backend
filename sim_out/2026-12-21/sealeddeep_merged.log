@@ -1,0 +1,63 @@
+
+MERGED 2 shard(s) — sealeddeep, 1440 builds across 48 cells
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e1   L1  easy           30   95%    93%>=80%   65%  <=100%    0%  OK  [early]
+e1   L1  medium         30   90%    80%>=65%   50%  <= 90%    0%  OK  [early]
+e1   L1  hard           30   50%    53%>=45%   35%  <= 80%    0%  OK  [early]
+e1   L1  nightmare      30   30%    43%>=40%   20%  <= 60%   17%  OK  [early]
+e2   L2  easy           30   90%    70%>=80%   65%  <=100%    3%  OK  [early]
+e2   L2  medium         30   55%    47%>=65%   50%  <= 90%   20%  ⚠ TOO HARD+WALLS  [early]
+       └ walled  20%  fighter(second_wind) + sorcerer(flame_jet) + rogue + barbarian
+       └ walled  20%  rogue(dagger_toss) + fighter(second_wind) + barbarian + ranger
+       └ walled  20%  sorcerer(ffh) + rogue(dagger_toss) + cleric + fighter
+e2   L2  hard           30   50%    57%>=45%   35%  <= 80%    7%  OK  [early]
+e2   L2  nightmare      30   20%    23%>=40%   20%  <= 60%   23%  OK  [early]
+e3   L3  easy           30  100%   100%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e3   L3  medium         30  100%    90%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e3   L3  hard           30   90%    87%>=45%   20%  <= 65%    0%  ⚠ TOO EASY
+e3   L3  nightmare      30   75%    83%>=40%   10%  <= 45%    0%  ⚠ TOO EASY
+e4   L4  easy           30  100%    97%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e4   L4  medium         30  100%    90%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e4   L4  hard           30   95%    90%>=45%   20%  <= 65%    0%  ⚠ TOO EASY
+e4   L4  nightmare      30   85%    87%>=40%   10%  <= 45%    7%  ⚠ TOO EASY
+e5   L5  easy           30  100%    97%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e5   L5  medium         30   95%    80%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e5   L5  hard           30   80%    73%>=45%   20%  <= 65%   13%  ⚠ TOO EASY  ⚠ bimodal
+e5   L5  nightmare      30   30%    43%>=40%   10%  <= 45%   23%  OK
+e6   L5  easy           30   95%    83%>=80%   50%  <= 95%   10%  OK
+e6   L5  medium         30   60%    47%>=65%   35%  <= 80%   30%  ⚠ WALLS
+       └ walled   0%  rogue(assassinate/vengeful) + fighter(second_wind/stalwart) + barbarian(shockwave/thorns) + warlock(drain/stalwart)
+       └ walled   0%  cleric(heal/undying) + wizard(freeze/stalwart) + rogue(expose/swift) + sorcerer(flame_jet/undying)
+       └ walled  20%  warlock(grasp/opportunist) + rogue(dagger_toss/swift) + fighter(shield_bash/thorns) + cleric(purify/undying)
+e6   L5  hard           30   55%    53%>=45%   20%  <= 65%   13%  OK
+e6   L5  nightmare      30   30%    47%>=40%   10%  <= 45%   20%  OK
+e7   L6  easy           30  100%    93%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e7   L6  medium         30   90%    70%>=65%   35%  <= 80%    7%  ⚠ TOO EASY  ⚠ bimodal
+e7   L6  hard           30   30%    37%>=45%   20%  <= 65%   20%  OK
+e7   L6  nightmare      30   15%    37%>=40%   10%  <= 45%   30%  OK  ⚠ bimodal
+e8   L7  easy           30   85%    57%>=80%   50%  <= 95%   13%  ⚠ WALLS
+       └ walled  10%  barbarian(roar/stalwart/armor) + cleric(ward/warded/movement) + fighter(second_wind/stalwart) + warlock(fear/stalwart) [seal_her_out]
+       └ walled  20%  warlock(grasp/stalwart/armor) + fighter(concussive/thorns/armor) + barbarian(shockwave/vengeful) + ranger(pinning/stalwart) [seal_her_out]
+       └ walled  30%  warlock(fear/opportunist/movement) + sorcerer(ignite/undying/armor) + ranger(piercing/opportunist) + fighter(second_wind/stalwart) [stand_with_vessa]
+e8   L7  medium         30   85%    77%>=65%   35%  <= 80%    7%  ⚠ TOO EASY
+e8   L7  hard           30   50%    60%>=45%   20%  <= 65%   13%  OK
+e8   L7  nightmare      30   30%    47%>=40%   10%  <= 45%   17%  OK
+e9   L8  easy           30   90%    77%>=80%   50%  <= 95%    3%  OK
+e9   L8  medium         30   70%    57%>=65%   35%  <= 80%    0%  OK
+e9   L8  hard           30   35%    40%>=45%   20%  <= 65%   23%  OK
+e9   L8  nightmare      30   35%    50%>=40%   10%  <= 45%   10%  OK
+e10  L9  easy           30  100%    97%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e10  L9  medium         30   90%    67%>=65%   35%  <= 80%   13%  ⚠ TOO EASY  ⚠ bimodal
+e10  L9  hard           30   75%    70%>=45%   20%  <= 65%    7%  ⚠ TOO EASY
+e10  L9  nightmare      30   30%    47%>=40%   10%  <= 45%   10%  OK
+e11  L10 easy           30  100%    93%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e11  L10 medium         30   90%    77%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e11  L10 hard           30   60%    73%>=45%   20%  <= 65%    0%  OK
+e11  L10 nightmare      30   40%    57%>=40%   10%  <= 45%   17%  OK
+e12  L10 easy           30  100%    97%>=80%   50%  <= 95%    3%  ⚠ TOO EASY
+e12  L10 medium         30  100%    93%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e12  L10 hard           30   70%    80%>=45%   20%  <= 65%    3%  ⚠ TOO EASY
+e12  L10 nightmare      30   40%    53%>=40%   10%  <= 45%   13%  OK
+
+⚠ 25 cell(s) failing: e2/medium(TOO HARD+WALLS), e3/easy(TOO EASY), e3/medium(TOO EASY), e3/hard(TOO EASY), e3/nightmare(TOO EASY), e4/easy(TOO EASY), e4/medium(TOO EASY), e4/hard(TOO EASY), e4/nightmare(TOO EASY), e5/easy(TOO EASY), e5/medium(TOO EASY), e5/hard(TOO EASY), e6/medium(WALLS), e7/easy(TOO EASY), e7/medium(TOO EASY), e8/easy(WALLS), e8/medium(TOO EASY), e10/easy(TOO EASY), e10/medium(TOO EASY), e10/hard(TOO EASY), e11/easy(TOO EASY), e11/medium(TOO EASY), e12/easy(TOO EASY), e12/medium(TOO EASY), e12/hard(TOO EASY)

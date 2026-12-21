@@ -1,0 +1,57 @@
+
+MERGED 2 shard(s) — unlitbeacon, 2880 builds across 48 cells
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e1   L1  easy           60  100%   100%>=80%   65%  <=100%    0%  OK  [early]
+e1   L1  medium         60  100%   100%>=65%   50%  <= 90%    0%  ⚠ TOO EASY  [early]
+e1   L1  hard           60   60%    80%>=45%   35%  <= 80%    3%  OK  [early]
+e1   L1  nightmare      60   40%    53%>=40%   20%  <= 60%   15%  OK  [early]
+e2   L2  easy           60  100%    93%>=80%   65%  <=100%    0%  OK  [early]
+e2   L2  medium         60   80%    75%>=65%   50%  <= 90%    0%  OK  [early]
+e2   L2  hard           60   80%    90%>=45%   35%  <= 80%    0%  OK  [early]
+e2   L2  nightmare      60   40%    58%>=40%   20%  <= 60%    7%  OK  [early]
+e3   L3  easy           60  100%    98%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e3   L3  medium         60   80%    70%>=65%   35%  <= 80%    2%  OK
+e3   L3  hard           60   75%    77%>=45%   20%  <= 65%    2%  ⚠ TOO EASY
+e3   L3  nightmare      60   30%    42%>=40%   10%  <= 45%   12%  OK
+e4   L3  easy           60   90%    67%>=80%   50%  <= 95%    7%  OK
+e4   L3  medium         60   60%    48%>=65%   35%  <= 80%   15%  OK
+e4   L3  hard           60   40%    45%>=45%   20%  <= 65%   12%  OK
+e4   L3  nightmare      60   10%    23%>=40%   10%  <= 45%   42%  OK
+e5   L4  easy           60  100%    88%>=80%   50%  <= 95%    2%  ⚠ TOO EASY
+e5   L4  medium         60   85%    85%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e5   L4  hard           60   50%    53%>=45%   20%  <= 65%    2%  OK
+e5   L4  nightmare      60   20%    25%>=40%   10%  <= 45%   18%  OK
+e6   L5  easy           60  100%    98%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e6   L5  medium         60  100%    98%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e6   L5  hard           60   80%    97%>=45%   20%  <= 65%    0%  ⚠ TOO EASY
+e6   L5  nightmare      60   60%    80%>=40%   10%  <= 45%    2%  ⚠ TOO EASY
+e7   L5  easy           60   80%    55%>=80%   50%  <= 95%   10%  OK
+e7   L5  medium         60   50%    32%>=65%   35%  <= 80%   23%  ⚠ TOO HARD+WALLS
+       └ walled   0%  sorcerer(flame_jet/stalwart) + fighter(shield_bash/stalwart) + warlock(fear/stalwart) + rogue(expose/swift) [keepers_oilskins]
+       └ walled  10%  warlock(fear/siphon) + rogue(expose/swift) + fighter(shield_bash/stalwart) + ranger(pinning/opportunist) [keepers_oilskins]
+       └ walled  20%  ranger(pinning/opportunist) + cleric(ward/warded) + sorcerer(ignite/stalwart) + fighter(concussive/stalwart) [snowshoe_march]
+e7   L5  hard           60   60%    63%>=45%   20%  <= 65%    2%  OK
+e7   L5  nightmare      60   45%    57%>=40%   10%  <= 45%   13%  OK
+e8   L7  easy           60  100%   100%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e8   L7  medium         60  100%    90%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+e8   L7  hard           60   90%    98%>=45%   20%  <= 65%    0%  ⚠ TOO EASY
+e8   L7  nightmare      60   70%    87%>=40%   10%  <= 45%    0%  ⚠ TOO EASY
+e9   L8  easy           60  100%   100%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e9   L8  medium         60   90%    75%>=65%   35%  <= 80%    3%  ⚠ TOO EASY
+e9   L8  hard           60   50%    57%>=45%   20%  <= 65%    8%  OK
+e9   L8  nightmare      60   45%    60%>=40%   10%  <= 45%   20%  OK
+e10  L8  easy           60  100%    87%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+e10  L8  medium         60   80%    70%>=65%   35%  <= 80%    8%  OK
+e10  L8  hard           60   60%    62%>=45%   20%  <= 65%    2%  OK
+e10  L8  nightmare      60   30%    43%>=40%   10%  <= 45%   13%  OK
+e11  L10 easy           60  100%    88%>=80%   50%  <= 95%    2%  ⚠ TOO EASY
+e11  L10 medium         60   80%    63%>=65%   35%  <= 80%    5%  OK
+e11  L10 hard           60   45%    50%>=45%   20%  <= 65%   12%  OK
+e11  L10 nightmare      60   30%    47%>=40%   10%  <= 45%   18%  OK
+e12  L10 easy           60   90%    82%>=80%   50%  <= 95%    3%  OK
+e12  L10 medium         60   80%    67%>=65%   35%  <= 80%    8%  OK
+e12  L10 hard           60   70%    80%>=45%   20%  <= 65%    3%  ⚠ TOO EASY
+e12  L10 nightmare      60   50%    68%>=40%   10%  <= 45%   10%  ⚠ TOO EASY
+
+⚠ 20 cell(s) failing: e1/medium(TOO EASY), e3/easy(TOO EASY), e3/hard(TOO EASY), e5/easy(TOO EASY), e5/medium(TOO EASY), e6/easy(TOO EASY), e6/medium(TOO EASY), e6/hard(TOO EASY), e6/nightmare(TOO EASY), e7/medium(TOO HARD+WALLS), e8/easy(TOO EASY), e8/medium(TOO EASY), e8/hard(TOO EASY), e8/nightmare(TOO EASY), e9/easy(TOO EASY), e9/medium(TOO EASY), e10/easy(TOO EASY), e11/easy(TOO EASY), e12/hard(TOO EASY), e12/nightmare(TOO EASY)
