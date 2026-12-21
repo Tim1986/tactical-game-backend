@@ -31,5 +31,18 @@ branch: entitlements are NOT on main. Product id `full_unlock` per mobile PURCHA
    WebApi call.)
 3. Expose via preload IPC `steam.getTicketHex()`; renderer POSTs `/auth/steam`, stores tokens like email login.
 4. Sign in on every launch (refreshes the entitlement sync); call `t.cancel()` after the response.
-5. Linking an existing phone account to Steam (buy once, play everywhere) is NOT built: next step is
-   `POST /auth/steam/link` with a logged-in token + ticket, inserting `steam_accounts` for that user.
+5. "Link Steam" button (signed-in email account): get a fresh ticket, POST `/auth/steam/link` with the Bearer token.
+
+## Linking: buy once, play everywhere
+`POST /auth/steam/link` (Bearer token + `{ ticket }`) -> `{ steamId, merged, ownsGame }`.
+- steamid unlinked: linked to this user. Same steamid already on this user: no-op success.
+- steamid on an auto-created `Steam_` account with the placeholder email and no matches: the link and its live
+  entitlements move to this user (one transaction); the empty account is left unlinked, not deleted.
+- steamid on a real account: 409 `STEAM_ALREADY_LINKED`. This user already has another steamid: 409 `ACCOUNT_HAS_OTHER_STEAM`.
+- Ownership is re-synced onto this user afterwards.
+
+Phone side (the reverse story): the phone signs in with email + password as today. A Steam-first player has no
+usable email/password (placeholder address), so to play on phone they: sign up / log in on the phone with email,
+then on Steam log into that same email account and press Link Steam (merges the empty Steam_ account into it).
+After that both devices use the same account and `GET /entitlements` returns `full_unlock` on the phone too.
+Not built: letting a Steam-first account add an email + password in place (would avoid the merge step).

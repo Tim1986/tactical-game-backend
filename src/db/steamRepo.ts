@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { query } from './pool.js';
+import { query, withTransaction } from './pool.js';
 import { register, ConflictError } from '../services/authService.js';
 import type { SteamAccount, SteamRepo } from '../services/steamAuth.js';
 import { STEAM_PRODUCT_ID } from '../services/steamAuth.js';
@@ -61,5 +61,38 @@ export const steamRepo: SteamRepo = {
   async revokeSteamUnlock(userId) {
     await query(`UPDATE entitlements SET revoked_at = NOW() WHERE user_id = $1 AND product_id = $2 AND source = 'steam' AND revoked_at IS NULL`,
       [userId, STEAM_PRODUCT_ID]);
+  },
+
+  async steamIdForUser(userId) {
+    const { rows } = await query<{ steam_id: string }>('SELECT steam_id FROM steam_accounts WHERE user_id = $1', [userId]);
+    return rows[0]?.steam_id ?? null;
+  },
+
+  async isDisposableSteamAccount(userId) {
+    const { rows } = await query<{ ok: boolean }>(
+      `SELECT (u.email LIKE 'steam\\_%@steam.edenmar.invalid' AND u.username LIKE 'Steam\\_%'
+               AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.player_one_id = u.id OR m.player_two_id = u.id)) AS ok
+       FROM users u WHERE u.id = $1`, [userId]);
+    return rows[0]?.ok === true;
+  },
+
+  async moveSteamLink(steamId, fromUserId, toUserId) {
+    // The old auto-created user is left in place, unlinked and empty (no delete from code).
+    await withTransaction(async (c) => {
+      await c.query('UPDATE steam_accounts SET user_id = $1, linked_at = NOW() WHERE steam_id = $2 AND user_id = $3', [toUserId, steamId, fromUserId]);
+      // Revoke on the source (and free its store_txn_id for the unique index), then grant on the target.
+      const moved = await c.query<{ product_id: string; source: string; store_txn_id: string | null }>(
+        'SELECT product_id, source, store_txn_id FROM entitlements WHERE user_id = $1 AND revoked_at IS NULL', [fromUserId]);
+      await c.query('UPDATE entitlements SET revoked_at = NOW(), store_txn_id = NULL WHERE user_id = $1 AND revoked_at IS NULL', [fromUserId]);
+      for (const e of moved.rows) {
+        await c.query(
+          `INSERT INTO entitlements (user_id, product_id, source, store_txn_id) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (user_id, product_id) DO UPDATE SET revoked_at = NULL`, [toUserId, e.product_id, e.source, e.store_txn_id]);
+      }
+    });
+  },
+
+  async insertLink(steamId, userId) {
+    await query('INSERT INTO steam_accounts (steam_id, user_id) VALUES ($1, $2)', [steamId, userId]);
   },
 };

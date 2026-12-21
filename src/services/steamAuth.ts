@@ -82,6 +82,45 @@ export interface SteamRepo {
   grantSteamUnlock(userId: string, appId: string, steamId: string): Promise<void>;
   /** Revoke only a steam-sourced grant (refund). Never touches apple/google/qa/gift rows. */
   revokeSteamUnlock(userId: string): Promise<void>;
+  /** Steam link already held by this Edenmar user, if any. */
+  steamIdForUser(userId: string): Promise<string | null>;
+  /** True when the account is an auto-created Steam_ account (placeholder email) with no matches played. */
+  isDisposableSteamAccount(userId: string): Promise<boolean>;
+  /** Moves the steam_accounts row and all live entitlements from one user to another (one transaction). */
+  moveSteamLink(steamId: string, fromUserId: string, toUserId: string): Promise<void>;
+  insertLink(steamId: string, userId: string): Promise<void>;
+}
+
+export class SteamLinkError extends Error {
+  constructor(readonly code: 'STEAM_ALREADY_LINKED' | 'ACCOUNT_HAS_OTHER_STEAM', message: string) { super(message); this.name = 'SteamLinkError'; }
+}
+
+export interface SteamLinkResult { steamId: string; merged: boolean; ownsGame: boolean | null }
+
+/** Link the Steam account in the ticket to an already signed-in Edenmar user. */
+export async function linkSteam(userId: string, ticketHex: string, cfg: SteamConfig, repo: SteamRepo, fetchImpl?: FetchLike): Promise<SteamLinkResult> {
+  const t = await verifyTicket(ticketHex, cfg, fetchImpl);
+  if (t.publisherBanned) throw new SteamVerifyError('Steam account banned for this game', 'rejected');
+  const mine = await repo.steamIdForUser(userId);
+  if (mine && mine !== t.steamId) throw new SteamLinkError('ACCOUNT_HAS_OTHER_STEAM', 'This account is already linked to a different Steam account.');
+  let merged = false;
+  if (!mine) {
+    const other = await repo.findBySteamId(t.steamId);
+    if (other && other.id !== userId) {
+      if (!(await repo.isDisposableSteamAccount(other.id))) {
+        throw new SteamLinkError('STEAM_ALREADY_LINKED', 'That Steam account is already linked to another Edenmar account.');
+      }
+      await repo.moveSteamLink(t.steamId, other.id, userId);
+      merged = true;
+    } else if (!other) {
+      await repo.insertLink(t.steamId, userId);
+    }
+  }
+  let ownsGame: boolean | null = null;
+  try { ownsGame = await checkOwnsApp(t.steamId, cfg, fetchImpl); } catch { ownsGame = null; }
+  if (ownsGame === true) await repo.grantSteamUnlock(userId, cfg.appId, t.steamId);
+  else if (ownsGame === false) await repo.revokeSteamUnlock(userId);
+  return { steamId: t.steamId, merged, ownsGame };
 }
 
 export interface SteamSignInResult { account: SteamAccount; created: boolean; ownsGame: boolean | null }

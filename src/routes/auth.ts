@@ -7,7 +7,7 @@ import jwt from 'jsonwebtoken';
 import type { AccessTokenPayload } from '../types/index.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { config } from '../config/index.js';
-import { steamAuthEnabled, steamConfig, signInWithSteam, SteamVerifyError } from '../services/steamAuth.js';
+import { steamAuthEnabled, steamConfig, signInWithSteam, linkSteam, SteamVerifyError, SteamLinkError } from '../services/steamAuth.js';
 import { steamRepo } from '../db/steamRepo.js';
 
 export const authRouter = Router();
@@ -247,6 +247,28 @@ authRouter.post('/steam', async (req: Request, res: Response): Promise<void> => 
       tokens, created, ownsGame,
     }, created ? 201 : 200);
   } catch (err) {
+    if (err instanceof SteamVerifyError) {
+      if (err.kind === 'rejected') sendError(res, 401, 'STEAM_TICKET_REJECTED', 'Steam sign-in failed.');
+      else sendError(res, 503, 'STEAM_UNAVAILABLE', 'Steam is not responding. Try again.');
+      return;
+    }
+    throw err;
+  }
+});
+
+// ---------------------------------------------------------------
+// POST /auth/steam/link  (signed in) body { ticket } — links that Steam account to this user
+// ---------------------------------------------------------------
+authRouter.post('/steam/link', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!steamAuthEnabled()) { sendError(res, 404, 'NOT_FOUND', 'Not found'); return; }
+  const cfg = steamConfig();
+  if (!cfg) { sendError(res, 503, 'STEAM_NOT_CONFIGURED', 'Steam sign-in is not available.'); return; }
+  const parsed = SteamSchema.safeParse(req.body);
+  if (!parsed.success) { Errors.validation(res, 'Invalid Steam ticket', parsed.error.flatten()); return; }
+  try {
+    sendSuccess(res, await linkSteam(req.user!.id, parsed.data.ticket, cfg, steamRepo));
+  } catch (err) {
+    if (err instanceof SteamLinkError) { sendError(res, 409, err.code, err.message); return; }
     if (err instanceof SteamVerifyError) {
       if (err.kind === 'rejected') sendError(res, 401, 'STEAM_TICKET_REJECTED', 'Steam sign-in failed.');
       else sendError(res, 503, 'STEAM_UNAVAILABLE', 'Steam is not responding. Try again.');

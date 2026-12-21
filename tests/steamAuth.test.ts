@@ -20,6 +20,7 @@ const ACCOUNT = { id: '22222222-2222-4222-8222-222222222222', username: 'Steam_1
 const repo = {
   findBySteamId: vi.fn(), createForSteamId: vi.fn(), touchLink: vi.fn(),
   grantSteamUnlock: vi.fn(), revokeSteamUnlock: vi.fn(),
+  steamIdForUser: vi.fn(), isDisposableSteamAccount: vi.fn(), moveSteamLink: vi.fn(), insertLink: vi.fn(),
 };
 vi.mock('../src/db/steamRepo.js', () => ({ steamRepo: repo }));
 
@@ -131,5 +132,59 @@ describe('Steam purchase -> full_unlock', () => {
     expect(r.body.data.ownsGame).toBeNull();
     expect(repo.grantSteamUnlock).not.toHaveBeenCalled();
     expect(repo.revokeSteamUnlock).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /auth/steam/link', () => {
+  const app = createApp(); // fresh auth rate limiter for this block
+  const ME = '33333333-3333-4333-8333-333333333333';
+  const auth = () => `Bearer ${jwt.sign({ sub: ME, username: 'phoneuser' }, process.env.JWT_ACCESS_SECRET!)}`;
+  const link = (body: unknown = { ticket: TICKET }) => request(app).post('/auth/steam/link').set('Authorization', auth()).send(body);
+  beforeEach(() => { repo.findBySteamId.mockResolvedValue(null); repo.steamIdForUser.mockResolvedValue(null); });
+
+  it('401 without a session, 404 with the flag off', async () => {
+    expect((await request(app).post('/auth/steam/link').send({ ticket: TICKET })).status).toBe(401);
+    delete process.env.STEAM_AUTH_ENABLED;
+    expect((await link()).status).toBe(404);
+  });
+  it('unlinked steamid: inserts the link and grants the unlock to the phone account', async () => {
+    const r = await link();
+    expect(r.status).toBe(200);
+    expect(r.body.data).toEqual({ steamId: STEAM_ID, merged: false, ownsGame: true });
+    expect(repo.insertLink).toHaveBeenCalledWith(STEAM_ID, ME);
+    expect(repo.grantSteamUnlock).toHaveBeenCalledWith(ME, '480', STEAM_ID);
+  });
+  it('steamid on an empty auto-created account: merges it (link + entitlements move)', async () => {
+    repo.findBySteamId.mockResolvedValue(ACCOUNT);
+    repo.isDisposableSteamAccount.mockResolvedValue(true);
+    const r = await link();
+    expect(r.body.data.merged).toBe(true);
+    expect(repo.moveSteamLink).toHaveBeenCalledWith(STEAM_ID, ACCOUNT.id, ME);
+    expect(repo.insertLink).not.toHaveBeenCalled();
+  });
+  it('409 when the steamid belongs to a real (played) account', async () => {
+    repo.findBySteamId.mockResolvedValue(ACCOUNT);
+    repo.isDisposableSteamAccount.mockResolvedValue(false);
+    const r = await link();
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('STEAM_ALREADY_LINKED');
+    expect(repo.moveSteamLink).not.toHaveBeenCalled();
+    expect(repo.grantSteamUnlock).not.toHaveBeenCalled();
+  });
+  it('409 when this account already has a different Steam account', async () => {
+    repo.steamIdForUser.mockResolvedValue('76561197960287999');
+    expect((await link()).body.error.code).toBe('ACCOUNT_HAS_OTHER_STEAM');
+  });
+  it('relinking the same steamid is a no-op success', async () => {
+    repo.steamIdForUser.mockResolvedValue(STEAM_ID);
+    const r = await link();
+    expect(r.status).toBe(200);
+    expect(repo.insertLink).not.toHaveBeenCalled();
+    expect(repo.moveSteamLink).not.toHaveBeenCalled();
+  });
+  it('401 on a rejected ticket, nothing linked', async () => {
+    valve.auth = { response: { error: { errorcode: 101 } } };
+    expect((await link()).status).toBe(401);
+    expect(repo.insertLink).not.toHaveBeenCalled();
   });
 });
