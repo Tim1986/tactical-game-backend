@@ -340,3 +340,18 @@ Same harness (150 builds x 10 games per cell). Outputs in `sim_out/2026-12-21c/`
 - Ordering easy > medium > hard > nightmare holds in every changed fight.
 - Tests: `tsc` clean; vitest 779 pass. The 6 test files that fail in the worktree fail at import for lack of `.env` (DATABASE_URL); they pass on main. GFT-8 was updated to read the boon's HP value instead of a hard-coded 6.
 - Mobile engine not synced; nothing merged or pushed.
+
+### Lantern e8 redesign (owner "change it", 2026-12-21; BAL-12 to BAL-14)
+
+The fight now has two ways to win: hold both marks at once (as before) or kill the coalgate warden. Hard and nightmare hp scale went 1.20 -> 1.60, and nightmare got an extra early wave (scrapper + slinger at round 2).
+
+| Diff | Before mean / walled | After mean / walled | UB e8 |
+|---|---|---|---|
+| easy | 92 / 1% | 100 / 0% | 100 |
+| medium | 78 / 11% | 98 / 0% | 95 |
+| hard | 72 / 22% | 88 / 5% | 82 |
+| nightmare | 74 / 22% | 86 / 11% | 63 |
+
+Walled share by class in the party, before -> after. Hard: cleric 29 -> 7, rogue 30 -> 5, sorcerer 26 -> 6, wizard 23 -> 10, barbarian 1 -> 0. Nightmare: cleric 30 -> 16, rogue 24 -> 7, sorcerer 23 -> 16, wizard 28 -> 15, barbarian 0 -> 1.
+
+In plain words: the wall is mostly gone at easy, medium and hard, and hard is close to UB. Nightmare is still too easy (86 against 63). Every way I tried to make it harder (scale 2.0, a 5-round clock, the extra wave) brought walls back for slow parties before it moved the average much, so I stopped at the extra wave. Nightmare stays 2 points under hard, so the order holds, but only just.
