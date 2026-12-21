@@ -366,10 +366,10 @@ Nightmare only. Easy, medium and hard are as in `87793c9`.
 | second warden instead of the scrapper | 94 / 6% (reverted) |
 | slinger on the near mark instead of the runner, round-2 wave kept | 48 / 41% |
 | slinger beside the warden instead of the scrapper | 94 / 6% |
-| near-mark slinger, round-2 wave removed (scale 1.60) | 68 / 11% |
+| **near-mark slinger, round-2 wave removed (scale 1.60, kept)** | **68 / 11%** |
 | same, scale 1.40 | 77 / 7% |
-| **same, scale 1.50 (kept)** | **74 / 8%** |
+| same, scale 1.50 (fails the difficulty-ordering test: nightmare HP below hard's 1.60) | 74 / 8% |
 
-Walled share by class at the kept setting (before -> after): barbarian 1 -> 13, cleric 16 -> 11, fighter 10 -> 7, ranger 11 -> 5, rogue 7 -> 11, sorcerer 16 -> 4, warlock 9 -> 6, wizard 15 -> 6.
+Walled share by class at the kept setting (before -> after): barbarian 1 -> 14, cleric 16 -> 14, fighter 10 -> 16, ranger 11 -> 8, rogue 7 -> 13, sorcerer 16 -> 3, warlock 9 -> 8, wizard 15 -> 12.
 
-In plain words: the thing that bites is a shooter on the near mark (it pressures the marks, not the path). Nightmare now sits at 74, with 8% of builds walled, and the walls are spread across all classes instead of landing on slow parties. It is still 11 over UB e8 nightmare (63). Getting the mean in band (68 at scale 1.60) costs 11% walled, so I picked the lower wall. Party start positions and blockers have no per-difficulty setting, so they would change every difficulty. I did not try them. Closer tiles would only make it easier.
+In plain words: the thing that bites is a shooter on the near mark (it pressures the marks, not the path). Nightmare now sits at 68, within 5 of UB e8 nightmare (63), with 11% of builds walled. The walls are now spread across all classes instead of landing on slow parties. Scale 1.50 gave 74 / 8%, but the difficulty-ordering test forbids nightmare HP below hard's 1.60, so 1.60 stays. Party start positions and blockers have no per-difficulty setting, so they would change every difficulty. I did not try them. Closer tiles would only make it easier.

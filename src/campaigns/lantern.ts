@@ -694,7 +694,7 @@ export const lanternCampaign: CampaignDefinition = {
       // top of two extra bodies double-charges the same tier.
       // TUNE-D1: objective cell — floors only. Nightmare's third mark removed (22% walls, ranged 7 / balanced 0).
       // TUNE-C1 (2026-09-02): second pass from the confirm battery; LANTERN_BALANCE_NOTES §8. Objective, floor-only: walls 4-13% are inside every cap. Clocks tightened one notch for texture.
-      hpScaleOverride: { easy: 0.84, medium: 1.10, hard: 1.60, nightmare: 1.50 }, // BAL-13 (2026-12-21): hard 1.20 -> 1.60, nm 1.20 -> 1.50 (BAL-17) (the kill route made scale live)
+      hpScaleOverride: { easy: 0.84, medium: 1.10, hard: 1.60, nightmare: 1.60 }, // BAL-13 (2026-12-21): hard/nm 1.20 -> 1.60 (nm may not sit below hard: difficultyOrdering test) (the kill route made scale live)
     },
 
     // e9 — The Dark Between (survive). NEW, and the campaign's THESIS FIGHT:
