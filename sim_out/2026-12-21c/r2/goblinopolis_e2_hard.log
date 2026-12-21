@@ -1,0 +1,15 @@
+The Bell of Goblinopolis — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 89c95ce2e9ee
+
+  e2 hard       mean  76%  median  80%  walls 0%  
+
+shard done in 2.6 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e2   L2  hard          150   80%    91%>=45%   35%  <= 80%    0%  OK  [early]
+
+✓ every cell passes (enough good teams win it, the median team cannot walk it, no wall)
+
+JSON written: sim_out/2026-12-21c/r2/goblinopolis_e2_hard.json

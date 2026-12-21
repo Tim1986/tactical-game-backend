@@ -1,0 +1,14 @@
+moonberry e4 medium
+moonberry e9 medium
+lantern e10 medium
+lantern e8 easy
+lantern e8 medium
+sealeddeep e2 easy
+sealeddeep e2 nightmare
+sealeddeep e3 medium
+sealeddeep e4 medium
+goblinopolis e2 nightmare
+goblinopolis e11 medium
+sealeddeep e10 medium
+sealeddeep e11 medium
+sealeddeep e12 medium

@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "campaign": "lantern",
+    "contentHash": "5dd9de578065",
+    "games": 10,
+    "builds": 150,
+    "shard": 0,
+    "shards": 1
+  },
+  "rows": [
+    {
+      "campaign": "lantern",
+      "encounter": "e8",
+      "difficulty": "easy",
+      "level": 7,
+      "builds": [
+        {
+          "label": "cleric(heal/warded/armor) + barbarian(whirlwind/vengeful/damage) + warlock(grasp/siphon) + fighter(second_wind/undying) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/damage) + ranger(piercing/stalwart/movement) + warlock(fear/siphon) + cleric(heal/undying) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/movement) + fighter(concussive/thorns/damage) + cleric(purify/undying) + warlock(drain/siphon) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(expose/opportunist/damage) + barbarian(shockwave/vengeful/damage) + wizard(freeze/stalwart) + fighter(second_wind/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/damage) + cleric(ward/stalwart/damage) + sorcerer(ignite/opportunist) + barbarian(whirlwind/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/vengeful/damage) + rogue(expose/vengeful/movement) + fighter(second_wind/undying) + wizard(cold_snap/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/damage) + sorcerer(ignite/undying/damage) + ranger(longshot/stalwart) + barbarian(whirlwind/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/damage) + cleric(ward/stalwart/armor) + rogue(expose/swift) + ranger(pinning/stalwart) [kept_the_larder]",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(heal/undying/armor) + fighter(concussive/thorns/damage) + sorcerer(ffh/opportunist) + rogue(assassinate/opportunist) [kept_the_larder]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + fighter(shield_bash/thorns/damage) + ranger(longshot/opportunist) + cleric(heal/undying) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/warded/armor) + fighter(shield_bash/thorns/movement) + barbarian(roar/stalwart) + warlock(grasp/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/damage) + rogue(expose/vengeful/movement) + cleric(heal/undying) + sorcerer(flame_jet/opportunist) [fed_the_pack]",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(expose/swift/armor) + sorcerer(ignite/opportunist/armor) + cleric(heal/warded) + fighter(shield_bash/thorns) [fed_the_pack]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/damage) + sorcerer(ignite/undying/armor) + fighter(second_wind/thorns) + barbarian(whirlwind/thorns) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/thorns/armor) + ranger(pinning/thorns/damage) + sorcerer(flame_jet/stalwart) + rogue(dagger_toss/vengeful) [kept_the_larder]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/movement) + cleric(purify/warded/damage) + rogue(dagger_toss/vengeful) + fighter(concussive/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/movement) + ranger(pinning/opportunist/movement) + sorcerer(ignite/undying) + cleric(heal/undying) [kept_the_larder]",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/movement) + barbarian(roar/vengeful/movement) + fighter(concussive/thorns) + rogue(expose/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/movement) + barbarian(whirlwind/vengeful/damage) + ranger(piercing/stalwart) + rogue(dagger_toss/swift) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/undying/armor) + sorcerer(ignite/opportunist/armor) + wizard(cold_snap/opportunist) + warlock(grasp/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/damage) + barbarian(shockwave/stalwart/damage) + wizard(freeze/stalwart) + ranger(piercing/thorns) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/opportunist/armor) + cleric(purify/warded/armor) + ranger(longshot/thorns) + fighter(second_wind/undying) [kept_the_larder]",
+          "winRate": 0.5
+        },
+        {
+          "label": "ranger(pinning/stalwart/movement) + sorcerer(ffh/opportunist/movement) + fighter(second_wind/stalwart) + rogue(assassinate/vengeful) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/damage) + wizard(cold_snap/opportunist/movement) + barbarian(roar/thorns) + cleric(purify/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/undying/movement) + fighter(shield_bash/stalwart/armor) + wizard(cold_snap/opportunist) + rogue(dagger_toss/swift) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/undying/damage) + wizard(cold_snap/opportunist/movement) + fighter(second_wind/thorns) + ranger(longshot/thorns) [fed_the_pack]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + fighter(concussive/thorns/movement) + sorcerer(ignite/undying) + warlock(drain/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/undying/armor) + fighter(shield_bash/thorns/armor) + sorcerer(flame_jet/stalwart) + warlock(drain/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/opportunist/armor) + fighter(concussive/stalwart/damage) + wizard(cold_snap/opportunist) + sorcerer(ffh/stalwart) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(roar/stalwart/movement) + fighter(concussive/thorns/armor) + warlock(fear/siphon) + ranger(pinning/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/armor) + fighter(second_wind/undying/armor) + cleric(ward/warded) + rogue(assassinate/swift) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/stalwart/movement) + warlock(fear/siphon/armor) + cleric(purify/warded) + fighter(shield_bash/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/damage) + rogue(dagger_toss/opportunist/armor) + sorcerer(ignite/stalwart) + fighter(concussive/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + rogue(dagger_toss/opportunist/damage) + warlock(fear/opportunist) + fighter(shield_bash/thorns) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/movement) + rogue(expose/swift/damage) + fighter(shield_bash/thorns) + barbarian(shockwave/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/stalwart/damage) + fighter(concussive/stalwart/armor) + ranger(piercing/thorns) + sorcerer(flame_jet/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/vengeful/movement) + warlock(drain/stalwart/movement) + barbarian(shockwave/vengeful) + ranger(longshot/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/opportunist/damage) + fighter(concussive/thorns/damage) + sorcerer(ffh/undying) + warlock(drain/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/swift/armor) + sorcerer(ignite/undying/armor) + fighter(concussive/undying) + warlock(drain/opportunist) [fed_the_pack]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/damage) + ranger(piercing/thorns/armor) + cleric(ward/stalwart) + sorcerer(ffh/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + wizard(blizzard/stalwart/armor) + rogue(assassinate/opportunist) + sorcerer(ignite/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + cleric(purify/stalwart/armor) + rogue(dagger_toss/vengeful) + barbarian(whirlwind/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/stalwart/damage) + rogue(expose/opportunist/armor) + sorcerer(ignite/stalwart) + warlock(drain/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/movement) + barbarian(whirlwind/stalwart/movement) + sorcerer(ffh/undying) + cleric(ward/warded) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/stalwart/armor) + sorcerer(flame_jet/stalwart/damage) + rogue(dagger_toss/vengeful) + fighter(shield_bash/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/opportunist/movement) + warlock(fear/stalwart/armor) + cleric(ward/undying) + fighter(shield_bash/undying) [kept_the_larder]",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(expose/vengeful/movement) + cleric(heal/undying/armor) + fighter(shield_bash/undying) + warlock(fear/siphon) [kept_the_larder]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(assassinate/opportunist/damage) + fighter(second_wind/stalwart/movement) + sorcerer(flame_jet/undying) + wizard(freeze/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + barbarian(shockwave/stalwart/movement) + cleric(purify/warded) + warlock(fear/siphon) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/thorns/armor) + wizard(blizzard/opportunist/movement) + fighter(concussive/stalwart) + sorcerer(ignite/undying) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/thorns/damage) + warlock(fear/opportunist/armor) + cleric(ward/stalwart) + barbarian(roar/vengeful) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/opportunist/damage) + rogue(dagger_toss/vengeful/movement) + barbarian(roar/thorns) + sorcerer(ignite/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/stalwart/armor) + cleric(purify/undying/damage) + wizard(cold_snap/opportunist) + warlock(fear/siphon) [fed_the_pack]",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + sorcerer(flame_jet/undying/movement) + fighter(concussive/stalwart) + warlock(grasp/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/damage) + cleric(heal/undying/damage) + barbarian(shockwave/stalwart) + wizard(freeze/channeler) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/stalwart/damage) + fighter(shield_bash/stalwart/damage) + ranger(piercing/opportunist) + barbarian(whirlwind/thorns) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/stalwart/movement) + fighter(second_wind/undying/movement) + wizard(cold_snap/opportunist) + sorcerer(ignite/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/warded/movement) + rogue(dagger_toss/opportunist/movement) + ranger(longshot/thorns) + sorcerer(flame_jet/undying) [kept_the_larder]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(blizzard/stalwart/armor) + cleric(heal/warded/armor) + sorcerer(ignite/opportunist) + fighter(concussive/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/armor) + ranger(pinning/stalwart/armor) + barbarian(whirlwind/thorns) + rogue(assassinate/swift) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/movement) + wizard(cold_snap/opportunist/damage) + sorcerer(flame_jet/undying) + warlock(grasp/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/stalwart/movement) + rogue(dagger_toss/vengeful/movement) + barbarian(roar/stalwart) + fighter(second_wind/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/armor) + wizard(blizzard/stalwart/movement) + warlock(drain/stalwart) + cleric(ward/warded) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/stalwart/armor) + rogue(assassinate/vengeful/damage) + barbarian(roar/vengeful) + sorcerer(flame_jet/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/armor) + barbarian(shockwave/stalwart/armor) + fighter(concussive/thorns) + warlock(fear/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/channeler/movement) + cleric(purify/warded/movement) + rogue(assassinate/opportunist) + sorcerer(flame_jet/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/movement) + fighter(second_wind/undying/movement) + ranger(piercing/stalwart) + warlock(drain/siphon) [fed_the_pack]",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/damage) + cleric(ward/warded/damage) + ranger(piercing/stalwart) + wizard(cold_snap/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/damage) + barbarian(whirlwind/stalwart/movement) + warlock(fear/siphon) + rogue(assassinate/vengeful) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/stalwart/damage) + fighter(second_wind/stalwart/damage) + ranger(longshot/stalwart) + wizard(freeze/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/armor) + sorcerer(flame_jet/stalwart/damage) + rogue(expose/opportunist) + fighter(concussive/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/stalwart/damage) + ranger(pinning/thorns/armor) + warlock(fear/opportunist) + barbarian(roar/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/armor) + sorcerer(ignite/opportunist/damage) + warlock(grasp/siphon) + ranger(piercing/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/movement) + cleric(ward/warded/movement) + wizard(cold_snap/channeler) + warlock(fear/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/warded/damage) + ranger(pinning/stalwart/movement) + barbarian(whirlwind/thorns) + warlock(fear/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/damage) + cleric(ward/warded/damage) + fighter(shield_bash/undying) + ranger(piercing/stalwart) [fed_the_pack]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(heal/warded/damage) + wizard(freeze/opportunist/armor) + fighter(concussive/stalwart) + warlock(grasp/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/stalwart/armor) + sorcerer(ignite/opportunist/damage) + barbarian(roar/stalwart) + ranger(longshot/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/movement) + cleric(purify/warded/movement) + ranger(pinning/stalwart) + rogue(dagger_toss/vengeful) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "wizard(freeze/channeler/damage) + sorcerer(ffh/opportunist/movement) + ranger(longshot/thorns) + warlock(drain/siphon) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/movement) + sorcerer(ignite/stalwart/movement) + rogue(dagger_toss/swift) + barbarian(roar/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + sorcerer(ffh/undying/armor) + warlock(fear/opportunist) + ranger(piercing/opportunist) [kept_the_larder]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(roar/stalwart/movement) + ranger(pinning/thorns/damage) + rogue(dagger_toss/swift) + wizard(cold_snap/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/stalwart/armor) + rogue(dagger_toss/opportunist/damage) + warlock(drain/opportunist) + wizard(freeze/channeler) [kept_the_larder]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(drain/opportunist/damage) + rogue(assassinate/vengeful/armor) + cleric(ward/stalwart) + barbarian(whirlwind/thorns) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/armor) + rogue(dagger_toss/opportunist/armor) + wizard(blizzard/stalwart) + ranger(longshot/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/damage) + wizard(cold_snap/stalwart/movement) + barbarian(whirlwind/thorns) + ranger(longshot/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + wizard(freeze/opportunist/armor) + fighter(shield_bash/undying) + cleric(ward/warded) [kept_the_larder]",
+          "winRate": 0.4
+        },
+        {
+          "label": "warlock(fear/stalwart/movement) + fighter(concussive/stalwart/movement) + rogue(dagger_toss/swift) + cleric(purify/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/damage) + warlock(fear/opportunist/armor) + sorcerer(flame_jet/undying) + cleric(ward/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/opportunist/movement) + warlock(fear/opportunist/movement) + barbarian(whirlwind/stalwart) + sorcerer(flame_jet/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/thorns/damage) + ranger(longshot/thorns/armor) + cleric(ward/warded) + sorcerer(flame_jet/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/armor) + sorcerer(flame_jet/opportunist/movement) + ranger(piercing/thorns) + wizard(cold_snap/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/channeler/movement) + fighter(concussive/stalwart/movement) + barbarian(shockwave/stalwart) + rogue(expose/vengeful) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/undying/armor) + warlock(drain/stalwart/armor) + ranger(longshot/thorns) + rogue(expose/opportunist) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "cleric(ward/stalwart/armor) + ranger(piercing/thorns/damage) + rogue(assassinate/vengeful) + warlock(drain/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/opportunist/damage) + fighter(concussive/undying/damage) + warlock(drain/stalwart) + wizard(cold_snap/opportunist) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "ranger(pinning/stalwart/armor) + cleric(heal/stalwart/movement) + barbarian(whirlwind/thorns) + fighter(concussive/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + ranger(piercing/stalwart/movement) + sorcerer(ignite/stalwart) + warlock(fear/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/undying/damage) + rogue(assassinate/opportunist/damage) + sorcerer(ffh/undying) + cleric(ward/stalwart) [kept_the_larder]",
+          "winRate": 0.8
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/movement) + wizard(blizzard/opportunist/damage) + warlock(drain/siphon) + sorcerer(ffh/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/thorns/movement) + wizard(blizzard/opportunist/armor) + barbarian(whirlwind/stalwart) + sorcerer(ignite/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/armor) + fighter(second_wind/undying/movement) + warlock(fear/opportunist) + rogue(expose/vengeful) [kept_the_larder]",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + barbarian(shockwave/stalwart/movement) + rogue(assassinate/vengeful) + ranger(piercing/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/damage) + sorcerer(ignite/undying/damage) + barbarian(roar/vengeful) + rogue(expose/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/damage) + ranger(pinning/stalwart/movement) + fighter(concussive/stalwart) + sorcerer(ffh/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + warlock(fear/stalwart/movement) + rogue(expose/vengeful) + fighter(concussive/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/armor) + fighter(shield_bash/undying/armor) + ranger(pinning/thorns) + cleric(ward/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/stalwart/movement) + fighter(shield_bash/undying/damage) + sorcerer(ignite/undying) + ranger(pinning/thorns) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/thorns/damage) + sorcerer(ffh/stalwart/movement) + barbarian(roar/vengeful) + cleric(ward/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/stalwart/armor) + cleric(heal/stalwart/armor) + sorcerer(ignite/stalwart) + wizard(blizzard/channeler) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/stalwart/damage) + fighter(concussive/thorns/armor) + sorcerer(ffh/stalwart) + warlock(fear/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/opportunist/damage) + warlock(grasp/siphon/damage) + sorcerer(ignite/opportunist) + ranger(longshot/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/opportunist/damage) + sorcerer(flame_jet/opportunist/movement) + ranger(pinning/opportunist) + barbarian(roar/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/opportunist/damage) + cleric(heal/warded/armor) + wizard(cold_snap/stalwart) + warlock(drain/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/damage) + fighter(shield_bash/stalwart/movement) + wizard(cold_snap/stalwart) + cleric(purify/warded) [fed_the_pack]",
+          "winRate": 0.9
+        },
+        {
+          "label": "cleric(purify/warded/damage) + warlock(fear/opportunist/armor) + barbarian(whirlwind/thorns) + ranger(pinning/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/damage) + rogue(expose/swift/movement) + barbarian(shockwave/stalwart) + fighter(second_wind/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/undying/movement) + rogue(assassinate/opportunist/movement) + ranger(piercing/opportunist) + sorcerer(ignite/opportunist) [kept_the_larder]",
+          "winRate": 0.9
+        },
+        {
+          "label": "warlock(drain/stalwart/armor) + barbarian(whirlwind/thorns/damage) + ranger(pinning/thorns) + fighter(second_wind/thorns) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/armor) + wizard(freeze/channeler/damage) + fighter(concussive/thorns) + warlock(fear/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/movement) + sorcerer(flame_jet/undying/armor) + wizard(freeze/channeler) + barbarian(shockwave/vengeful) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/thorns/armor) + wizard(cold_snap/channeler/armor) + barbarian(roar/thorns) + fighter(shield_bash/undying) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/armor) + fighter(second_wind/undying/armor) + ranger(pinning/stalwart) + warlock(grasp/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/damage) + sorcerer(ffh/stalwart/armor) + cleric(purify/warded) + ranger(piercing/stalwart) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/armor) + fighter(second_wind/stalwart/damage) + rogue(dagger_toss/swift) + warlock(fear/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/movement) + ranger(piercing/stalwart/movement) + fighter(shield_bash/thorns) + rogue(dagger_toss/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + sorcerer(ffh/opportunist/armor) + wizard(cold_snap/stalwart) + warlock(fear/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/channeler/damage) + fighter(second_wind/undying/damage) + sorcerer(flame_jet/opportunist) + rogue(dagger_toss/swift) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/damage) + barbarian(shockwave/thorns/movement) + sorcerer(flame_jet/stalwart) + warlock(fear/siphon) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/stalwart/damage) + wizard(cold_snap/channeler/armor) + fighter(concussive/undying) + ranger(piercing/thorns) [kept_the_larder]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + wizard(cold_snap/stalwart/movement) + barbarian(whirlwind/vengeful) + cleric(purify/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/opportunist/armor) + fighter(second_wind/stalwart/damage) + sorcerer(ffh/opportunist) + wizard(blizzard/opportunist) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/armor) + cleric(heal/warded/movement) + fighter(shield_bash/undying) + sorcerer(flame_jet/undying) [fed_the_pack]",
+          "winRate": 0.8
+        },
+        {
+          "label": "warlock(fear/siphon/movement) + wizard(freeze/stalwart/armor) + rogue(dagger_toss/opportunist) + sorcerer(ignite/opportunist) [kept_the_larder]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose/vengeful/movement) + wizard(freeze/channeler/damage) + cleric(purify/stalwart) + ranger(longshot/thorns) [kept_the_larder]",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(second_wind/stalwart/damage) + warlock(fear/siphon/armor) + wizard(freeze/channeler) + cleric(ward/undying) [kept_the_larder]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(shield_bash/thorns/movement) + wizard(blizzard/opportunist/armor) + barbarian(whirlwind/vengeful) + cleric(ward/warded) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/thorns/movement) + fighter(concussive/thorns/damage) + warlock(fear/stalwart) + wizard(freeze/channeler) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/thorns/movement) + rogue(expose/vengeful/movement) + cleric(purify/stalwart) + warlock(drain/siphon) [kept_the_larder]",
+          "winRate": 0.7
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + wizard(cold_snap/channeler/armor) + sorcerer(flame_jet/undying) + rogue(expose/swift) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/undying/damage) + fighter(shield_bash/thorns/armor) + wizard(blizzard/channeler) + rogue(assassinate/swift) [fed_the_pack]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(piercing/stalwart/armor) + sorcerer(flame_jet/stalwart/armor) + rogue(expose/opportunist) + cleric(heal/warded) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/armor) + fighter(shield_bash/stalwart/movement) + sorcerer(ffh/stalwart) + barbarian(shockwave/vengeful) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/armor) + rogue(assassinate/swift/damage) + barbarian(roar/vengeful) + ranger(longshot/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/stalwart/damage) + barbarian(whirlwind/thorns/damage) + rogue(expose/opportunist) + ranger(piercing/stalwart) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/vengeful/armor) + ranger(piercing/thorns/armor) + cleric(heal/undying) + sorcerer(ffh/undying) [fed_the_pack]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/movement) + wizard(freeze/stalwart/damage) + cleric(purify/undying) + sorcerer(ffh/opportunist) [kept_the_larder]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/siphon/armor) + fighter(second_wind/thorns/damage) + wizard(freeze/stalwart) + cleric(heal/undying) [fed_the_pack]",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(assassinate/vengeful/armor) + cleric(heal/stalwart/damage) + barbarian(roar/stalwart) + fighter(shield_bash/stalwart) [kept_the_larder]",
+          "winRate": 1
+        }
+      ]
+    }
+  ]
+}

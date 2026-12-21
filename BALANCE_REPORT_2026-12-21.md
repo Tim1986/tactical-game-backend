@@ -304,3 +304,72 @@ Doctrine reminders: kill-all, boss and rooms fights respond to hp scale. Survive
 - No re-run at a higher sample for the outlier fights. The next step would be about 150 builds on just the flagged cells (Moonberry e4 and e9, Lantern e4, e8 and e10, Sealed Deep e2, e3, e4, e6 and e8) before touching anything.
 - UB at 60 builds and the others at 30 is not like-for-like.
 - Deaths per fight were not measured. `marginSurvivors` is the nearest proxy.
+
+---
+
+## Fixes applied, 2026-12-21 (branch `balance1221`)
+
+Same harness (150 builds x 10 games per cell). Outputs in `sim_out/2026-12-21c/` (`base/`, `r1/`..`r4/`, `run.sh`, `sum.py`, `boons.py`). Only per-fight campaign data and one Sealed Deep boon changed; UB, engine, classes and monsters untouched. Each change is logged as BAL-n in `../mobile/DECISIONS_FOR_REVIEW.md`.
+
+| Fight | Diff | Before | After | UB target | Change |
+|---|---|---|---|---|---|
+| Moonberry e4 | hard | 47 | 60 | e4b 64 | scale 1.20 -> 1.10 |
+| Moonberry e4 | nightmare | 19 | 30 | e4b 35 | scale 1.20 -> 1.10 |
+| Moonberry e9 | nightmare | 11 | 33 | 44 | nm wave r5 -> r6, marksman dropped |
+| Lantern e10 | easy | 65 | 88 | 91 | Nib HP 72 -> 96, wave r3 -> r4 |
+| Lantern e10 | medium | 62 | 77 | 74 | Nib HP 72 -> 96 (wave stays r3) |
+| Lantern e10 | hard | 30 | 52 | 55 | Nib HP, wave r4, scale 1.90 -> 2.00 |
+| Lantern e10 | nightmare | 14 | 33 | 35 | Nib HP, wave r4 |
+| Lantern e8 | hard / nm | 72 / 74 (22% walled) | unchanged | 82 / 63 | three tries reverted |
+| Sealed Deep e2 | medium | 62 | 77 | 78 | one archer -> skeleton_warrior |
+| Sealed Deep e2 | hard | 50 | 73 | 71 | scale 0.95 -> 0.85 |
+| Sealed Deep e3 | hard | 77 | 65 | 68 | scale 1.20 -> 1.30 |
+| Sealed Deep e3 | nightmare | 59 | 40 | 34 | scale 1.30 -> 1.45 |
+| Sealed Deep e4 | hard | 82 | 48 | 43 | scale 1.05 -> 1.32 |
+| Sealed Deep e4 | nightmare | 76 | 22 | 19 | scale 1.10 -> 1.50 |
+| Goblinopolis e2 | hard | 83 | 76 | 71 (med 80) | + bellrunner wave at r4 |
+| Goblinopolis e11 | nightmare | 63 | 51 | 35 (hard 67) | + nm-only wave at r3 |
+| Sealed Deep e10 | medium | 70 (pairs 52-89) | 79 (pairs 72-89) | gap | seal_her_out +6 -> +12 HP |
+
+### In plain words
+
+- Fixed and in band: Moonberry e4 (now close to its fork twin), Lantern e10 at every difficulty, Sealed Deep e2, e3 and e4, Goblinopolis e2 hard (now between medium and nightmare).
+- Better but still out: Moonberry e9 nightmare is 33, 11 under UB. The next step (a 6-round clock) jumped it to 63, above hard, so it was undone. Goblinopolis e11 nightmare is now clearly harder than hard (51 vs 67), but both are well above UB e11 (45/35); hard was not in scope.
+- Not fixed: Lantern e8. A longer clock did nothing, and moving the far tile or the warden made it harder for everyone and walled more builds. The wall follows the party: parties with a barbarian are never walled, cleric/sorcerer/rogue parties about a third of the time. It needs a design look, not a number. Left as it was.
+- Sealed Deep e10: the weak boon (seal_her_out) now gives +12 HP. The spread between boon paths fell from 37 points to 17. This also makes Sealed Deep e11 and e12 a little easier at medium (75 -> 81, 90 -> 95).
+- Ordering easy > medium > hard > nightmare holds in every changed fight.
+- Tests: `tsc` clean; vitest 779 pass. The 6 test files that fail in the worktree fail at import for lack of `.env` (DATABASE_URL); they pass on main. GFT-8 was updated to read the boon's HP value instead of a hard-coded 6.
+- Mobile engine not synced; nothing merged or pushed.
+
+### Lantern e8 redesign (owner "change it", 2026-12-21; BAL-12 to BAL-14)
+
+The fight now has two ways to win: hold both marks at once (as before) or kill the coalgate warden. Hard and nightmare hp scale went 1.20 -> 1.60, and nightmare got an extra early wave (scrapper + slinger at round 2).
+
+| Diff | Before mean / walled | After mean / walled | UB e8 |
+|---|---|---|---|
+| easy | 92 / 1% | 100 / 0% | 100 |
+| medium | 78 / 11% | 98 / 0% | 95 |
+| hard | 72 / 22% | 88 / 5% | 82 |
+| nightmare | 74 / 22% | 86 / 11% | 63 |
+
+Walled share by class in the party, before -> after. Hard: cleric 29 -> 7, rogue 30 -> 5, sorcerer 26 -> 6, wizard 23 -> 10, barbarian 1 -> 0. Nightmare: cleric 30 -> 16, rogue 24 -> 7, sorcerer 23 -> 16, wizard 28 -> 15, barbarian 0 -> 1.
+
+In plain words: the wall is mostly gone at easy, medium and hard, and hard is close to UB. Nightmare is still too easy (86 against 63). Every way I tried to make it harder (scale 2.0, a 5-round clock, the extra wave) brought walls back for slow parties before it moved the average much, so I stopped at the extra wave. Nightmare stays 2 points under hard, so the order holds, but only just.
+
+#### Nightmare follow-up (owner "try the untried ideas", BAL-15 to BAL-17)
+
+Nightmare only. Easy, medium and hard are as in `87793c9`.
+
+| Try | Nightmare mean / walled |
+|---|---|
+| start (87793c9) | 86 / 11% |
+| second warden instead of the scrapper | 94 / 6% (reverted) |
+| slinger on the near mark instead of the runner, round-2 wave kept | 48 / 41% |
+| slinger beside the warden instead of the scrapper | 94 / 6% |
+| **near-mark slinger, round-2 wave removed (scale 1.60, kept)** | **68 / 11%** |
+| same, scale 1.40 | 77 / 7% |
+| same, scale 1.50 (fails the difficulty-ordering test: nightmare HP below hard's 1.60) | 74 / 8% |
+
+Walled share by class at the kept setting (before -> after): barbarian 1 -> 14, cleric 16 -> 14, fighter 10 -> 16, ranger 11 -> 8, rogue 7 -> 13, sorcerer 16 -> 3, warlock 9 -> 8, wizard 15 -> 12.
+
+In plain words: the thing that bites is a shooter on the near mark (it pressures the marks, not the path). Nightmare now sits at 68, within 5 of UB e8 nightmare (63), with 11% of builds walled. The walls are now spread across all classes instead of landing on slow parties. Scale 1.50 gave 74 / 8%, but the difficulty-ordering test forbids nightmare HP below hard's 1.60, so 1.60 stays. Party start positions and blockers have no per-difficulty setting, so they would change every difficulty. I did not try them. Closer tiles would only make it easier.

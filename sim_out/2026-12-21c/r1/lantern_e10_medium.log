@@ -1,0 +1,15 @@
+The Lantern of Elmsworth — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 654a5e7aaa1e
+
+  e10 medium     mean  77%  median  80%  walls 3%  
+
+shard done in 4.8 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e10  L9  medium        150   80%    75%>=65%   35%  <= 80%    3%  OK
+
+✓ every cell passes (enough good teams win it, the median team cannot walk it, no wall)
+
+JSON written: sim_out/2026-12-21c/r1/lantern_e10_medium.json

@@ -1,0 +1,18 @@
+The Sealed Deep — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 0d3a30ff6728
+
+  e4 hard       mean  28%  median  10%  walls 31%  ⚠
+
+shard done in 3.9 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e4   L4  hard          150   10%    30%>=45%   20%  <= 65%   31%  ⚠ WALLS  ⚠ bimodal
+       └ walled   0%  warlock(drain/opportunist) + rogue(assassinate/opportunist) + sorcerer(ignite) + ranger(longshot)
+       └ walled   0%  cleric(purify/stalwart) + barbarian(shockwave/vengeful) + wizard(freeze) + rogue(assassinate)
+       └ walled   0%  wizard(cold_snap/stalwart) + ranger(pinning/opportunist) + fighter(second_wind) + rogue(dagger_toss)
+
+⚠ 1 cell(s) failing: e4/hard(WALLS)
+
+JSON written: sim_out/2026-12-21c/r1/sealeddeep_e4_hard.json

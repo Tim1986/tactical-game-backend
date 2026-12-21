@@ -311,7 +311,8 @@ export const sealedDeepCampaign: CampaignDefinition = {
       // (sweep: melee 17-48 at every offset). Easy and medium meet one.
       enemiesByDifficulty: {
         easy: ['skeleton_archer', 'skeleton_warrior', 'zombie', 'skeleton_warrior'],
-        medium: ['skeleton_archer', 'skeleton_archer', 'zombie', 'skeleton_warrior'],
+        // BAL-5 (2026-12-21): medium one archer softer (now the easy roster; scale separates them).
+        medium: ['skeleton_archer', 'skeleton_warrior', 'zombie', 'skeleton_warrior'],
       },
       // spreadSweep -1 (2026-09-01): archers a step higher on the rubble —
       // ranged 43 -> 87; every floor held.
@@ -329,7 +330,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       // the biggest HP pool. Nightmare sits BELOW the naive 1.57 read for 30%,
       // because the archers' acBonus and the zombies' hpBonus already add
       // difficulty that this scale curve does not contain.
-      hpScaleOverride: { easy: 0.70, medium: 0.80, hard: 0.95, nightmare: 1.05 },
+      hpScaleOverride: { easy: 0.70, medium: 0.80, hard: 0.85, nightmare: 1.05 }, // BAL-5b (2026-12-21): hard 0.95 -> 0.85
     },
 
     // e3 — Whistle in the Dark (protect). The first survivor found, huddled
@@ -374,7 +375,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       // 1.38 splits them: 1.35 rides the band's top edge where noise flips the
       // verdict, and 1.55 breaches the wall cap outright.
       // TUNE-D1 (2026-09-02): from the D1 battery + tuner; SEALEDDEEP_DESIGN_PASS.md. The +1 sweep plus a raised ladder overshot (medium 62 with 18% walled, nightmare 8).
-      hpScaleOverride: { easy: 1.00, medium: 1.10, hard: 1.20, nightmare: 1.30 },
+      hpScaleOverride: { easy: 1.00, medium: 1.10, hard: 1.30, nightmare: 1.45 }, // BAL-6 (2026-12-21): hard 1.20 -> 1.30, nm 1.30 -> 1.45
     },
 
     // e4 — The Censer Hall (hazard). Fire-tile grid from tipped censers.
@@ -470,7 +471,7 @@ export const sealedDeepCampaign: CampaignDefinition = {
       // took this cell from 53-pt archetype spread to 7); another scale walk
       // will just rediscover this table.
       // TUNE-D1 (2026-09-02): from the D1 battery + tuner; SEALEDDEEP_DESIGN_PASS.md. Medium/hard walls 19/27%.
-      hpScaleOverride: { easy: 0.87, medium: 0.90, hard: 1.05, nightmare: 1.10 },
+      hpScaleOverride: { easy: 0.87, medium: 0.90, hard: 1.32, nightmare: 1.50 }, // BAL-7 (2026-12-21): hard 1.05 -> 1.32, nm 1.10 -> 1.50
     },
 
     // e5 — What Walks Through Walls (survive). Wraiths/specter get `phasing`
@@ -1174,8 +1175,8 @@ export const sealedDeepCampaign: CampaignDefinition = {
     },
     seal_her_out: {
       slug: 'seal_her_out', name: 'A Proper Rest',
-      description: 'Without the warden\'s ward to lean on, the party rests properly instead — +6 max HP for the rest of the run.',
-      effects: { partyMaxHp: 6 },
+      description: 'Without the warden\'s ward to lean on, the party rests properly instead — +12 max HP for the rest of the run.',
+      effects: { partyMaxHp: 12 }, // BAL-11 (2026-12-21): 6 -> 12, e10 boon gap
     },
     swift_footing: {
       slug: 'swift_footing', name: 'Light on Bone',

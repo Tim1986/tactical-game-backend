@@ -656,10 +656,14 @@ export const lanternCampaign: CampaignDefinition = {
           // taking a mark costs standing in reach of a bash, not killing a
           // 62-HP wall first.
           tiles: [{ x: 1, y: 4 }, { x: 6, y: 4 }],
-        }],
+        },
+        // BAL-12 (2026-12-21): second way to win: drop the warden. Slow parties were walled by the race alone.
+        { kind: 'units_dead', enemyKeys: ['coalgate_warden'] }],
         loss: [{ kind: 'round_reached', round: 7, roundByDifficulty: { easy: 8, hard: 6, nightmare: 6 } }],
       },
       enemies: ['coalgate_warden', 'goblin_scrapper', 'goblin_slinger', 'wolfpelt_runner'],
+      // BAL-16 (2026-12-21): nightmare: a second slinger on the near mark instead of the runner.
+      enemiesByDifficulty: { nightmare: ['coalgate_warden', 'goblin_scrapper', 'goblin_slinger', 'goblin_slinger'] },
       // R2: warden ON (7,4) turned the hold into "kill a 62-HP AC-12 wall in
       // 7 rounds" — ranged 100%, melee 32%. He now stands BESIDE the mark and
       // bashes whoever takes it; the runner likewise off the near one.
@@ -678,6 +682,7 @@ export const lanternCampaign: CampaignDefinition = {
           trigger: { on: 'round', round: 4 },
           difficulties: ['hard', 'nightmare'],
         },
+        // BAL-14 nightmare round-2 wave removed by BAL-16 (the near-mark slinger replaces it).
       ],
       playerPlacement: [{ x: 3, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 3 }, { x: 4, y: 4 }],
       goals: [
@@ -689,7 +694,7 @@ export const lanternCampaign: CampaignDefinition = {
       // top of two extra bodies double-charges the same tier.
       // TUNE-D1: objective cell — floors only. Nightmare's third mark removed (22% walls, ranged 7 / balanced 0).
       // TUNE-C1 (2026-09-02): second pass from the confirm battery; LANTERN_BALANCE_NOTES §8. Objective, floor-only: walls 4-13% are inside every cap. Clocks tightened one notch for texture.
-      hpScaleOverride: { easy: 0.84, medium: 1.10, hard: 1.20, nightmare: 1.20 },
+      hpScaleOverride: { easy: 0.84, medium: 1.10, hard: 1.60, nightmare: 1.60 }, // BAL-13 (2026-12-21): hard/nm 1.20 -> 1.60 (nm may not sit below hard: difficultyOrdering test) (the kill route made scale live)
     },
 
     // e9 — The Dark Between (survive). NEW, and the campaign's THESIS FIGHT:
@@ -768,7 +773,7 @@ export const lanternCampaign: CampaignDefinition = {
           // stand in the scrum — the flavor (a cook in stolen kitchen plate,
           // swinging a pan) is doing real mechanical work here.
           name: 'Nib the Cook', baseClass: 'cleric',
-          maxHealth: 72, armorClass: 12, movementRange: 3,
+          maxHealth: 96, armorClass: 12, movementRange: 3, // BAL-3 (2026-12-21): 72 -> 96, walled at every tier
           abilities: ['mace', 'heal'],
           behavior: { mode: 'follow' },
           placement: { x: 1, y: 4 },
@@ -798,7 +803,14 @@ export const lanternCampaign: CampaignDefinition = {
         {
           enemies: ['wolfpelt_runner', 'goblin_scrapper'],
           placement: [{ x: 0, y: 3 }, { x: 0, y: 5 }],
+          trigger: { on: 'round', round: 4 }, // BAL-3b (2026-12-21): r3 -> r4 (medium keeps r3, below)
+          difficulties: ['easy', 'hard', 'nightmare'],
+        },
+        {
+          enemies: ['wolfpelt_runner', 'goblin_scrapper'],
+          placement: [{ x: 0, y: 3 }, { x: 0, y: 5 }],
           trigger: { on: 'round', round: 3 },
+          difficulties: ['medium'],
         },
       ],
       playerPlacement: [{ x: 1, y: 3 }, { x: 0, y: 4 }, { x: 1, y: 5 }, { x: 0, y: 2 }],
@@ -807,7 +819,7 @@ export const lanternCampaign: CampaignDefinition = {
       ],
       // TOO EASY at easy/medium/hard in battery 1 (95/76/72% mean).
       // TUNE-D1 (2026-09-02): campaignTune ladder, reconciled monotonic; see LANTERN_BALANCE_NOTES §7.
-      hpScaleOverride: { easy: 1.50, medium: 1.60, hard: 1.90, nightmare: 2.20 },
+      hpScaleOverride: { easy: 1.50, medium: 1.60, hard: 2.00, nightmare: 2.20 }, // BAL-3c (2026-12-21): hard 1.90 -> 2.00
     },
 
     // e11 — The Undervault (rooms). NEW. Two rooms: the cold hall where the

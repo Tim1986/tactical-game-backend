@@ -1,0 +1,4 @@
+lantern e8 easy
+lantern e8 medium
+lantern e8 hard
+lantern e8 nightmare

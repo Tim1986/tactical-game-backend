@@ -1,0 +1,15 @@
+The Sealed Deep — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 0d3a30ff6728
+
+  e12 medium     mean  95%  median 100%  walls 0%  ⚠
+
+shard done in 5.7 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e12  L10 medium        150  100%    97%>=65%   35%  <= 80%    0%  ⚠ TOO EASY
+
+⚠ 1 cell(s) failing: e12/medium(TOO EASY)
+
+JSON written: sim_out/2026-12-21c/r1/sealeddeep_e12_medium.json

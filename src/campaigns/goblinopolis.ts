@@ -330,6 +330,8 @@ export const goblinopolisCampaign: CampaignDefinition = {
       waves: [
         { enemies: ['wet_boot_looter', 'bluecap_scout'], placement: [{ x: 4, y: 1 }, { x: 4, y: 6 }], trigger: { on: 'round', round: 2 } },
         { enemies: ['bellrunner'], placement: [{ x: 4, y: 4 }], trigger: { on: 'round', round: 3 }, difficulties: ['nightmare'] },
+        // BAL-9 (2026-12-21): hard gets the same runner, one round later.
+        { enemies: ['bellrunner'], placement: [{ x: 4, y: 4 }], trigger: { on: 'round', round: 4 }, difficulties: ['hard'] },
       ],
       playerPlacement: [{ x: 1, y: 3 }, { x: 2, y: 4 }, { x: 1, y: 5 }, { x: 0, y: 4 }],
       goals: [
@@ -726,6 +728,8 @@ export const goblinopolisCampaign: CampaignDefinition = {
         { enemies: ['kettlehelm_orc', 'mudboot_bruiser'], placement: [{ x: 0, y: 2 }, { x: 0, y: 5 }], trigger: { on: 'round', round: 4 } },
         // Hard and nightmare: the stair is also watched from ABOVE.
         { enemies: ['bluecap_pathfinder', 'bluecap_scout'], placement: [{ x: 6, y: 1 }, { x: 6, y: 6 }], trigger: { on: 'round', round: 3 }, difficulties: ['hard', 'nightmare'] },
+        // BAL-10 (2026-12-21): nightmare-only third wave; scale was inert (nm 63 vs hard 67).
+        { enemies: ['kettlehelm_orc', 'bluecap_pathfinder'], placement: [{ x: 6, y: 0 }, { x: 6, y: 7 }], trigger: { on: 'round', round: 3 }, difficulties: ['nightmare'] },
       ],
       playerPlacement: [{ x: 1, y: 3 }, { x: 1, y: 4 }, { x: 0, y: 3 }, { x: 0, y: 4 }],
       goals: [
