@@ -58,15 +58,15 @@ describe('/entitlements', () => {
     expect((await request(app).get('/entitlements')).status).toBe(401);
   });
   it('lists owned products', async () => {
-    handler = () => ({ rows: [{ product_id: 'full_version', source: 'qa', granted_at: '2026-12-21' }] });
+    handler = () => ({ rows: [{ product_id: 'full_unlock', source: 'qa', granted_at: '2026-12-21' }] });
     const r = await request(app).get('/entitlements').set('Authorization', auth);
-    expect(r.body.data.entitlements).toEqual([{ productId: 'full_version', source: 'qa', grantedAt: '2026-12-21' }]);
+    expect(r.body.data.entitlements).toEqual([{ productId: 'full_unlock', source: 'qa', grantedAt: '2026-12-21' }]);
     expect(calls[0].params).toEqual([USER]);
   });
   it('qa-grant is 404 unless the server flag is on', async () => {
-    expect((await request(app).post('/entitlements/qa-grant').set('Authorization', auth).send({ productId: 'full_version' })).status).toBe(404);
+    expect((await request(app).post('/entitlements/qa-grant').set('Authorization', auth).send({ productId: 'full_unlock' })).status).toBe(404);
     process.env.QA_ENTITLEMENT_GRANTS = '1';
-    const r = await request(app).post('/entitlements/qa-grant').set('Authorization', auth).send({ productId: 'full_version' });
+    const r = await request(app).post('/entitlements/qa-grant').set('Authorization', auth).send({ productId: 'full_unlock' });
     expect(r.status).toBe(200);
     expect(calls[0].sql).toMatch(/INSERT INTO entitlements/);
   });
