@@ -1,0 +1,15 @@
+The Sealed Deep — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 7782431badbb
+
+  e8 easy       mean  82%  median  90%  walls 6%  
+
+shard done in 9.0 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e8   L7  easy          150   90%    75%>=80%   50%  <= 95%    6%  OK
+
+✓ every cell passes (enough good teams win it, the median team cannot walk it, no wall)
+
+JSON written: sim_out/2026-12-21b/sealeddeep_e8_easy.json

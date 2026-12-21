@@ -1,0 +1,15 @@
+The Moonberry Masquerade — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 7097fffff83a
+
+  e9 hard       mean  54%  median  60%  walls 6%  
+
+shard done in 7.4 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e9   L8  hard          150   60%    61%>=45%   20%  <= 65%    6%  OK
+
+✓ every cell passes (enough good teams win it, the median team cannot walk it, no wall)
+
+JSON written: sim_out/2026-12-21b/moonberry_e9_hard.json

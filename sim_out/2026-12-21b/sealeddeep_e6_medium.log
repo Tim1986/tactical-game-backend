@@ -1,0 +1,18 @@
+The Sealed Deep — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 7782431badbb
+
+  e6 medium     mean  62%  median  70%  walls 19%  ⚠
+
+shard done in 6.6 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e6   L5  medium        150   70%    51%>=65%   35%  <= 80%   19%  ⚠ WALLS
+       └ walled   0%  ranger(longshot/thorns) + fighter(concussive/thorns) + sorcerer(flame_jet/stalwart) + wizard(freeze/stalwart)
+       └ walled   0%  rogue(assassinate/vengeful) + fighter(second_wind/stalwart) + barbarian(shockwave/thorns) + warlock(drain/stalwart)
+       └ walled   0%  cleric(heal/undying) + wizard(freeze/stalwart) + rogue(expose/swift) + sorcerer(flame_jet/undying)
+
+⚠ 1 cell(s) failing: e6/medium(WALLS)
+
+JSON written: sim_out/2026-12-21b/sealeddeep_e6_medium.json

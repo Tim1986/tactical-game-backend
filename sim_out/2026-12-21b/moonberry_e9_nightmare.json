@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "campaign": "moonberry",
+    "contentHash": "7097fffff83a",
+    "games": 10,
+    "builds": 150,
+    "shard": 0,
+    "shards": 1
+  },
+  "rows": [
+    {
+      "campaign": "moonberry",
+      "encounter": "e9",
+      "difficulty": "nightmare",
+      "level": 8,
+      "builds": [
+        {
+          "label": "cleric(heal/warded/damage) + barbarian(whirlwind/vengeful/damage) + warlock(grasp/opportunist/damage) + ranger(longshot/thorns/armor) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/damage) + fighter(second_wind/undying/damage) + ranger(longshot/thorns/damage) + sorcerer(flame_jet/undying/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/movement) + fighter(concussive/undying/movement) + cleric(ward/undying/damage) + warlock(drain/opportunist/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ffh/undying/damage) + ranger(pinning/stalwart/damage) + cleric(heal/warded/armor) + rogue(assassinate/vengeful/damage) [forgers_papers]",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(concussive/thorns/movement) + barbarian(roar/thorns/movement) + warlock(fear/siphon/movement) + ranger(pinning/thorns/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(grasp/opportunist/movement) + barbarian(whirlwind/stalwart/armor) + wizard(freeze/opportunist/damage) + cleric(purify/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/movement) + barbarian(shockwave/thorns/damage) + cleric(heal/warded/movement) + fighter(concussive/stalwart/armor) [gondoliers_route]",
+          "winRate": 0.6
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/movement) + wizard(freeze/stalwart/armor) + rogue(assassinate/opportunist/armor) + fighter(second_wind/stalwart/movement) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "ranger(longshot/opportunist/damage) + warlock(fear/opportunist/damage) + rogue(dagger_toss/vengeful/movement) + wizard(cold_snap/channeler/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/armor) + warlock(grasp/siphon/damage) + fighter(shield_bash/stalwart/armor) + barbarian(roar/vengeful/armor) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(heal/warded/armor) + warlock(grasp/siphon/movement) + wizard(cold_snap/channeler/armor) + sorcerer(flame_jet/undying/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(freeze/stalwart/movement) + fighter(shield_bash/thorns/movement) + cleric(purify/stalwart/movement) + barbarian(shockwave/stalwart/armor) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(expose/opportunist/damage) + ranger(pinning/opportunist/movement) + wizard(cold_snap/opportunist/damage) + fighter(shield_bash/stalwart/movement) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(fear/siphon/movement) + rogue(dagger_toss/opportunist/damage) + fighter(concussive/stalwart/armor) + cleric(heal/warded/movement) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(grasp/stalwart/movement) + rogue(expose/vengeful/armor) + sorcerer(flame_jet/stalwart/damage) + fighter(second_wind/thorns/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(second_wind/stalwart/armor) + warlock(grasp/siphon/armor) + sorcerer(ignite/stalwart/movement) + barbarian(shockwave/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + rogue(expose/opportunist/damage) + barbarian(roar/vengeful/damage) + ranger(piercing/stalwart/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(roar/vengeful/movement) + rogue(dagger_toss/swift/armor) + sorcerer(ignite/opportunist/armor) + cleric(purify/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(piercing/opportunist/damage) + rogue(assassinate/swift/movement) + sorcerer(flame_jet/opportunist/movement) + cleric(purify/stalwart/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(ward/warded/armor) + fighter(concussive/stalwart/movement) + ranger(pinning/thorns/damage) + sorcerer(ffh/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/damage) + cleric(heal/undying/movement) + ranger(longshot/opportunist/damage) + barbarian(shockwave/thorns/damage) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + wizard(freeze/channeler/armor) + ranger(longshot/thorns/damage) + fighter(second_wind/undying/armor) [forgers_papers]",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(longshot/stalwart/armor) + warlock(drain/opportunist/damage) + fighter(concussive/undying/damage) + cleric(heal/warded/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + barbarian(roar/stalwart/movement) + wizard(cold_snap/opportunist/damage) + fighter(second_wind/stalwart/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/movement) + cleric(ward/warded/armor) + wizard(freeze/stalwart/movement) + rogue(expose/swift/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + wizard(blizzard/opportunist/movement) + warlock(drain/opportunist/damage) + cleric(purify/stalwart/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(heal/undying/movement) + ranger(pinning/stalwart/movement) + sorcerer(flame_jet/stalwart/damage) + rogue(expose/swift/armor) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "fighter(second_wind/thorns/movement) + rogue(expose/vengeful/damage) + ranger(pinning/stalwart/movement) + warlock(grasp/opportunist/damage) [forgers_papers]",
+          "winRate": 0.3
+        },
+        {
+          "label": "ranger(longshot/opportunist/movement) + wizard(cold_snap/stalwart/movement) + rogue(assassinate/swift/damage) + sorcerer(ffh/opportunist/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ffh/undying/movement) + warlock(grasp/stalwart/damage) + ranger(piercing/stalwart/movement) + rogue(expose/vengeful/movement) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(shockwave/stalwart/movement) + cleric(heal/stalwart/damage) + rogue(assassinate/opportunist/armor) + warlock(grasp/stalwart/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + cleric(heal/stalwart/movement) + ranger(pinning/thorns/armor) + wizard(cold_snap/channeler/damage) [forgers_papers]",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(heal/warded/damage) + warlock(grasp/siphon/armor) + barbarian(shockwave/stalwart/movement) + wizard(cold_snap/opportunist/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/damage) + fighter(concussive/thorns/damage) + barbarian(roar/vengeful/damage) + wizard(freeze/opportunist/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(dagger_toss/swift/damage) + sorcerer(ffh/stalwart/damage) + ranger(longshot/thorns/armor) + warlock(grasp/opportunist/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/armor) + warlock(fear/stalwart/damage) + wizard(freeze/channeler/damage) + ranger(longshot/opportunist/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ffh/undying/armor) + rogue(dagger_toss/swift/movement) + wizard(blizzard/stalwart/movement) + warlock(drain/stalwart/armor) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "fighter(concussive/stalwart/armor) + wizard(blizzard/stalwart/armor) + ranger(longshot/opportunist/damage) + rogue(expose/opportunist/movement) [gondoliers_route]",
+          "winRate": 0.3
+        },
+        {
+          "label": "ranger(longshot/stalwart/movement) + fighter(concussive/undying/movement) + cleric(ward/stalwart/damage) + sorcerer(flame_jet/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(concussive/thorns/armor) + rogue(dagger_toss/vengeful/damage) + barbarian(shockwave/stalwart/movement) + cleric(purify/warded/movement) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(piercing/stalwart/armor) + rogue(dagger_toss/swift/armor) + wizard(cold_snap/channeler/movement) + warlock(grasp/stalwart/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(ward/warded/armor) + barbarian(shockwave/thorns/armor) + fighter(second_wind/thorns/movement) + rogue(dagger_toss/opportunist/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + cleric(heal/warded/movement) + rogue(expose/vengeful/damage) + ranger(longshot/opportunist/armor) [forgers_papers]",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(heal/undying/damage) + wizard(blizzard/channeler/damage) + barbarian(shockwave/vengeful/movement) + ranger(piercing/stalwart/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(piercing/thorns/damage) + warlock(drain/opportunist/damage) + fighter(second_wind/thorns/movement) + rogue(assassinate/opportunist/damage) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "ranger(longshot/opportunist/movement) + wizard(freeze/stalwart/armor) + sorcerer(ffh/opportunist/damage) + barbarian(shockwave/thorns/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(fear/opportunist/movement) + fighter(shield_bash/undying/movement) + barbarian(roar/stalwart/damage) + ranger(pinning/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(heal/undying/damage) + sorcerer(flame_jet/opportunist/damage) + rogue(dagger_toss/opportunist/damage) + warlock(drain/opportunist/damage) [gondoliers_route]",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + sorcerer(ffh/opportunist/movement) + barbarian(roar/stalwart/armor) + ranger(pinning/stalwart/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/armor) + cleric(heal/warded/damage) + barbarian(roar/vengeful/damage) + sorcerer(flame_jet/undying/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(fear/stalwart/armor) + rogue(dagger_toss/opportunist/armor) + sorcerer(flame_jet/stalwart/damage) + ranger(longshot/opportunist/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(drain/opportunist/movement) + cleric(ward/warded/damage) + rogue(dagger_toss/vengeful/damage) + sorcerer(flame_jet/undying/damage) [forgers_papers]",
+          "winRate": 0.6
+        },
+        {
+          "label": "fighter(concussive/undying/movement) + rogue(dagger_toss/swift/movement) + cleric(heal/warded/armor) + wizard(cold_snap/opportunist/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(purify/undying/damage) + rogue(dagger_toss/swift/movement) + sorcerer(ignite/opportunist/armor) + fighter(concussive/undying/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(roar/thorns/armor) + warlock(drain/opportunist/damage) + fighter(concussive/undying/armor) + rogue(dagger_toss/swift/movement) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "rogue(expose/swift/armor) + sorcerer(ffh/opportunist/movement) + cleric(heal/warded/movement) + wizard(freeze/opportunist/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(grasp/siphon/armor) + wizard(freeze/channeler/damage) + ranger(piercing/stalwart/movement) + rogue(expose/vengeful/movement) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(second_wind/thorns/damage) + barbarian(whirlwind/stalwart/damage) + ranger(longshot/stalwart/damage) + cleric(ward/stalwart/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/damage) + wizard(cold_snap/opportunist/armor) + ranger(longshot/stalwart/damage) + cleric(purify/warded/damage) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(grasp/siphon/movement) + sorcerer(flame_jet/opportunist/damage) + ranger(pinning/stalwart/movement) + cleric(ward/warded/movement) [gondoliers_route]",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(drain/opportunist/armor) + fighter(shield_bash/thorns/damage) + barbarian(roar/thorns/damage) + rogue(dagger_toss/opportunist/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(expose/vengeful/movement) + wizard(freeze/opportunist/movement) + fighter(concussive/thorns/damage) + barbarian(shockwave/stalwart/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + wizard(cold_snap/stalwart/movement) + cleric(purify/stalwart/damage) + fighter(concussive/undying/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/armor) + cleric(ward/stalwart/damage) + warlock(grasp/siphon/movement) + barbarian(shockwave/vengeful/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/movement) + fighter(shield_bash/undying/damage) + sorcerer(ignite/opportunist/armor) + wizard(freeze/opportunist/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(cold_snap/channeler/armor) + sorcerer(ffh/undying/armor) + cleric(purify/stalwart/movement) + fighter(shield_bash/thorns/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(roar/thorns/movement) + fighter(second_wind/undying/damage) + cleric(purify/undying/damage) + warlock(fear/stalwart/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/armor) + sorcerer(ignite/opportunist/movement) + fighter(concussive/undying/armor) + wizard(freeze/stalwart/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(longshot/thorns/armor) + fighter(shield_bash/thorns/damage) + warlock(drain/stalwart/damage) + sorcerer(flame_jet/opportunist/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(freeze/channeler/armor) + rogue(expose/opportunist/damage) + warlock(fear/siphon/armor) + fighter(shield_bash/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(pinning/stalwart/movement) + wizard(cold_snap/stalwart/damage) + barbarian(whirlwind/vengeful/movement) + rogue(assassinate/vengeful/movement) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/damage) + fighter(second_wind/thorns/armor) + wizard(blizzard/stalwart/movement) + rogue(dagger_toss/vengeful/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/damage) + barbarian(roar/stalwart/movement) + cleric(purify/undying/damage) + ranger(pinning/stalwart/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(shield_bash/thorns/armor) + rogue(assassinate/vengeful/armor) + sorcerer(ignite/opportunist/movement) + ranger(longshot/thorns/armor) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/damage) + fighter(second_wind/thorns/armor) + rogue(assassinate/opportunist/armor) + warlock(grasp/opportunist/armor) [forgers_papers]",
+          "winRate": 0.3
+        },
+        {
+          "label": "cleric(heal/undying/armor) + rogue(assassinate/opportunist/damage) + warlock(fear/stalwart/movement) + fighter(shield_bash/stalwart/armor) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(ward/stalwart/armor) + wizard(blizzard/channeler/damage) + warlock(drain/stalwart/movement) + fighter(shield_bash/undying/armor) [forgers_papers]",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(longshot/thorns/movement) + sorcerer(ignite/undying/armor) + barbarian(roar/thorns/damage) + rogue(dagger_toss/opportunist/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(fear/stalwart/damage) + ranger(pinning/thorns/movement) + wizard(freeze/channeler/movement) + cleric(ward/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(blizzard/channeler/damage) + cleric(purify/stalwart/armor) + sorcerer(ffh/stalwart/armor) + ranger(piercing/opportunist/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/armor) + sorcerer(flame_jet/opportunist/armor) + warlock(fear/siphon/damage) + fighter(second_wind/thorns/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(blizzard/opportunist/movement) + sorcerer(ignite/opportunist/armor) + cleric(heal/warded/movement) + rogue(assassinate/opportunist/armor) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(ward/stalwart/armor) + barbarian(whirlwind/vengeful/damage) + wizard(cold_snap/stalwart/movement) + warlock(drain/stalwart/damage) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/movement) + barbarian(shockwave/thorns/movement) + wizard(blizzard/channeler/armor) + fighter(concussive/undying/armor) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(shield_bash/undying/damage) + barbarian(whirlwind/stalwart/armor) + rogue(dagger_toss/swift/movement) + ranger(pinning/thorns/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/damage) + barbarian(shockwave/thorns/armor) + ranger(longshot/stalwart/movement) + fighter(shield_bash/undying/movement) [gondoliers_route]",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(blizzard/opportunist/movement) + cleric(ward/warded/armor) + warlock(grasp/opportunist/damage) + barbarian(whirlwind/vengeful/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/movement) + warlock(grasp/opportunist/armor) + wizard(blizzard/stalwart/movement) + cleric(heal/warded/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(grasp/opportunist/armor) + sorcerer(ffh/opportunist/armor) + fighter(second_wind/undying/movement) + wizard(blizzard/channeler/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/damage) + rogue(dagger_toss/vengeful/damage) + fighter(concussive/stalwart/damage) + ranger(piercing/opportunist/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/armor) + sorcerer(flame_jet/stalwart/armor) + wizard(blizzard/opportunist/movement) + warlock(fear/opportunist/armor) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(ward/undying/armor) + barbarian(whirlwind/stalwart/armor) + ranger(piercing/stalwart/damage) + warlock(grasp/opportunist/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(cold_snap/opportunist/movement) + fighter(concussive/thorns/movement) + sorcerer(flame_jet/opportunist/damage) + cleric(purify/undying/armor) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/movement) + cleric(purify/warded/movement) + ranger(piercing/thorns/armor) + wizard(blizzard/channeler/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(longshot/opportunist/armor) + rogue(assassinate/swift/armor) + wizard(freeze/stalwart/armor) + sorcerer(ignite/stalwart/damage) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(heal/undying/armor) + ranger(pinning/thorns/movement) + barbarian(shockwave/vengeful/armor) + wizard(freeze/stalwart/movement) [forgers_papers]",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/damage) + sorcerer(ignite/undying/movement) + wizard(freeze/opportunist/damage) + ranger(longshot/thorns/damage) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(ward/undying/armor) + sorcerer(ffh/undying/damage) + rogue(assassinate/opportunist/damage) + barbarian(roar/thorns/armor) [gondoliers_route]",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(ward/undying/armor) + warlock(grasp/siphon/damage) + barbarian(whirlwind/vengeful/damage) + sorcerer(flame_jet/stalwart/movement) [forgers_papers]",
+          "winRate": 0.3
+        },
+        {
+          "label": "sorcerer(ffh/undying/movement) + fighter(second_wind/thorns/damage) + rogue(expose/swift/armor) + cleric(purify/warded/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + rogue(assassinate/opportunist/damage) + cleric(ward/stalwart/movement) + fighter(concussive/thorns/armor) [gondoliers_route]",
+          "winRate": 0.5
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/damage) + ranger(longshot/opportunist/damage) + cleric(heal/undying/movement) + rogue(expose/swift/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(assassinate/vengeful/damage) + fighter(shield_bash/stalwart/damage) + wizard(blizzard/opportunist/armor) + sorcerer(flame_jet/opportunist/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "wizard(freeze/stalwart/movement) + sorcerer(ignite/opportunist/armor) + cleric(heal/warded/movement) + barbarian(roar/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(purify/undying/movement) + barbarian(whirlwind/thorns/armor) + rogue(assassinate/vengeful/damage) + warlock(grasp/siphon/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(ward/stalwart/movement) + ranger(piercing/thorns/armor) + sorcerer(ffh/undying/armor) + rogue(assassinate/opportunist/movement) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + fighter(second_wind/stalwart/armor) + sorcerer(ignite/undying/damage) + barbarian(shockwave/vengeful/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(ward/stalwart/damage) + barbarian(shockwave/thorns/movement) + rogue(expose/opportunist/movement) + sorcerer(flame_jet/opportunist/movement) [gondoliers_route]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(drain/siphon/damage) + sorcerer(flame_jet/stalwart/armor) + rogue(dagger_toss/opportunist/damage) + barbarian(whirlwind/thorns/damage) [gondoliers_route]",
+          "winRate": 0.3
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + barbarian(whirlwind/stalwart/armor) + cleric(purify/warded/armor) + wizard(cold_snap/opportunist/damage) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(concussive/undying/damage) + wizard(freeze/channeler/armor) + cleric(purify/warded/armor) + warlock(drain/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(drain/opportunist/damage) + barbarian(whirlwind/stalwart/armor) + ranger(piercing/stalwart/armor) + rogue(dagger_toss/swift/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(heal/warded/movement) + warlock(drain/opportunist/armor) + ranger(piercing/opportunist/armor) + rogue(dagger_toss/swift/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(heal/warded/damage) + sorcerer(ffh/undying/movement) + ranger(piercing/thorns/movement) + barbarian(roar/thorns/damage) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(expose/opportunist/movement) + sorcerer(ignite/stalwart/damage) + fighter(second_wind/thorns/armor) + ranger(pinning/opportunist/damage) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/armor) + barbarian(whirlwind/vengeful/damage) + ranger(piercing/opportunist/movement) + fighter(second_wind/undying/movement) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + fighter(shield_bash/stalwart/damage) + sorcerer(ignite/stalwart/armor) + ranger(pinning/stalwart/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + wizard(freeze/stalwart/damage) + cleric(ward/undying/damage) + sorcerer(ffh/stalwart/damage) [forgers_papers]",
+          "winRate": 0.5
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/armor) + ranger(pinning/thorns/damage) + fighter(second_wind/undying/movement) + wizard(cold_snap/opportunist/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(concussive/stalwart/damage) + barbarian(shockwave/vengeful/armor) + ranger(piercing/opportunist/armor) + rogue(expose/vengeful/damage) [gondoliers_route]",
+          "winRate": 0.2
+        },
+        {
+          "label": "warlock(fear/opportunist/movement) + fighter(concussive/thorns/armor) + sorcerer(flame_jet/stalwart/damage) + ranger(longshot/thorns/movement) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/movement) + ranger(longshot/opportunist/armor) + rogue(dagger_toss/vengeful/movement) + barbarian(roar/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/armor) + barbarian(roar/thorns/armor) + fighter(shield_bash/undying/armor) + cleric(heal/undying/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(pinning/opportunist/movement) + fighter(concussive/undying/movement) + rogue(expose/opportunist/movement) + warlock(fear/siphon/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(concussive/stalwart/armor) + rogue(assassinate/vengeful/damage) + cleric(ward/warded/armor) + barbarian(whirlwind/thorns/armor) [forgers_papers]",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(blizzard/channeler/armor) + cleric(heal/undying/armor) + sorcerer(ignite/stalwart/armor) + barbarian(roar/thorns/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + barbarian(whirlwind/thorns/damage) + wizard(freeze/stalwart/movement) + rogue(assassinate/swift/armor) [forgers_papers]",
+          "winRate": 0.3
+        },
+        {
+          "label": "ranger(piercing/opportunist/movement) + barbarian(shockwave/vengeful/movement) + cleric(ward/undying/armor) + warlock(drain/opportunist/armor) [forgers_papers]",
+          "winRate": 0.4
+        },
+        {
+          "label": "fighter(shield_bash/undying/armor) + sorcerer(flame_jet/stalwart/damage) + cleric(ward/warded/armor) + barbarian(shockwave/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(pinning/stalwart/damage) + warlock(grasp/siphon/movement) + sorcerer(flame_jet/undying/damage) + barbarian(shockwave/vengeful/damage) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/movement) + fighter(second_wind/undying/damage) + warlock(fear/stalwart/armor) + cleric(ward/undying/damage) [forgers_papers]",
+          "winRate": 0.6
+        },
+        {
+          "label": "sorcerer(ignite/undying/damage) + cleric(heal/warded/armor) + fighter(shield_bash/stalwart/movement) + warlock(fear/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(pinning/opportunist/damage) + rogue(expose/opportunist/armor) + warlock(grasp/opportunist/movement) + cleric(ward/undying/damage) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(grasp/opportunist/movement) + barbarian(roar/stalwart/damage) + cleric(ward/undying/armor) + sorcerer(flame_jet/undying/damage) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/damage) + ranger(pinning/thorns/damage) + rogue(assassinate/vengeful/damage) + warlock(fear/opportunist/damage) [forgers_papers]",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(roar/stalwart/armor) + sorcerer(ffh/stalwart/armor) + wizard(cold_snap/opportunist/armor) + cleric(purify/warded/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(drain/siphon/armor) + fighter(second_wind/undying/movement) + cleric(ward/undying/damage) + barbarian(whirlwind/stalwart/armor) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/movement) + rogue(expose/vengeful/armor) + warlock(drain/opportunist/damage) + barbarian(roar/vengeful/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(shield_bash/undying/damage) + warlock(grasp/opportunist/movement) + sorcerer(ffh/opportunist/movement) + cleric(ward/warded/movement) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/movement) + barbarian(whirlwind/stalwart/movement) + warlock(fear/siphon/damage) + rogue(expose/opportunist/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(second_wind/stalwart/armor) + cleric(heal/undying/damage) + ranger(pinning/stalwart/damage) + warlock(drain/siphon/armor) [gondoliers_route]",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/movement) + wizard(cold_snap/stalwart/damage) + fighter(shield_bash/thorns/armor) + warlock(drain/opportunist/damage) [forgers_papers]",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(purify/stalwart/damage) + rogue(expose/vengeful/damage) + ranger(longshot/opportunist/damage) + barbarian(shockwave/thorns/armor) [forgers_papers]",
+          "winRate": 0.3
+        },
+        {
+          "label": "fighter(shield_bash/stalwart/armor) + rogue(expose/swift/armor) + ranger(piercing/thorns/movement) + warlock(drain/opportunist/movement) [forgers_papers]",
+          "winRate": 0.4
+        },
+        {
+          "label": "warlock(grasp/siphon/movement) + wizard(freeze/channeler/movement) + fighter(concussive/thorns/armor) + ranger(pinning/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(ward/undying/armor) + wizard(freeze/channeler/damage) + rogue(dagger_toss/opportunist/armor) + ranger(piercing/stalwart/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/damage) + ranger(pinning/opportunist/armor) + rogue(dagger_toss/opportunist/armor) + barbarian(whirlwind/stalwart/armor) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/movement) + wizard(blizzard/stalwart/armor) + cleric(purify/stalwart/movement) + sorcerer(ffh/opportunist/damage) [gondoliers_route]",
+          "winRate": 0
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/damage) + barbarian(shockwave/thorns/armor) + cleric(heal/undying/armor) + warlock(fear/opportunist/movement) [forgers_papers]",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(heal/stalwart/movement) + ranger(longshot/stalwart/damage) + rogue(expose/swift/damage) + warlock(fear/opportunist/armor) [forgers_papers]",
+          "winRate": 0
+        }
+      ]
+    }
+  ]
+}

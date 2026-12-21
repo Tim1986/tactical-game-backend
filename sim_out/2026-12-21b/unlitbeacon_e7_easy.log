@@ -1,0 +1,18 @@
+The Unlit Beacon — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 7b79d8cc9c87
+
+  e7 easy       mean  68%  median  70%  walls 11%  ⚠
+
+shard done in 6.3 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e7   L5  easy          150   70%    42%>=80%   50%  <= 95%   11%  ⚠ TOO HARD+WALLS
+       └ walled   0%  rogue(expose/swift) + sorcerer(flame_jet/opportunist) + ranger(piercing/thorns) + warlock(fear/opportunist) [keepers_oilskins]
+       └ walled   0%  wizard(freeze/opportunist) + fighter(second_wind/thorns) + rogue(assassinate/swift) + warlock(fear/opportunist) [keepers_oilskins]
+       └ walled  30%  fighter(concussive/stalwart) + warlock(fear/siphon) + rogue(expose/vengeful) + cleric(purify/warded) [snowshoe_march]
+
+⚠ 1 cell(s) failing: e7/easy(TOO HARD+WALLS)
+
+JSON written: sim_out/2026-12-21b/unlitbeacon_e7_easy.json

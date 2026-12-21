@@ -1,0 +1,11 @@
+
+moonberry e5 L5: boon choice nodes before it = []
+  medium boons=[]  melee 5%  ranged 12%  balanced 68%  mean 28%
+  medium boons=[]  melee 5%  ranged 12%  balanced 68%  mean 28%
+
+sealeddeep e10 L9: boon choice nodes before it = [["swift_footing","iron_resolve"],["stand_with_vessa","seal_her_out"]]
+  medium boons=[]  melee 0%  ranged 23%  balanced 5%  mean 9%
+  medium boons=[swift_footing,stand_with_vessa]  melee 92%  ranged 100%  balanced 85%  mean 92%
+  medium boons=[swift_footing,seal_her_out]  melee 98%  ranged 88%  balanced 77%  mean 88%
+  medium boons=[iron_resolve,stand_with_vessa]  melee 47%  ranged 98%  balanced 52%  mean 66%
+  medium boons=[iron_resolve,seal_her_out]  melee 5%  ranged 90%  balanced 63%  mean 53%

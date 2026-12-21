@@ -1,4 +1,108 @@
-# Campaign balance report, 2026-12-21 (measurement only, nothing tuned)
+# Campaign balance report, 2026-12-21
+
+## Follow-up (150 builds), 2026-12-21 (measurement only, nothing tuned)
+
+Same harness and settings as the first run (`src/ai/buildBattery.ts`, 10 games per build), but 150 builds per flagged cell, and the Unlit Beacon (UB) fights re-run at 150 too, so it is like-for-like. Outputs: `sim_out/2026-12-21b/` (per-cell JSON and logs, `summary.txt`, `run.sh`, `cells.txt`). Builds are seeded by index, so the first 30 builds of each cell are the same ones as before. The error on a cell mean is now about 2 to 3 points (it was about 7 to 10), so a gap of 8 or more is real.
+
+### In plain words
+
+- **Held up (real problems):** Moonberry e9 nightmare (11%, 84% of builds nearly never win), Lantern e10 (nightmare 14%, hard 30%, easy 65%), Sealed Deep e2 (medium 62%, hard 50%, against UB e2's 78% and 71%), Sealed Deep e4 too easy (hard 82%, nightmare 76%), Sealed Deep e3 too easy at hard (77%), Goblinopolis e2 hard (83%, easier than its own medium) and Goblinopolis e11 (hard 67%, nightmare 63%, no harder than hard).
+- **Mostly washed out:** Moonberry e4 hard (47%, was 32%, UB's own e4 is 43%), Lantern e4 medium (62%, UB e4 is 61%), Sealed Deep e8 easy (82%, was 73%), Sealed Deep e6 medium (62%, was 56%), and Lantern e8 at hard (72%, was 87%, UB e8 is 82%). These looked bad on 30 builds because of noise.
+- **Partly held:** Moonberry e4 is still clearly harder than its fork twin e4b (hard 47 vs 64, nightmare 19 vs 35), so the fork mismatch is real even though e4 is not out of line with UB. Lantern e8 is still lopsided: a fifth of builds almost never win it, while most of the rest win nearly every time.
+- **Reference-party disagreements:** Sealed Deep e10 is a boon effect (confirmed below). Moonberry e5 is not: that fight has no boons before it. The reference parties lose there because they use each class's first-listed loadout, and two of the three comps are weak at it.
+- **UB itself:** UB's own e6 and e8 stay very easy (hard 82%, nightmare 63 to 64%), and UB e7 stays the hardest medium (52%). So "easy breather" fights are not alien to UB. The Sealed Deep e4 and Lantern e8 nightmare numbers are still above even those (76% and 74%).
+
+### Re-run results (mean win rate over builds, 150 builds each; "was" is the 30-build mean from the first report; walled is the share of builds at 20% or less)
+
+| Campaign | Fight | Difficulty | Mean | Median | Walled | Was | Verdict |
+|---|---|---|---|---|---|---|---|
+| Moonberry | e4 | hard | 47 | 40 | 34% | 32 | washed out vs UB e4 (43), but 17 under e4b |
+| Moonberry | e4 | nightmare | 19 | 10 | 74% | 9 | equals UB e4 (19), 17 under e4b |
+| Moonberry | e4b | hard | 64 | 70 | 14% | 66 | fine |
+| Moonberry | e4b | nightmare | 35 | 20 | 53% | 31 | fine |
+| Moonberry | e9 | hard | 54 | 60 | 22% | 53 | fine |
+| Moonberry | e9 | nightmare | 11 | 0 | 84% | 11 | **held**, wall |
+| Lantern | e10 | easy | 65 | 65 | 5% | 69 | **held**, under the easy bar |
+| Lantern | e10 | hard | 30 | 30 | 49% | 28 | **held** |
+| Lantern | e10 | nightmare | 14 | 10 | 77% | 13 | **held**, wall |
+| Lantern | e4 | medium | 62 | 70 | 15% | 60 | washed out (UB e4 medium is 61) |
+| Lantern | e4 | hard | 35 | 30 | 42% | 40 | a little under UB e4 (43) |
+| Lantern | e8 | hard | 72 | 100 | 22% | 87 | mostly washed out, bimodal |
+| Lantern | e8 | nightmare | 74 | 100 | 22% | 75 | **held** as easy, bimodal |
+| Sealed Deep | e2 | medium | 62 | 70 | 16% | 55 | **held** (UB e2 78) |
+| Sealed Deep | e2 | hard | 50 | 50 | 21% | 48 | **held** (UB e2 71) |
+| Sealed Deep | e6 | medium | 62 | 70 | 19% | 56 | partly washed out |
+| Sealed Deep | e8 | easy | 82 | 90 | 4% | 73 | washed out |
+| Sealed Deep | e3 | hard | 77 | 80 | 2% | 78 | **held** as easy (UB e3 68) |
+| Sealed Deep | e3 | nightmare | 59 | 60 | 17% | 69 | mostly washed out (UB e3 34, still 25 over) |
+| Sealed Deep | e4 | hard | 82 | 90 | 5% | 87 | **held** as easy (UB e4 43) |
+| Sealed Deep | e4 | nightmare | 76 | 90 | 7% | 72 | **held** as very easy (UB e4 19) |
+| Goblinopolis | e2 | medium | 80 | 85 | 1% | 81 | fine |
+| Goblinopolis | e2 | hard | 83 | 90 | 1% | 87 | **held**: hard is no harder than medium |
+| Goblinopolis | e11 | hard | 67 | 70 | 11% | 66 | **held** |
+| Goblinopolis | e11 | nightmare | 63 | 70 | 15% | 67 | **held**: nightmare is no harder than hard |
+
+UB reference at 150 builds (easy / medium / hard / nightmare), with the 60-build number from the first report in brackets:
+
+| UB fight | Easy | Medium | Hard | Nightmare |
+|---|---|---|---|---|
+| e2 | 94 (92) | 78 (78) | 71 (76) | 39 (42) |
+| e6 | 99 (98) | 94 (95) | 82 (82) | 64 (57) |
+| e7 | 68 (73) | 52 (51) | 57 (57) | 44 (46) |
+| e8 | 100 (100) | 95 (94) | 82 (86) | 63 (65) |
+
+The UB numbers did not move, so the 60-build UB figures in the first report stand. The UB e4 figures used for comparison above are the 60-build ones (43 hard, 19 nightmare, error about 3 points).
+
+### The two reference-party disagreements
+
+- **Sealed Deep e10 medium (reference 3%, battery 72%): confirmed boon effect.** Two boon choices come before e10 (swift_footing or iron_resolve, then stand_with_vessa or seal_her_out). The reference parties get none. Re-running them with 60 games each: no boons 9% mean; swift_footing + stand_with_vessa 92%; swift_footing + seal_her_out 88%; iron_resolve + stand_with_vessa 66%; iron_resolve + seal_her_out 53%. In the battery the same split shows up (96, 48, 77 and 57% by boon pair). So e10 is not a wall in play, but the boon pick swings it by up to 40 points, and swift_footing + stand_with_vessa is a very easy path. See `refcheck.log`.
+- **Moonberry e5 medium (reference 17%, battery 74%): not boons.** No boon choice comes before e5 in Moonberry, so the first report's guess was wrong. The cause is the loadout: reference parties use each class's first-listed special and passive. With random loadouts (20 per party, 10 games each) the same comps score melee 36% (was 5%), ranged 50% (was 12%), balanced 60% (was 68%). So the default loadouts hurt melee and ranged a lot, and even with random loadouts the melee comp is still below the battery's 74% mean. Read: e5 is comp-sensitive (two rooms, kill-all, mender plus duelist), the battery's random comps are not the whole picture, and the reference parties are not a good verdict for it. The battery's per-class means at e5 medium are all 65 to 86%, so no class is a trap. Details in `refcheck2.log`.
+
+### Objective type, roster, and one-line likely cause for each confirmed outlier
+
+Likely causes are inferences from the objective, roster and hp scales in `src/campaigns/*.ts`; none was tested by changing anything.
+
+| Fight | Objective | Enemy roster | Hp scale (easy/med/hard/nm) | Likely cause |
+|---|---|---|---|---|
+| Moonberry e4 (L4) | kill-all | 2 ember_juggler, mooncap_marksman, starstep_duelist | 0.95 / 1.0 / 1.2 / 1.2 | Four ranged/skirmisher damage dealers, and scale jumps to 1.2 at hard while nightmare gets no further step; e4b has 1.05 and a guard/lifter roster. |
+| Moonberry e9 (L8) | survive to round 7, 3 reinforcement waves | mirror_footman, palace_crier, starstep_duelist, moonhook_caller | 0.85 / 0.85 / 1.0 / 1.05 | Clock plus waves, scale barely moves: hard is fine (54%) but nightmare is a cliff (11%), so the nightmare wave pressure, not hp, is what walls it. |
+| Lantern e10 (L9) | escort ally nib to three tiles, lose if nib dies, 1 wave | ladle_snatcher, goblin_slinger, ember_thief, goblin_scrapper | 1.5 / 1.6 / 1.9 / 2.2 | Escort with a ranged/thief roster that can pick off the ally, and the scale is already the highest in the set; walled even at easy 65%, so the shape of the fight, not the hp, is the problem. |
+| Lantern e8 (L7) | two simultaneous tiles, 7-round clock (6 at hard/nightmare), 2 waves | coalgate_warden, scrapper, slinger, wolfpelt_runner | 0.84 / 1.1 / 1.2 / 1.2 | Race fight: builds that can put bodies on both tiles in time win almost every game and the rest almost never (58 to 66% of builds at 90%+, 22% at 20% or less); scale is nearly irrelevant. |
+| Lantern e4 (L4) | kill-all | 2 torch_hurler, goblin_scrapper, ember_thief | 1.05 / 1.2 / 1.4 / 1.5 | Two ranged hurlers plus a thief, with a higher scale than UB e4 (1.13 to 1.28); but the result matches UB e4, so it is "UB-like", not an outlier. |
+| Sealed Deep e2 (L2) | kill-all | 2 skeleton_archer, 2 zombie | 0.7 / 0.8 / 0.95 / 1.05 | Four enemies at L2 against a party that has no specials yet, with two archers; scale is already below 1 on medium, so the lever is the roster not the scale. |
+| Sealed Deep e3 (L3) | kill-all, lose if the survivor ally dies | 2 ghoul, skeleton_reaver | 1.0 / 1.1 / 1.2 / 1.3 | Three enemies against UB e3's higher scale and a protected ally who adds no real pressure; easy at hard, softer at nightmare. |
+| Sealed Deep e4 (L4) | kill-all | 2 ghoul, zombie, cultist | 0.87 / 0.9 / 1.05 / 1.1 | Slow melee undead and scale at or around 1.0; plain kill-all fights follow hp scale, which here is lower than UB's e4 (1.17 to 1.28). |
+| Sealed Deep e6 (L5) | kill the three cultists, 13-round clock (11 at nightmare) | 3 cultist, witch | 0.93 / 1.12 / 1.2 / 1.32 | Cultists are targeted objective units behind the witch; medium 62% is moderately hard but not a wall (19% walled). |
+| Sealed Deep e8 (L7) | escort crew to three tiles, lose if crew dies, 10-round clock | skeleton_berserker, 2 barrow_hound, skeleton_archer | 1.3 / 1.45 / 1.6 / 1.75 | Escort fights are hp-scale inert; easy 82% is within noise of the other fights' easy rows, so washed out. |
+| Goblinopolis e2 (L2) | escort wagon to three tiles, lose if wagon dies, 2 waves | bluecap_scout, wet_boot_looter, bellrunner | 0.95 / 1.12 / 1.12 / 1.25 | Medium and hard have the same hp scale (1.12), and escort fights barely respond to scale, so hard is not harder. |
+| Goblinopolis e11 (L10) | all party units on the six tiles of the right edge, 3 waves, no loss clock | ironbell_warden, kettlehelm_orc, bluecap_pathfinder, clerk_of_stamps | 1.2 / 1.6 / 1.8 / 2.0 | Race with no loss clock: only the waves press the party, so raising scale from 1.8 to 2.0 changes almost nothing. |
+| UB e6 and e8 (reference) | e6 all units to right-edge tiles; e8 three rooms kill-all | meredrowned x3; shelf_pikeman, frozen_watchman x3, breaker x2, wisp, honor_guard | n/a | They stay easy at 150 builds, so UB's own breathers are real. |
+
+### Suggested levers (not applied)
+
+Doctrine from the first report still applies: kill-all fights respond to hp scale; escort, race and survive fights respond to clocks, waves and geometry.
+
+- **Moonberry e4 vs e4b:** the real gap is fork A against fork B. Bring e4's hard and nightmare scale down a step (1.2 to about 1.1) or lift e4b slightly; or leave e4 alone, since it matches UB e4.
+- **Moonberry e9 nightmare:** change the clock or the waves (a smaller third wave, or round 6 instead of 7 at nightmare), not the scale.
+- **Lantern e10:** escort fight, so change the ally's durability, the wave arrival round, or the wave size, not the scale. It is walled at every difficulty from easy up.
+- **Lantern e8:** the lopsided result is a movement-race effect. Look at whether the two-tile layout favours a small set of builds; do not raise hp scale. Hard and nightmare may be left as they are given UB e8 is similar.
+- **Sealed Deep e2:** drop one enemy or one archer at medium and hard, or lower medium scale from 0.8.
+- **Sealed Deep e3 and e4:** raise hp scale at hard and nightmare (e4 from 1.05 / 1.1 toward UB e4's 1.17 / 1.28, e3 slightly), the plain kill-all lever.
+- **Goblinopolis e2:** give hard its own scale (it shares 1.12 with medium) or add a wave at hard.
+- **Goblinopolis e11:** add pressure through waves or a loss clock at nightmare; scale is nearly inert there.
+- **Sealed Deep e10 boons:** look at making the iron_resolve and seal_her_out paths closer to swift_footing and stand_with_vessa (the spread is 53% to 92% on reference parties).
+- **Lantern e4 medium, Moonberry e4 (against UB), Sealed Deep e6 and e8:** no lever needed on this evidence.
+
+### What this run did not do
+
+- No tuning, content, engine or server changes. Nothing migrated or seeded.
+- The battery samples only 8 of the classes (barbarian, cleric, fighter, ranger, rogue, sorcerer, warlock, wizard), so the four newer classes are not covered in either run.
+- The Moonberry e5 loadout test used 20 random loadouts per party and the e10 boon test 60 games per party and boon pair, so those are direction, not precision.
+- UB e4 was not re-run at 150, so the UB e4 comparisons use 60 builds.
+
+---
+
+## Original report (30 and 60 builds per cell)
 
 Yardstick: Unlit Beacon (UB). Outputs are in `sim_out/2026-12-21/`.
 

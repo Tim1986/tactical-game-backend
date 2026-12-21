@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "campaign": "unlitbeacon",
+    "contentHash": "7b79d8cc9c87",
+    "games": 10,
+    "builds": 150,
+    "shard": 0,
+    "shards": 1
+  },
+  "rows": [
+    {
+      "campaign": "unlitbeacon",
+      "encounter": "e8",
+      "difficulty": "easy",
+      "level": 7,
+      "builds": [
+        {
+          "label": "warlock(drain/siphon/armor) + cleric(ward/stalwart/damage) + sorcerer(ffh/opportunist) + ranger(piercing/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/stalwart/movement) + cleric(heal/stalwart/armor) + barbarian(whirlwind/thorns) + ranger(longshot/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/opportunist/damage) + warlock(drain/stalwart/armor) + ranger(longshot/thorns) + fighter(shield_bash/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/stalwart/movement) + barbarian(roar/thorns/damage) + fighter(shield_bash/stalwart) + rogue(dagger_toss/opportunist) [keepers_oilskins]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(freeze/channeler/movement) + fighter(second_wind/undying/damage) + warlock(fear/siphon) + sorcerer(ignite/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/channeler/movement) + rogue(expose/swift/movement) + warlock(fear/opportunist) + sorcerer(flame_jet/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/undying/movement) + warlock(grasp/stalwart/damage) + barbarian(roar/stalwart) + wizard(freeze/stalwart) [keepers_oilskins]",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/movement) + barbarian(whirlwind/stalwart/movement) + ranger(piercing/thorns) + sorcerer(ignite/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/swift/movement) + barbarian(shockwave/vengeful/movement) + ranger(longshot/stalwart) + warlock(fear/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/stalwart/movement) + sorcerer(ignite/stalwart/armor) + warlock(drain/siphon) + barbarian(shockwave/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/damage) + cleric(ward/undying/movement) + sorcerer(ignite/stalwart) + barbarian(roar/vengeful) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/movement) + fighter(concussive/thorns/armor) + rogue(assassinate/opportunist) + warlock(drain/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/opportunist/movement) + rogue(assassinate/vengeful/armor) + cleric(heal/stalwart) + fighter(concussive/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/armor) + barbarian(shockwave/vengeful/movement) + ranger(piercing/thorns) + rogue(expose/vengeful) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/undying/armor) + rogue(expose/opportunist/armor) + sorcerer(ffh/opportunist) + wizard(blizzard/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/warded/movement) + warlock(fear/stalwart/damage) + wizard(freeze/opportunist) + sorcerer(ffh/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/opportunist/armor) + fighter(concussive/thorns/damage) + warlock(fear/stalwart) + ranger(pinning/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/armor) + rogue(expose/opportunist/damage) + sorcerer(ignite/stalwart) + fighter(second_wind/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/movement) + fighter(concussive/thorns/armor) + warlock(drain/opportunist) + barbarian(shockwave/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/channeler/movement) + ranger(piercing/opportunist/damage) + sorcerer(ignite/undying) + cleric(heal/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/movement) + cleric(purify/warded/armor) + barbarian(roar/thorns) + wizard(blizzard/channeler) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/opportunist/damage) + ranger(piercing/thorns/movement) + cleric(heal/warded) + rogue(expose/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/damage) + ranger(longshot/opportunist/movement) + warlock(drain/stalwart) + fighter(second_wind/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/opportunist/movement) + sorcerer(flame_jet/stalwart/armor) + fighter(second_wind/thorns) + ranger(longshot/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/stalwart/movement) + wizard(blizzard/stalwart/movement) + barbarian(whirlwind/stalwart) + ranger(pinning/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/undying/damage) + wizard(blizzard/stalwart/movement) + cleric(ward/undying) + fighter(shield_bash/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/armor) + sorcerer(flame_jet/stalwart/armor) + wizard(freeze/opportunist) + cleric(heal/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/siphon/armor) + fighter(shield_bash/thorns/movement) + wizard(cold_snap/channeler) + rogue(expose/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/movement) + warlock(fear/siphon/armor) + barbarian(roar/thorns) + rogue(assassinate/opportunist) [snowshoe_march]",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + barbarian(roar/thorns/movement) + wizard(freeze/stalwart) + sorcerer(ffh/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/stalwart/movement) + wizard(freeze/stalwart/movement) + cleric(purify/undying) + rogue(expose/swift) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/thorns/movement) + warlock(grasp/siphon/damage) + cleric(purify/warded) + rogue(assassinate/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/undying/armor) + fighter(shield_bash/undying/armor) + barbarian(roar/vengeful) + ranger(piercing/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/vengeful/armor) + barbarian(shockwave/thorns/armor) + cleric(heal/undying) + sorcerer(ignite/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/undying/movement) + rogue(expose/opportunist/armor) + ranger(piercing/stalwart) + fighter(concussive/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/undying/damage) + sorcerer(ignite/opportunist/armor) + barbarian(whirlwind/stalwart) + fighter(second_wind/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/stalwart/movement) + warlock(fear/siphon/armor) + cleric(ward/warded) + ranger(longshot/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/thorns/movement) + wizard(freeze/stalwart/armor) + sorcerer(ignite/opportunist) + ranger(piercing/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/movement) + ranger(piercing/stalwart/damage) + cleric(heal/undying) + wizard(cold_snap/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/movement) + sorcerer(flame_jet/undying/movement) + fighter(shield_bash/stalwart) + barbarian(whirlwind/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/thorns/damage) + ranger(pinning/opportunist/damage) + barbarian(roar/vengeful) + rogue(expose/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/undying/armor) + warlock(drain/opportunist/movement) + rogue(assassinate/opportunist) + wizard(freeze/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/swift/armor) + warlock(drain/opportunist/armor) + sorcerer(flame_jet/opportunist) + cleric(ward/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/stalwart/armor) + warlock(drain/siphon/damage) + sorcerer(ignite/undying) + barbarian(shockwave/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/stalwart/movement) + fighter(concussive/thorns/damage) + barbarian(whirlwind/vengeful) + rogue(assassinate/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + wizard(cold_snap/opportunist/armor) + fighter(shield_bash/thorns) + sorcerer(ffh/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/opportunist/armor) + rogue(expose/swift/damage) + wizard(freeze/channeler) + barbarian(roar/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/thorns/damage) + sorcerer(flame_jet/stalwart/damage) + cleric(ward/stalwart) + rogue(assassinate/swift) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/stalwart/movement) + ranger(piercing/stalwart/movement) + barbarian(roar/thorns) + fighter(concussive/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/siphon/armor) + fighter(shield_bash/undying/armor) + ranger(longshot/opportunist) + cleric(heal/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + barbarian(shockwave/stalwart/damage) + ranger(piercing/thorns) + wizard(freeze/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/stalwart/armor) + ranger(pinning/thorns/movement) + cleric(purify/stalwart) + rogue(expose/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/damage) + rogue(expose/vengeful/armor) + sorcerer(flame_jet/undying) + warlock(drain/siphon) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/damage) + cleric(ward/warded/movement) + fighter(concussive/thorns) + wizard(blizzard/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/undying/damage) + sorcerer(ffh/stalwart/damage) + barbarian(shockwave/vengeful) + warlock(fear/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/armor) + ranger(piercing/stalwart/armor) + warlock(grasp/opportunist) + fighter(concussive/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/swift/armor) + ranger(longshot/opportunist/armor) + fighter(second_wind/stalwart) + warlock(drain/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/siphon/armor) + barbarian(shockwave/thorns/armor) + ranger(piercing/stalwart) + wizard(freeze/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/movement) + rogue(expose/swift/armor) + wizard(blizzard/opportunist) + barbarian(whirlwind/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/opportunist/armor) + sorcerer(flame_jet/stalwart/armor) + fighter(second_wind/stalwart) + barbarian(whirlwind/vengeful) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/stalwart/movement) + wizard(freeze/stalwart/armor) + fighter(second_wind/undying) + rogue(expose/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/armor) + barbarian(shockwave/thorns/damage) + fighter(shield_bash/thorns) + cleric(ward/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/thorns/damage) + barbarian(roar/thorns/damage) + sorcerer(flame_jet/undying) + warlock(fear/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/damage) + rogue(dagger_toss/vengeful/movement) + ranger(piercing/thorns) + warlock(drain/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/stalwart/damage) + fighter(shield_bash/stalwart/damage) + warlock(fear/stalwart) + cleric(heal/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/damage) + rogue(expose/opportunist/armor) + fighter(shield_bash/undying) + warlock(drain/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/damage) + fighter(concussive/stalwart/armor) + ranger(longshot/thorns) + rogue(assassinate/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/opportunist/movement) + barbarian(whirlwind/stalwart/movement) + warlock(drain/stalwart) + sorcerer(ffh/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/thorns/movement) + wizard(blizzard/stalwart/damage) + cleric(purify/stalwart) + barbarian(whirlwind/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/armor) + fighter(shield_bash/stalwart/armor) + rogue(expose/swift) + cleric(heal/warded) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/armor) + wizard(blizzard/channeler/movement) + rogue(assassinate/opportunist) + fighter(concussive/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/undying/movement) + barbarian(whirlwind/stalwart/armor) + cleric(purify/undying) + fighter(concussive/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/stalwart/damage) + wizard(blizzard/stalwart/movement) + barbarian(whirlwind/vengeful) + fighter(shield_bash/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/thorns/movement) + wizard(blizzard/opportunist/damage) + warlock(fear/siphon) + ranger(piercing/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/stalwart/armor) + rogue(dagger_toss/opportunist/damage) + warlock(drain/siphon) + fighter(concussive/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/thorns/movement) + rogue(assassinate/vengeful/damage) + warlock(grasp/siphon) + wizard(cold_snap/channeler) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(assassinate/swift/damage) + cleric(purify/stalwart/damage) + wizard(freeze/opportunist) + fighter(concussive/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + cleric(purify/stalwart/damage) + rogue(assassinate/vengeful) + fighter(shield_bash/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/stalwart/movement) + wizard(cold_snap/channeler/armor) + warlock(fear/siphon) + rogue(assassinate/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/thorns/armor) + warlock(drain/siphon/movement) + cleric(ward/warded) + sorcerer(flame_jet/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/warded/armor) + ranger(longshot/stalwart/armor) + warlock(grasp/stalwart) + rogue(assassinate/swift) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/stalwart/movement) + cleric(ward/warded/damage) + sorcerer(ignite/undying) + barbarian(whirlwind/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/undying/damage) + wizard(freeze/channeler/armor) + ranger(longshot/stalwart) + warlock(fear/siphon) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/movement) + wizard(cold_snap/stalwart/damage) + fighter(shield_bash/stalwart) + barbarian(roar/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + sorcerer(ignite/opportunist/damage) + cleric(ward/undying) + fighter(shield_bash/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + ranger(piercing/opportunist/movement) + sorcerer(ignite/undying) + wizard(freeze/channeler) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/opportunist/armor) + rogue(assassinate/vengeful/movement) + fighter(second_wind/undying) + barbarian(roar/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/thorns/damage) + barbarian(shockwave/vengeful/damage) + cleric(heal/stalwart) + fighter(shield_bash/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(longshot/opportunist/damage) + cleric(ward/undying/movement) + fighter(second_wind/thorns) + sorcerer(ignite/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/undying/damage) + warlock(grasp/opportunist/damage) + ranger(piercing/opportunist) + rogue(expose/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + cleric(ward/undying/damage) + ranger(pinning/stalwart) + barbarian(whirlwind/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/undying/armor) + rogue(expose/opportunist/movement) + fighter(concussive/thorns) + sorcerer(ffh/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/warded/armor) + barbarian(roar/thorns/damage) + fighter(concussive/thorns) + wizard(cold_snap/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/thorns/armor) + sorcerer(ffh/undying/armor) + cleric(heal/undying) + ranger(longshot/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/stalwart/damage) + cleric(heal/stalwart/armor) + rogue(assassinate/vengeful) + ranger(longshot/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(second_wind/stalwart/armor) + barbarian(whirlwind/stalwart/damage) + wizard(cold_snap/opportunist) + warlock(drain/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/opportunist/movement) + barbarian(whirlwind/stalwart/damage) + cleric(heal/warded) + wizard(blizzard/channeler) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/opportunist/damage) + sorcerer(ffh/stalwart/armor) + wizard(freeze/stalwart) + barbarian(whirlwind/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/warded/damage) + sorcerer(flame_jet/stalwart/armor) + wizard(cold_snap/channeler) + barbarian(roar/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard/stalwart/movement) + cleric(heal/stalwart/armor) + sorcerer(flame_jet/undying) + rogue(assassinate/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + sorcerer(ffh/opportunist/armor) + cleric(ward/undying) + barbarian(roar/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + cleric(purify/undying/movement) + sorcerer(ffh/stalwart) + fighter(shield_bash/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/opportunist/armor) + cleric(heal/stalwart/movement) + rogue(dagger_toss/swift) + sorcerer(ignite/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/armor) + sorcerer(ignite/undying/damage) + fighter(second_wind/thorns) + warlock(drain/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/stalwart/movement) + wizard(blizzard/channeler/damage) + rogue(expose/opportunist) + sorcerer(ignite/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/thorns/armor) + fighter(shield_bash/undying/movement) + wizard(freeze/opportunist) + warlock(drain/siphon) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/stalwart/armor) + wizard(freeze/opportunist/damage) + fighter(second_wind/undying) + sorcerer(ignite/stalwart) [keepers_oilskins]",
+          "winRate": 0.9
+        },
+        {
+          "label": "sorcerer(ignite/undying/damage) + wizard(cold_snap/channeler/armor) + ranger(pinning/stalwart) + fighter(second_wind/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/opportunist/armor) + cleric(heal/warded/movement) + fighter(shield_bash/stalwart) + wizard(blizzard/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/stalwart/armor) + sorcerer(ffh/stalwart/armor) + barbarian(whirlwind/stalwart) + cleric(heal/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/siphon/movement) + cleric(purify/warded/movement) + fighter(second_wind/undying) + ranger(pinning/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/thorns/damage) + wizard(freeze/channeler/movement) + barbarian(whirlwind/stalwart) + ranger(pinning/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/damage) + barbarian(shockwave/vengeful/movement) + cleric(heal/stalwart) + warlock(drain/siphon) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/stalwart/damage) + barbarian(roar/stalwart/armor) + warlock(grasp/opportunist) + fighter(second_wind/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + rogue(dagger_toss/opportunist/armor) + wizard(blizzard/stalwart) + barbarian(shockwave/vengeful) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/movement) + rogue(expose/opportunist/movement) + barbarian(roar/thorns) + cleric(heal/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(whirlwind/vengeful/armor) + rogue(expose/vengeful/armor) + ranger(longshot/opportunist) + sorcerer(ignite/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(piercing/stalwart/movement) + fighter(second_wind/stalwart/damage) + barbarian(roar/thorns) + warlock(fear/stalwart) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/stalwart/movement) + cleric(purify/warded/movement) + sorcerer(ffh/undying) + barbarian(roar/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/stalwart/armor) + warlock(fear/siphon/armor) + sorcerer(flame_jet/stalwart) + fighter(second_wind/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/damage) + ranger(pinning/opportunist/armor) + warlock(drain/stalwart) + fighter(second_wind/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/undying/movement) + barbarian(whirlwind/stalwart/damage) + sorcerer(flame_jet/opportunist) + wizard(cold_snap/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(roar/thorns/movement) + rogue(expose/opportunist/armor) + ranger(pinning/opportunist) + sorcerer(ffh/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash/thorns/movement) + barbarian(roar/vengeful/damage) + wizard(blizzard/channeler) + rogue(expose/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ffh/opportunist/damage) + barbarian(roar/stalwart/damage) + wizard(cold_snap/opportunist) + cleric(purify/warded) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/channeler/armor) + barbarian(whirlwind/vengeful/movement) + fighter(shield_bash/thorns) + rogue(assassinate/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/channeler/damage) + barbarian(roar/vengeful/movement) + cleric(ward/stalwart) + sorcerer(ignite/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(grasp/stalwart/damage) + barbarian(whirlwind/stalwart/damage) + fighter(concussive/undying) + cleric(ward/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain/siphon/damage) + wizard(cold_snap/channeler/damage) + rogue(dagger_toss/vengeful) + ranger(pinning/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/opportunist/damage) + warlock(drain/stalwart/armor) + cleric(purify/undying) + ranger(longshot/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/movement) + barbarian(shockwave/stalwart/armor) + cleric(heal/warded) + warlock(fear/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "ranger(pinning/thorns/armor) + fighter(second_wind/undying/armor) + sorcerer(ignite/stalwart) + wizard(cold_snap/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/armor) + cleric(heal/warded/movement) + barbarian(shockwave/thorns) + wizard(freeze/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal/undying/movement) + barbarian(whirlwind/vengeful/movement) + sorcerer(ignite/undying) + fighter(second_wind/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/stalwart/movement) + ranger(pinning/opportunist/damage) + fighter(second_wind/stalwart) + cleric(heal/warded) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify/stalwart/armor) + barbarian(whirlwind/stalwart/armor) + wizard(blizzard/opportunist) + fighter(concussive/stalwart) [snowshoe_march]",
+          "winRate": 0.9
+        },
+        {
+          "label": "barbarian(shockwave/vengeful/damage) + rogue(dagger_toss/vengeful/movement) + ranger(pinning/stalwart) + cleric(ward/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "barbarian(shockwave/thorns/armor) + ranger(pinning/opportunist/movement) + sorcerer(ignite/opportunist) + fighter(second_wind/undying) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/undying/movement) + rogue(expose/swift/armor) + wizard(cold_snap/channeler) + cleric(heal/stalwart) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(dagger_toss/vengeful/movement) + wizard(blizzard/stalwart/armor) + barbarian(whirlwind/vengeful) + fighter(second_wind/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/stalwart/damage) + ranger(piercing/thorns/damage) + warlock(grasp/siphon) + wizard(cold_snap/opportunist) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(flame_jet/stalwart/armor) + cleric(purify/stalwart/armor) + warlock(fear/siphon) + fighter(second_wind/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap/stalwart/movement) + rogue(expose/opportunist/damage) + cleric(ward/stalwart) + fighter(concussive/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(concussive/thorns/damage) + warlock(drain/siphon/armor) + cleric(purify/undying) + ranger(piercing/thorns) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(freeze/channeler/armor) + rogue(expose/opportunist/armor) + barbarian(whirlwind/vengeful) + cleric(purify/undying) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(fear/stalwart/movement) + rogue(assassinate/opportunist/movement) + sorcerer(flame_jet/stalwart) + fighter(shield_bash/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/opportunist/armor) + ranger(longshot/stalwart/movement) + cleric(heal/warded) + wizard(cold_snap/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(ward/warded/damage) + ranger(piercing/stalwart/movement) + warlock(drain/opportunist) + rogue(dagger_toss/opportunist) [snowshoe_march]",
+          "winRate": 1
+        },
+        {
+          "label": "sorcerer(ignite/undying/damage) + rogue(dagger_toss/swift/damage) + ranger(piercing/stalwart) + fighter(concussive/thorns) [keepers_oilskins]",
+          "winRate": 1
+        },
+        {
+          "label": "rogue(expose/vengeful/damage) + ranger(pinning/opportunist/armor) + warlock(grasp/siphon) + fighter(concussive/undying) [keepers_oilskins]",
+          "winRate": 1
+        }
+      ]
+    }
+  ]
+}

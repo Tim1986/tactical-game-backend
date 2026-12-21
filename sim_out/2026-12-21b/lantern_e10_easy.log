@@ -1,0 +1,18 @@
+The Lantern of Elmsworth — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 5dd9de578065
+
+  e10 easy       mean  65%  median  65%  walls 12%  ⚠
+
+shard done in 8.6 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e10  L9  easy          150   65%    35%>=80%   50%  <= 95%   12%  ⚠ TOO HARD+WALLS
+       └ walled  10%  rogue(dagger_toss/swift/movement) + wizard(blizzard/channeler/damage) + cleric(heal/warded/armor) + ranger(pinning/thorns/movement) [scullery_door,kept_the_larder]
+       └ walled  30%  rogue(assassinate/opportunist/damage) + wizard(cold_snap/stalwart/damage) + cleric(purify/warded/damage) + ranger(pinning/thorns/movement) [scullery_door,kept_the_larder]
+       └ walled  30%  rogue(dagger_toss/swift/damage) + wizard(cold_snap/stalwart/armor) + sorcerer(flame_jet/stalwart/armor) + barbarian(roar/thorns/armor) [scullery_door,fed_the_pack]
+
+⚠ 1 cell(s) failing: e10/easy(TOO HARD+WALLS)
+
+JSON written: sim_out/2026-12-21b/lantern_e10_easy.json

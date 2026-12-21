@@ -1,0 +1,15 @@
+The Unlit Beacon — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 7b79d8cc9c87
+
+  e6 easy       mean  99%  median 100%  walls 0%  ⚠
+
+shard done in 4.7 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e6   L5  easy          150  100%    99%>=80%   50%  <= 95%    0%  ⚠ TOO EASY
+
+⚠ 1 cell(s) failing: e6/easy(TOO EASY)
+
+JSON written: sim_out/2026-12-21b/unlitbeacon_e6_easy.json

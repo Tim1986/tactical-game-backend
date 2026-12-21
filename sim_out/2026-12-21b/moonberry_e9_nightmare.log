@@ -1,0 +1,18 @@
+The Moonberry Masquerade — shard 1/1: 150 of 150 builds x 10 games x 1 cells = 1,500 games
+content 7097fffff83a
+
+  e9 nightmare  mean  11%  median   0%  walls 53%  ⚠
+
+shard done in 7.3 min
+
+SHARD 1/1 (partial — merge with the other shard for the real verdict)
+
+enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict
+e9   L8  nightmare     150    0%     9%>=40%   10%  <= 45%   53%  ⚠ TOO HARD+WALLS
+       └ walled   0%  barbarian(whirlwind/thorns/damage) + fighter(second_wind/undying/damage) + ranger(longshot/thorns/damage) + sorcerer(flame_jet/undying/armor) [forgers_papers]
+       └ walled   0%  barbarian(whirlwind/vengeful/movement) + fighter(concussive/undying/movement) + cleric(ward/undying/damage) + warlock(drain/opportunist/movement) [gondoliers_route]
+       └ walled   0%  fighter(concussive/thorns/movement) + barbarian(roar/thorns/movement) + warlock(fear/siphon/movement) + ranger(pinning/thorns/damage) [forgers_papers]
+
+⚠ 1 cell(s) failing: e9/nightmare(TOO HARD+WALLS)
+
+JSON written: sim_out/2026-12-21b/moonberry_e9_nightmare.json

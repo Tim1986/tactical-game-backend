@@ -1,0 +1,620 @@
+{
+  "meta": {
+    "campaign": "unlitbeacon",
+    "contentHash": "7b79d8cc9c87",
+    "games": 10,
+    "builds": 150,
+    "shard": 0,
+    "shards": 1
+  },
+  "rows": [
+    {
+      "campaign": "unlitbeacon",
+      "encounter": "e2",
+      "difficulty": "nightmare",
+      "level": 2,
+      "builds": [
+        {
+          "label": "fighter(concussive) + wizard(cold_snap) + barbarian + cleric",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(shockwave) + warlock(fear) + sorcerer + rogue",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(freeze) + sorcerer(ignite) + barbarian + ranger",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(pinning) + fighter(concussive) + cleric + wizard",
+          "winRate": 0.4
+        },
+        {
+          "label": "sorcerer(flame_jet) + warlock(fear) + fighter + cleric",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(grasp) + ranger(longshot) + barbarian + cleric",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(longshot) + cleric(heal) + rogue + warlock",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(blizzard) + rogue(expose) + fighter + ranger",
+          "winRate": 0.9
+        },
+        {
+          "label": "sorcerer(ffh) + ranger(longshot) + cleric + rogue",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(purify) + rogue(assassinate) + wizard + warlock",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(drain) + fighter(concussive) + sorcerer + cleric",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ffh) + ranger(longshot) + cleric + warlock",
+          "winRate": 0.8
+        },
+        {
+          "label": "sorcerer(flame_jet) + barbarian(whirlwind) + ranger + cleric",
+          "winRate": 0
+        },
+        {
+          "label": "cleric(heal) + fighter(shield_bash) + rogue + warlock",
+          "winRate": 1
+        },
+        {
+          "label": "fighter(shield_bash) + rogue(assassinate) + warlock + ranger",
+          "winRate": 0.7
+        },
+        {
+          "label": "warlock(fear) + sorcerer(ffh) + barbarian + cleric",
+          "winRate": 0.6
+        },
+        {
+          "label": "rogue(assassinate) + warlock(fear) + barbarian + wizard",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(dagger_toss) + barbarian(whirlwind) + sorcerer + wizard",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(blizzard) + warlock(drain) + barbarian + fighter",
+          "winRate": 0.5
+        },
+        {
+          "label": "fighter(concussive) + warlock(grasp) + ranger + rogue",
+          "winRate": 0.7
+        },
+        {
+          "label": "fighter(concussive) + sorcerer(ignite) + warlock + cleric",
+          "winRate": 0.5
+        },
+        {
+          "label": "warlock(grasp) + ranger(pinning) + rogue + fighter",
+          "winRate": 0.6
+        },
+        {
+          "label": "fighter(shield_bash) + rogue(dagger_toss) + sorcerer + warlock",
+          "winRate": 0.9
+        },
+        {
+          "label": "ranger(pinning) + fighter(concussive) + sorcerer + rogue",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(ffh) + warlock(drain) + fighter + cleric",
+          "winRate": 1
+        },
+        {
+          "label": "warlock(drain) + ranger(piercing) + sorcerer + fighter",
+          "winRate": 0.3
+        },
+        {
+          "label": "cleric(ward) + warlock(fear) + barbarian + wizard",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(dagger_toss) + barbarian(whirlwind) + ranger + warlock",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(piercing) + fighter(concussive) + barbarian + cleric",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(freeze) + rogue(expose) + barbarian + sorcerer",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(ward) + warlock(fear) + rogue + wizard",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(shockwave) + fighter(concussive) + warlock + cleric",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(concussive) + barbarian(shockwave) + wizard + warlock",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(freeze) + rogue(dagger_toss) + ranger + fighter",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(blizzard) + cleric(ward) + fighter + barbarian",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(drain) + barbarian(shockwave) + ranger + fighter",
+          "winRate": 0.9
+        },
+        {
+          "label": "wizard(freeze) + fighter(concussive) + sorcerer + ranger",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(ignite) + cleric(purify) + barbarian + warlock",
+          "winRate": 0.7
+        },
+        {
+          "label": "rogue(assassinate) + wizard(cold_snap) + barbarian + fighter",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(concussive) + cleric(heal) + sorcerer + rogue",
+          "winRate": 0.8
+        },
+        {
+          "label": "ranger(longshot) + cleric(heal) + warlock + wizard",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(blizzard) + barbarian(roar) + rogue + sorcerer",
+          "winRate": 0.5
+        },
+        {
+          "label": "sorcerer(ignite) + wizard(blizzard) + ranger + cleric",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(ffh) + cleric(ward) + barbarian + rogue",
+          "winRate": 0.6
+        },
+        {
+          "label": "sorcerer(ffh) + rogue(dagger_toss) + cleric + warlock",
+          "winRate": 0.2
+        },
+        {
+          "label": "fighter(second_wind) + wizard(blizzard) + ranger + barbarian",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(expose) + wizard(freeze) + sorcerer + cleric",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(piercing) + warlock(fear) + sorcerer + wizard",
+          "winRate": 0.3
+        },
+        {
+          "label": "fighter(concussive) + ranger(piercing) + warlock + barbarian",
+          "winRate": 0.6
+        },
+        {
+          "label": "sorcerer(ignite) + rogue(assassinate) + barbarian + cleric",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(fear) + wizard(freeze) + rogue + cleric",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(ward) + sorcerer(ffh) + warlock + fighter",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(dagger_toss) + fighter(concussive) + ranger + barbarian",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(whirlwind) + wizard(blizzard) + warlock + rogue",
+          "winRate": 0.6
+        },
+        {
+          "label": "warlock(fear) + rogue(dagger_toss) + cleric + barbarian",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(whirlwind) + sorcerer(ignite) + ranger + rogue",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(dagger_toss) + fighter(second_wind) + cleric + barbarian",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(second_wind) + warlock(grasp) + ranger + barbarian",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(assassinate) + ranger(pinning) + sorcerer + warlock",
+          "winRate": 0.1
+        },
+        {
+          "label": "sorcerer(flame_jet) + barbarian(roar) + ranger + wizard",
+          "winRate": 0.7
+        },
+        {
+          "label": "cleric(heal) + wizard(blizzard) + ranger + fighter",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(concussive) + sorcerer(flame_jet) + barbarian + wizard",
+          "winRate": 0.2
+        },
+        {
+          "label": "sorcerer(flame_jet) + ranger(pinning) + wizard + warlock",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(whirlwind) + sorcerer(ignite) + wizard + ranger",
+          "winRate": 0.2
+        },
+        {
+          "label": "fighter(shield_bash) + barbarian(roar) + warlock + rogue",
+          "winRate": 0.8
+        },
+        {
+          "label": "wizard(blizzard) + cleric(heal) + sorcerer + warlock",
+          "winRate": 0.2
+        },
+        {
+          "label": "ranger(longshot) + wizard(blizzard) + fighter + sorcerer",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(whirlwind) + sorcerer(ignite) + fighter + ranger",
+          "winRate": 0.5
+        },
+        {
+          "label": "sorcerer(ignite) + cleric(purify) + rogue + barbarian",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(assassinate) + barbarian(shockwave) + warlock + wizard",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(ward) + wizard(cold_snap) + barbarian + rogue",
+          "winRate": 0.2
+        },
+        {
+          "label": "wizard(freeze) + fighter(shield_bash) + warlock + barbarian",
+          "winRate": 0.6
+        },
+        {
+          "label": "fighter(concussive) + ranger(longshot) + barbarian + cleric",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(assassinate) + warlock(drain) + barbarian + cleric",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(heal) + rogue(expose) + fighter + warlock",
+          "winRate": 0.6
+        },
+        {
+          "label": "wizard(freeze) + fighter(concussive) + warlock + sorcerer",
+          "winRate": 0.1
+        },
+        {
+          "label": "fighter(concussive) + ranger(longshot) + sorcerer + rogue",
+          "winRate": 0.4
+        },
+        {
+          "label": "cleric(ward) + rogue(assassinate) + wizard + ranger",
+          "winRate": 0.5
+        },
+        {
+          "label": "warlock(grasp) + wizard(freeze) + fighter + sorcerer",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(shield_bash) + rogue(dagger_toss) + warlock + cleric",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(purify) + fighter(concussive) + ranger + sorcerer",
+          "winRate": 0.4
+        },
+        {
+          "label": "barbarian(roar) + warlock(fear) + fighter + rogue",
+          "winRate": 0.8
+        },
+        {
+          "label": "warlock(drain) + fighter(concussive) + cleric + barbarian",
+          "winRate": 0.4
+        },
+        {
+          "label": "sorcerer(ignite) + fighter(second_wind) + cleric + warlock",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(blizzard) + ranger(pinning) + cleric + barbarian",
+          "winRate": 0.1
+        },
+        {
+          "label": "warlock(fear) + ranger(pinning) + sorcerer + barbarian",
+          "winRate": 0.2
+        },
+        {
+          "label": "sorcerer(flame_jet) + rogue(dagger_toss) + barbarian + wizard",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(second_wind) + sorcerer(ignite) + rogue + cleric",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose) + wizard(freeze) + ranger + sorcerer",
+          "winRate": 0.4
+        },
+        {
+          "label": "barbarian(shockwave) + ranger(longshot) + cleric + wizard",
+          "winRate": 0.1
+        },
+        {
+          "label": "cleric(heal) + wizard(cold_snap) + warlock + barbarian",
+          "winRate": 0.7
+        },
+        {
+          "label": "barbarian(roar) + rogue(assassinate) + warlock + ranger",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(dagger_toss) + cleric(heal) + ranger + barbarian",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(longshot) + fighter(second_wind) + wizard + cleric",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(shockwave) + sorcerer(flame_jet) + cleric + wizard",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(shockwave) + wizard(freeze) + sorcerer + fighter",
+          "winRate": 0
+        },
+        {
+          "label": "warlock(grasp) + fighter(shield_bash) + barbarian + ranger",
+          "winRate": 0.5
+        },
+        {
+          "label": "cleric(heal) + wizard(cold_snap) + rogue + ranger",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(freeze) + barbarian(whirlwind) + ranger + sorcerer",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(fear) + rogue(expose) + wizard + ranger",
+          "winRate": 0.9
+        },
+        {
+          "label": "rogue(assassinate) + wizard(freeze) + warlock + barbarian",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(roar) + warlock(drain) + cleric + ranger",
+          "winRate": 0.7
+        },
+        {
+          "label": "fighter(second_wind) + rogue(expose) + warlock + cleric",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(blizzard) + fighter(concussive) + sorcerer + cleric",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(grasp) + ranger(longshot) + barbarian + rogue",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(purify) + sorcerer(flame_jet) + barbarian + rogue",
+          "winRate": 0.6
+        },
+        {
+          "label": "ranger(longshot) + warlock(fear) + barbarian + sorcerer",
+          "winRate": 0.4
+        },
+        {
+          "label": "fighter(shield_bash) + barbarian(roar) + sorcerer + ranger",
+          "winRate": 0.6
+        },
+        {
+          "label": "warlock(drain) + barbarian(roar) + fighter + wizard",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(second_wind) + warlock(drain) + cleric + rogue",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(purify) + wizard(freeze) + rogue + ranger",
+          "winRate": 0
+        },
+        {
+          "label": "ranger(piercing) + fighter(shield_bash) + rogue + sorcerer",
+          "winRate": 0
+        },
+        {
+          "label": "rogue(dagger_toss) + warlock(grasp) + fighter + barbarian",
+          "winRate": 0.3
+        },
+        {
+          "label": "sorcerer(ffh) + barbarian(whirlwind) + warlock + ranger",
+          "winRate": 0.6
+        },
+        {
+          "label": "cleric(heal) + rogue(assassinate) + fighter + sorcerer",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(shockwave) + warlock(grasp) + fighter + rogue",
+          "winRate": 0.4
+        },
+        {
+          "label": "ranger(longshot) + cleric(purify) + rogue + barbarian",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(roar) + ranger(longshot) + wizard + rogue",
+          "winRate": 0.3
+        },
+        {
+          "label": "barbarian(whirlwind) + wizard(cold_snap) + fighter + sorcerer",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(dagger_toss) + wizard(freeze) + cleric + warlock",
+          "winRate": 0.1
+        },
+        {
+          "label": "ranger(pinning) + fighter(concussive) + rogue + sorcerer",
+          "winRate": 0.2
+        },
+        {
+          "label": "fighter(shield_bash) + barbarian(roar) + sorcerer + warlock",
+          "winRate": 0.3
+        },
+        {
+          "label": "wizard(blizzard) + ranger(pinning) + sorcerer + warlock",
+          "winRate": 0.3
+        },
+        {
+          "label": "ranger(pinning) + sorcerer(flame_jet) + warlock + barbarian",
+          "winRate": 0.4
+        },
+        {
+          "label": "cleric(ward) + warlock(drain) + barbarian + rogue",
+          "winRate": 0.8
+        },
+        {
+          "label": "wizard(freeze) + warlock(grasp) + rogue + barbarian",
+          "winRate": 0
+        },
+        {
+          "label": "fighter(second_wind) + warlock(drain) + wizard + ranger",
+          "winRate": 0.8
+        },
+        {
+          "label": "rogue(expose) + wizard(freeze) + barbarian + fighter",
+          "winRate": 0.2
+        },
+        {
+          "label": "barbarian(whirlwind) + sorcerer(ffh) + wizard + warlock",
+          "winRate": 0.1
+        },
+        {
+          "label": "wizard(freeze) + cleric(ward) + warlock + rogue",
+          "winRate": 0.6
+        },
+        {
+          "label": "barbarian(roar) + fighter(shield_bash) + warlock + rogue",
+          "winRate": 1
+        },
+        {
+          "label": "cleric(heal) + fighter(concussive) + barbarian + ranger",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose) + barbarian(shockwave) + ranger + fighter",
+          "winRate": 0.2
+        },
+        {
+          "label": "cleric(heal) + sorcerer(ignite) + barbarian + warlock",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(cold_snap) + sorcerer(ignite) + fighter + warlock",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(cold_snap) + barbarian(roar) + warlock + cleric",
+          "winRate": 0.5
+        },
+        {
+          "label": "rogue(expose) + ranger(longshot) + barbarian + wizard",
+          "winRate": 0.1
+        },
+        {
+          "label": "rogue(assassinate) + warlock(drain) + sorcerer + wizard",
+          "winRate": 0.5
+        },
+        {
+          "label": "wizard(freeze) + ranger(longshot) + sorcerer + cleric",
+          "winRate": 0
+        },
+        {
+          "label": "barbarian(whirlwind) + wizard(freeze) + sorcerer + rogue",
+          "winRate": 0.3
+        },
+        {
+          "label": "fighter(second_wind) + barbarian(shockwave) + warlock + ranger",
+          "winRate": 0.8
+        },
+        {
+          "label": "fighter(second_wind) + cleric(purify) + sorcerer + rogue",
+          "winRate": 0.7
+        },
+        {
+          "label": "sorcerer(ffh) + rogue(assassinate) + fighter + warlock",
+          "winRate": 1
+        },
+        {
+          "label": "wizard(blizzard) + barbarian(whirlwind) + ranger + sorcerer",
+          "winRate": 0.1
+        },
+        {
+          "label": "barbarian(shockwave) + ranger(longshot) + warlock + cleric",
+          "winRate": 0.8
+        },
+        {
+          "label": "wizard(freeze) + fighter(second_wind) + cleric + sorcerer",
+          "winRate": 0.4
+        },
+        {
+          "label": "rogue(expose) + fighter(second_wind) + barbarian + ranger",
+          "winRate": 0.3
+        },
+        {
+          "label": "sorcerer(flame_jet) + rogue(dagger_toss) + ranger + wizard",
+          "winRate": 0.3
+        },
+        {
+          "label": "warlock(fear) + wizard(blizzard) + sorcerer + barbarian",
+          "winRate": 0.4
+        },
+        {
+          "label": "wizard(cold_snap) + sorcerer(flame_jet) + cleric + warlock",
+          "winRate": 0.3
+        }
+      ]
+    }
+  ]
+}
