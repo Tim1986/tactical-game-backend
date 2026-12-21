@@ -17,6 +17,8 @@ import { puzzleRouter } from './routes/puzzles.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
 import { createFriendRouter } from './routes/friends.js';
 import { versionRouter } from './routes/version.js';
+import { entitlementRouter } from './routes/entitlements.js';
+import { usageEventsRouter } from './routes/usageEvents.js';
 import { webRouter, WEB_ROOT, webNotFound } from './routes/web.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requireAppVersion } from './middleware/versionCheck.js';
@@ -92,6 +94,8 @@ export function createApp(): express.Application {
   // client must not silently lose a streak while waiting to update.
   app.use('/puzzles', apiLimiter, puzzleRouter);
   app.use('/leaderboard', apiLimiter, leaderboardRouter);
+  app.use('/entitlements', apiLimiter, entitlementRouter);
+  app.use('/events', usageEventsRouter);
   // Friends: no requireAppVersion (not gameplay; an old app should still see its list).
   app.use('/friends', apiLimiter, createFriendRouter());
   app.use('/version', apiLimiter, versionRouter);
