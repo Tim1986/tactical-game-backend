@@ -355,3 +355,21 @@ The fight now has two ways to win: hold both marks at once (as before) or kill t
 Walled share by class in the party, before -> after. Hard: cleric 29 -> 7, rogue 30 -> 5, sorcerer 26 -> 6, wizard 23 -> 10, barbarian 1 -> 0. Nightmare: cleric 30 -> 16, rogue 24 -> 7, sorcerer 23 -> 16, wizard 28 -> 15, barbarian 0 -> 1.
 
 In plain words: the wall is mostly gone at easy, medium and hard, and hard is close to UB. Nightmare is still too easy (86 against 63). Every way I tried to make it harder (scale 2.0, a 5-round clock, the extra wave) brought walls back for slow parties before it moved the average much, so I stopped at the extra wave. Nightmare stays 2 points under hard, so the order holds, but only just.
+
+#### Nightmare follow-up (owner "try the untried ideas", BAL-15 to BAL-17)
+
+Nightmare only. Easy, medium and hard are as in `87793c9`.
+
+| Try | Nightmare mean / walled |
+|---|---|
+| start (87793c9) | 86 / 11% |
+| second warden instead of the scrapper | 94 / 6% (reverted) |
+| slinger on the near mark instead of the runner, round-2 wave kept | 48 / 41% |
+| slinger beside the warden instead of the scrapper | 94 / 6% |
+| near-mark slinger, round-2 wave removed (scale 1.60) | 68 / 11% |
+| same, scale 1.40 | 77 / 7% |
+| **same, scale 1.50 (kept)** | **74 / 8%** |
+
+Walled share by class at the kept setting (before -> after): barbarian 1 -> 13, cleric 16 -> 11, fighter 10 -> 7, ranger 11 -> 5, rogue 7 -> 11, sorcerer 16 -> 4, warlock 9 -> 6, wizard 15 -> 6.
+
+In plain words: the thing that bites is a shooter on the near mark (it pressures the marks, not the path). Nightmare now sits at 74, with 8% of builds walled, and the walls are spread across all classes instead of landing on slow parties. It is still 11 over UB e8 nightmare (63). Getting the mean in band (68 at scale 1.60) costs 11% walled, so I picked the lower wall. Party start positions and blockers have no per-difficulty setting, so they would change every difficulty. I did not try them. Closer tiles would only make it easier.

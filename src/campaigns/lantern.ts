@@ -662,6 +662,8 @@ export const lanternCampaign: CampaignDefinition = {
         loss: [{ kind: 'round_reached', round: 7, roundByDifficulty: { easy: 8, hard: 6, nightmare: 6 } }],
       },
       enemies: ['coalgate_warden', 'goblin_scrapper', 'goblin_slinger', 'wolfpelt_runner'],
+      // BAL-16 (2026-12-21): nightmare: a second slinger on the near mark instead of the runner.
+      enemiesByDifficulty: { nightmare: ['coalgate_warden', 'goblin_scrapper', 'goblin_slinger', 'goblin_slinger'] },
       // R2: warden ON (7,4) turned the hold into "kill a 62-HP AC-12 wall in
       // 7 rounds" — ranged 100%, melee 32%. He now stands BESIDE the mark and
       // bashes whoever takes it; the runner likewise off the near one.
@@ -680,13 +682,7 @@ export const lanternCampaign: CampaignDefinition = {
           trigger: { on: 'round', round: 4 },
           difficulties: ['hard', 'nightmare'],
         },
-        // BAL-14 (2026-12-21): nightmare-only early wave (the kill route made the old nightmare a walkover).
-        {
-          enemies: ['goblin_scrapper', 'goblin_slinger'],
-          placement: [{ x: 6, y: 1 }, { x: 6, y: 6 }],
-          trigger: { on: 'round', round: 2 },
-          difficulties: ['nightmare'],
-        },
+        // BAL-14 nightmare round-2 wave removed by BAL-16 (the near-mark slinger replaces it).
       ],
       playerPlacement: [{ x: 3, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 3 }, { x: 4, y: 4 }],
       goals: [
@@ -698,7 +694,7 @@ export const lanternCampaign: CampaignDefinition = {
       // top of two extra bodies double-charges the same tier.
       // TUNE-D1: objective cell — floors only. Nightmare's third mark removed (22% walls, ranged 7 / balanced 0).
       // TUNE-C1 (2026-09-02): second pass from the confirm battery; LANTERN_BALANCE_NOTES §8. Objective, floor-only: walls 4-13% are inside every cap. Clocks tightened one notch for texture.
-      hpScaleOverride: { easy: 0.84, medium: 1.10, hard: 1.60, nightmare: 1.60 }, // BAL-13 (2026-12-21): hard/nm 1.20 -> 1.60 (the kill route made scale live)
+      hpScaleOverride: { easy: 0.84, medium: 1.10, hard: 1.60, nightmare: 1.50 }, // BAL-13 (2026-12-21): hard 1.20 -> 1.60, nm 1.20 -> 1.50 (BAL-17) (the kill route made scale live)
     },
 
     // e9 — The Dark Between (survive). NEW, and the campaign's THESIS FIGHT:
