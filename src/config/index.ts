@@ -111,7 +111,7 @@ export const config = {
     androidPackage: optionalEnv('ANDROID_PACKAGE', 'com.dungeoncombat.app'),
     androidSha256: optionalEnv('ANDROID_SHA256_FINGERPRINT', ''), // colon-separated hex
     // "Get launch news" email sign-up (double opt-in). Off until the owner has run
-    // migration 0032 and set this to "true".
+    // migration 0034 and set this to "true".
     launchNewsEnabled: optionalEnv('LAUNCH_NEWS_ENABLED', 'false').toLowerCase() === 'true',
   },
 
