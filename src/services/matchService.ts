@@ -8,6 +8,7 @@ import { abilityShape } from '../config/abilityShape.js';
 import { processTurn, beginTurn, applyAction, endTurn, TurnValidationError } from '../game/turnProcessor.js';
 import { buildInitialState, buildUnitInstance, FABLE_PLAYER_ID, FABLE_HP_SCALE } from '../game/initialState.js';
 import { isFableTeamId, resolveFableTeam } from '../config/fableTeams.js';
+import { recordOnlineMatchCredits } from './skinEarnService.js';
 import { calculateElo, calculateXpGain } from './eloService.js';
 import { logger } from '../utils/logger.js';
 import { captureError } from '../observability/sentry.js';
@@ -718,6 +719,31 @@ async function finalizeMatch(
   } catch (err) {
     await client.query('ROLLBACK TO SAVEPOINT analytics').catch(() => {});
     logger.warn({ matchId: match.id, err }, 'Failed to write match analytics');
+  }
+
+  // Online skin earning (MODEL-9): one credit row per human player of a PvP match. Own savepoint:
+  // never let it undo a finished match.
+  if (!match.is_pve && match.player_one_id !== FABLE_PLAYER_ID && match.player_two_id !== FABLE_PLAYER_ID) {
+    try {
+      await client.query('SAVEPOINT skin_credits');
+      const comp = await client.query<{ team_id: string; slugs: string[] }>(
+        `SELECT t.id AS team_id, array_agg(u.slug ORDER BY u.slug) AS slugs
+         FROM (VALUES ($1::uuid), ($2::uuid)) AS v(team_id)
+         JOIN teams t ON t.id = v.team_id
+         JOIN LATERAL jsonb_array_elements_text(t.unit_ids) AS uid(id) ON TRUE
+         JOIN unit_definitions u ON u.id = uid.id::uuid
+         GROUP BY t.id`,
+        [match.player_one_team, match.player_two_team],
+      );
+      const byTeam = new Map(comp.rows.map((r) => [r.team_id, r.slugs]));
+      await recordOnlineMatchCredits(client, match,
+        { p1: byTeam.get(match.player_one_team) ?? [], p2: byTeam.get(match.player_two_team) ?? [] },
+        winnerId, Number(final?.state.turnNumber ?? match.turn_number), final ? 'play' : 'forfeit');
+      await client.query('RELEASE SAVEPOINT skin_credits');
+    } catch (err) {
+      await client.query('ROLLBACK TO SAVEPOINT skin_credits').catch(() => {});
+      logger.warn({ matchId: match.id, err }, 'Failed to write online skin credits');
+    }
   }
 
   // Evaluate achievements for human players only (not Fable).

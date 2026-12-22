@@ -18,6 +18,7 @@ import { leaderboardRouter } from './routes/leaderboard.js';
 import { createFriendRouter } from './routes/friends.js';
 import { versionRouter } from './routes/version.js';
 import { entitlementRouter } from './routes/entitlements.js';
+import { skinRouter } from './routes/skins.js';
 import { usageEventsRouter } from './routes/usageEvents.js';
 import { webRouter, WEB_ROOT, webNotFound } from './routes/web.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -95,6 +96,7 @@ export function createApp(): express.Application {
   app.use('/puzzles', apiLimiter, puzzleRouter);
   app.use('/leaderboard', apiLimiter, leaderboardRouter);
   app.use('/entitlements', apiLimiter, entitlementRouter);
+  app.use('/skins', apiLimiter, skinRouter);
   app.use('/events', usageEventsRouter);
   // Friends: no requireAppVersion (not gameplay; an old app should still see its list).
   app.use('/friends', apiLimiter, createFriendRouter());
