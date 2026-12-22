@@ -15,6 +15,23 @@
 import * as Sentry from '@sentry/node';
 import { config } from '../config/index.js';
 
+/**
+ * The Steam publisher key travels in Valve query strings (?key=...). Sentry's default fetch/http
+ * integrations record outgoing request URLs as breadcrumbs, so scrub any `key=` value from every
+ * breadcrumb and event before it leaves the server.
+ */
+const KEY_RE = /([?&]key=)[^&\s"']*/gi;
+export function scrubSecrets<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(KEY_RE, '$1[redacted]') as T;
+  if (Array.isArray(value)) return value.map(scrubSecrets) as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = k === 'key' && typeof v === 'string' ? '[redacted]' : scrubSecrets(v);
+    return out as T;
+  }
+  return value;
+}
+
 let enabled = false;
 
 export function initSentry(): void {
@@ -25,6 +42,8 @@ export function initSentry(): void {
     environment: config.nodeEnv,
     release: process.env.RAILWAY_GIT_COMMIT_SHA ?? undefined,
     tracesSampleRate: 0, // errors only — never performance/behavioural data
+    beforeBreadcrumb: (crumb) => scrubSecrets(crumb),
+    beforeSend: (event) => scrubSecrets(event),
   });
   enabled = true;
 }

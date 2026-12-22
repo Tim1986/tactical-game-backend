@@ -2,6 +2,9 @@ import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { query } from '../db/pool.js';
 import { sendSuccess, Errors } from '../utils/response.js';
+import { steamAuthEnabled, steamConfig, recheckSteamUnlock } from '../services/steamAuth.js';
+import { steamRepo } from '../db/steamRepo.js';
+import { captureError } from '../observability/sentry.js';
 
 /**
  * Store-agnostic ownership record (mobile docs/agents/PURCHASES.md).
@@ -20,6 +23,13 @@ export const entitlementRouter = Router();
 entitlementRouter.use(requireAuth);
 
 entitlementRouter.get('/', async (req: Request, res: Response): Promise<void> => {
+  // P1-4: a stale steam grant is re-checked with Valve first, so a Steam refund reaches the phone copy.
+  // Never blocks the list: any failure keeps the stored state.
+  const cfg = steamAuthEnabled() ? steamConfig() : null;
+  if (cfg) {
+    try { await recheckSteamUnlock(req.user!.id, cfg, steamRepo); }
+    catch (err) { captureError(err, { where: 'entitlements.steamRecheck' }); }
+  }
   const { rows } = await query<{ product_id: string; source: string; granted_at: string }>(
     'SELECT product_id, source, granted_at FROM entitlements WHERE user_id = $1 AND revoked_at IS NULL ORDER BY granted_at',
     [req.user!.id],

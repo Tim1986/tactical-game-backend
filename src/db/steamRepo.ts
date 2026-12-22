@@ -4,7 +4,7 @@ import { register, ConflictError } from '../services/authService.js';
 import type { SteamAccount, SteamRepo } from '../services/steamAuth.js';
 import { STEAM_PRODUCT_ID } from '../services/steamAuth.js';
 
-/** Needs migrations 0032 (entitlements, commerce branch) and 0033 (steam_accounts). Not run yet. */
+/** Needs migrations 0032 (entitlements, commerce branch) and 0033 (steam_accounts), 0036 (entitlements.checked_at). Not run yet. */
 type Row = { id: string; username: string; email: string; elo: number; account_level: number; token_version: number };
 const toAccount = (r: Row): SteamAccount => ({ id: r.id, username: r.username, email: r.email, elo: r.elo, accountLevel: r.account_level, tokenVersion: r.token_version });
 
@@ -50,11 +50,15 @@ export const steamRepo: SteamRepo = {
   },
 
   async grantSteamUnlock(userId, appId, steamId) {
-    // ON CONFLICT keeps an existing apple/google row's source; only un-revokes. One Steam ownership
-    // (app+steamid) can credit one account (idx_entitlements_store_txn).
+    // A live apple/google/qa/gift row is left untouched (WHERE fails). A steam row, or a REVOKED row of any
+    // source, becomes a live steam grant: source/store_txn_id rewritten so a later Steam refund can revoke it
+    // and an Apple refund is never revived as 'apple'. One Steam ownership (app+steamid) credits one account
+    // (idx_entitlements_store_txn). checked_at needs migration 0036.
     await query(
-      `INSERT INTO entitlements (user_id, product_id, source, store_txn_id) VALUES ($1, $2, 'steam', $3)
-       ON CONFLICT (user_id, product_id) DO UPDATE SET revoked_at = NULL WHERE entitlements.source = 'steam' OR entitlements.revoked_at IS NOT NULL`,
+      `INSERT INTO entitlements (user_id, product_id, source, store_txn_id, checked_at) VALUES ($1, $2, 'steam', $3, NOW())
+       ON CONFLICT (user_id, product_id) DO UPDATE
+         SET revoked_at = NULL, source = 'steam', store_txn_id = EXCLUDED.store_txn_id, checked_at = NOW()
+         WHERE entitlements.source = 'steam' OR entitlements.revoked_at IS NOT NULL`,
       [userId, STEAM_PRODUCT_ID, `app:${appId}:${steamId}`]);
   },
 
@@ -94,5 +98,23 @@ export const steamRepo: SteamRepo = {
 
   async insertLink(steamId, userId) {
     await query('INSERT INTO steam_accounts (steam_id, user_id) VALUES ($1, $2)', [steamId, userId]);
+  },
+
+  async staleSteamUnlock(userId, maxAgeMs) {
+    // steamid from the grant itself (store_txn_id = app:<appid>:<steamid>), so the check survives an unlink.
+    const { rows } = await query<{ store_txn_id: string | null }>(
+      `SELECT store_txn_id FROM entitlements
+       WHERE user_id = $1 AND product_id = $2 AND source = 'steam' AND revoked_at IS NULL
+         AND (checked_at IS NULL OR checked_at < NOW() - ($3::bigint * INTERVAL '1 millisecond'))`,
+      [userId, STEAM_PRODUCT_ID, maxAgeMs]);
+    if (!rows[0]) return null;
+    const m = /^app:\d+:(\d{17})$/.exec(rows[0].store_txn_id ?? '');
+    const steamId = m?.[1] ?? (await this.steamIdForUser(userId));
+    return steamId ? { steamId } : null;
+  },
+
+  async markSteamChecked(userId) {
+    await query(`UPDATE entitlements SET checked_at = NOW() WHERE user_id = $1 AND product_id = $2 AND source = 'steam'`,
+      [userId, STEAM_PRODUCT_ID]);
   },
 };

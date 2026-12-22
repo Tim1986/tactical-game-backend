@@ -18,13 +18,21 @@ const TIMEOUT_MS = 5000;
 
 export function steamAuthEnabled(): boolean { return process.env.STEAM_AUTH_ENABLED === '1'; }
 
-export interface SteamConfig { appId: string; publisherKey: string }
+/**
+ * appId = the paid game. demoAppId (STEAM_DEMO_APP_ID, optional) = the free demo, a separate Steam app.
+ * A demo ticket SIGNS IN (and can link) but NEVER grants or revokes full_unlock: only appId ownership does.
+ */
+export interface SteamConfig { appId: string; publisherKey: string; demoAppId?: string }
 export function steamConfig(): SteamConfig | null {
   const appId = process.env.STEAM_APP_ID?.trim();
   const publisherKey = process.env.STEAM_PUBLISHER_KEY?.trim();
   if (!appId || !/^\d+$/.test(appId) || !publisherKey) return null;
-  return { appId, publisherKey };
+  const demo = process.env.STEAM_DEMO_APP_ID?.trim();
+  const demoAppId = demo && /^\d+$/.test(demo) && demo !== appId ? demo : undefined;
+  return demoAppId ? { appId, publisherKey, demoAppId } : { appId, publisherKey };
 }
+
+
 
 export type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
@@ -46,23 +54,40 @@ async function getJson(fetchImpl: FetchLike, url: string): Promise<unknown> {
   } finally { clearTimeout(timer); }
 }
 
-export interface VerifiedTicket { steamId: string; ownerSteamId: string; vacBanned: boolean; publisherBanned: boolean }
+export interface VerifiedTicket {
+  steamId: string; ownerSteamId: string; vacBanned: boolean; publisherBanned: boolean;
+  /** True when the ticket was issued for the demo app: sign-in only, never an unlock. */
+  demo: boolean;
+}
 
 const STEAMID_RE = /^\d{17}$/;
 
+/**
+ * Tickets are app-specific. Try the paid app first; if Valve rejects it and a demo app is configured,
+ * try the demo app (an outage is never retried as demo).
+ */
 export async function verifyTicket(ticketHex: string, cfg: SteamConfig, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<VerifiedTicket> {
+  try {
+    return await verifyTicketFor(ticketHex, cfg.appId, false, cfg, fetchImpl);
+  } catch (err) {
+    if (!cfg.demoAppId || !(err instanceof SteamVerifyError) || err.kind !== 'rejected') throw err;
+    return verifyTicketFor(ticketHex, cfg.demoAppId, true, cfg, fetchImpl);
+  }
+}
+
+async function verifyTicketFor(ticketHex: string, appId: string, demo: boolean, cfg: SteamConfig, fetchImpl: FetchLike): Promise<VerifiedTicket> {
   const url = `${API_BASE}/ISteamUserAuth/AuthenticateUserTicket/v1/?key=${encodeURIComponent(cfg.publisherKey)}`
-    + `&appid=${cfg.appId}&ticket=${ticketHex}&identity=${STEAM_TICKET_IDENTITY}`;
+    + `&appid=${appId}&ticket=${ticketHex}&identity=${STEAM_TICKET_IDENTITY}`;
   const body = await getJson(fetchImpl, url) as { response?: { params?: Record<string, unknown>; error?: unknown } };
   const p = body?.response?.params;
   if (!p || p.result !== 'OK' || typeof p.steamid !== 'string' || !STEAMID_RE.test(p.steamid)) {
     throw new SteamVerifyError('Steam ticket rejected', 'rejected');
   }
   const owner = typeof p.ownersteamid === 'string' && STEAMID_RE.test(p.ownersteamid) ? p.ownersteamid : p.steamid;
-  return { steamId: p.steamid, ownerSteamId: owner, vacBanned: p.vacbanned === true, publisherBanned: p.publisherbanned === true };
+  return { steamId: p.steamid, ownerSteamId: owner, vacBanned: p.vacbanned === true, publisherBanned: p.publisherbanned === true, demo };
 }
 
-/** True only when this steamid owns the app itself (a family-shared borrower does not count). */
+/** True only when this steamid owns the PAID app itself (never the demo) (a family-shared borrower does not count). */
 export async function checkOwnsApp(steamId: string, cfg: SteamConfig, fetchImpl: FetchLike = fetch as unknown as FetchLike): Promise<boolean> {
   const url = `${API_BASE}/ISteamUser/CheckAppOwnership/v4/?key=${encodeURIComponent(cfg.publisherKey)}&steamid=${steamId}&appid=${cfg.appId}`;
   const body = await getJson(fetchImpl, url) as { appownership?: { ownsapp?: unknown; ownersteamid?: unknown; result?: unknown } };
@@ -78,7 +103,11 @@ export interface SteamRepo {
   /** Creates the user + default team + steam_accounts link. Returns the existing account if a race already linked it. */
   createForSteamId(steamId: string): Promise<SteamAccount>;
   touchLink(steamId: string): Promise<void>;
-  /** Grant (or un-revoke) full_unlock with source 'steam'. Idempotent. */
+  /**
+   * Grant full_unlock with source 'steam' and stamp checked_at. Idempotent. A live apple/google/qa/gift row is
+   * left alone; a REVOKED row of another source is taken over as a new steam grant (source becomes 'steam'),
+   * never revived under its old source.
+   */
   grantSteamUnlock(userId: string, appId: string, steamId: string): Promise<void>;
   /** Revoke only a steam-sourced grant (refund). Never touches apple/google/qa/gift rows. */
   revokeSteamUnlock(userId: string): Promise<void>;
@@ -88,8 +117,19 @@ export interface SteamRepo {
   isDisposableSteamAccount(userId: string): Promise<boolean>;
   /** Moves the steam_accounts row and all live entitlements from one user to another (one transaction). */
   moveSteamLink(steamId: string, fromUserId: string, toUserId: string): Promise<void>;
+  /** May reject with a Postgres unique violation (code 23505) when a concurrent request linked first. */
   insertLink(steamId: string, userId: string): Promise<void>;
+  /** The live steam-sourced full_unlock row for this user if its last Valve check is older than maxAgeMs (or never). */
+  staleSteamUnlock(userId: string, maxAgeMs: number): Promise<{ steamId: string } | null>;
+  /** Record a successful ownership re-check (checked_at = now). */
+  markSteamChecked(userId: string): Promise<void>;
 }
+
+/** Re-check steam-sourced unlocks this often (P1-4: a refund must reach the phone without reopening Steam). */
+export const STEAM_RECHECK_MS = 24 * 60 * 60 * 1000;
+
+const isUniqueViolation = (err: unknown): err is { code: string; constraint?: string } =>
+  typeof err === 'object' && err !== null && (err as { code?: unknown }).code === '23505';
 
 export class SteamLinkError extends Error {
   constructor(readonly code: 'STEAM_ALREADY_LINKED' | 'ACCOUNT_HAS_OTHER_STEAM', message: string) { super(message); this.name = 'SteamLinkError'; }
@@ -113,14 +153,46 @@ export async function linkSteam(userId: string, ticketHex: string, cfg: SteamCon
       await repo.moveSteamLink(t.steamId, other.id, userId);
       merged = true;
     } else if (!other) {
-      await repo.insertLink(t.steamId, userId);
+      try {
+        await repo.insertLink(t.steamId, userId);
+      } catch (err) {
+        if (!isUniqueViolation(err)) throw err;
+        // Lost a race with a concurrent link/sign-in: report it as a conflict, not a 500.
+        const winner = await repo.findBySteamId(t.steamId);
+        if (winner?.id !== userId) {
+          if (winner) throw new SteamLinkError('STEAM_ALREADY_LINKED', 'That Steam account is already linked to another Edenmar account.');
+          throw new SteamLinkError('ACCOUNT_HAS_OTHER_STEAM', 'This account is already linked to a different Steam account.');
+        }
+      }
     }
   }
+  const ownsGame = await syncUnlock(userId, t, cfg, repo, fetchImpl);
+  return { steamId: t.steamId, merged, ownsGame };
+}
+
+/** Ownership -> full_unlock. Demo tickets never touch the unlock (ownsGame null). Outage: null, nothing changes. */
+async function syncUnlock(userId: string, t: VerifiedTicket, cfg: SteamConfig, repo: SteamRepo, fetchImpl?: FetchLike): Promise<boolean | null> {
+  if (t.demo) return null;
   let ownsGame: boolean | null = null;
   try { ownsGame = await checkOwnsApp(t.steamId, cfg, fetchImpl); } catch { ownsGame = null; }
   if (ownsGame === true) await repo.grantSteamUnlock(userId, cfg.appId, t.steamId);
   else if (ownsGame === false) await repo.revokeSteamUnlock(userId);
-  return { steamId: t.steamId, merged, ownsGame };
+  return ownsGame;
+}
+
+/**
+ * P1-4: re-check a steam-sourced unlock against Valve when it is older than STEAM_RECHECK_MS, so a Steam refund
+ * also locks the phone copy. Needs only the steamid (no ticket). Lost ownership revokes; an outage changes nothing.
+ * Returns 'revoked' | 'confirmed' | 'skipped'.
+ */
+export async function recheckSteamUnlock(userId: string, cfg: SteamConfig, repo: SteamRepo, fetchImpl?: FetchLike, maxAgeMs = STEAM_RECHECK_MS): Promise<'revoked' | 'confirmed' | 'skipped'> {
+  const stale = await repo.staleSteamUnlock(userId, maxAgeMs);
+  if (!stale) return 'skipped';
+  let owns: boolean;
+  try { owns = await checkOwnsApp(stale.steamId, cfg, fetchImpl); } catch { return 'skipped'; }
+  if (owns) { await repo.markSteamChecked(userId); return 'confirmed'; }
+  await repo.revokeSteamUnlock(userId);
+  return 'revoked';
 }
 
 export interface SteamSignInResult { account: SteamAccount; created: boolean; ownsGame: boolean | null }
@@ -134,9 +206,6 @@ export async function signInWithSteam(ticketHex: string, cfg: SteamConfig, repo:
   else await repo.touchLink(t.steamId);
 
   // Entitlement sync. An ownership-check outage must not block sign-in: ownsGame=null, nothing changes.
-  let ownsGame: boolean | null = null;
-  try { ownsGame = await checkOwnsApp(t.steamId, cfg, fetchImpl); } catch { ownsGame = null; }
-  if (ownsGame === true) await repo.grantSteamUnlock(account.id, cfg.appId, t.steamId);
-  else if (ownsGame === false) await repo.revokeSteamUnlock(account.id);
+  const ownsGame = await syncUnlock(account.id, t, cfg, repo, fetchImpl);
   return { account, created, ownsGame };
 }

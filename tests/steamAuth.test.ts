@@ -21,20 +21,24 @@ const repo = {
   findBySteamId: vi.fn(), createForSteamId: vi.fn(), touchLink: vi.fn(),
   grantSteamUnlock: vi.fn(), revokeSteamUnlock: vi.fn(),
   steamIdForUser: vi.fn(), isDisposableSteamAccount: vi.fn(), moveSteamLink: vi.fn(), insertLink: vi.fn(),
+  staleSteamUnlock: vi.fn(), markSteamChecked: vi.fn(),
 };
 vi.mock('../src/db/steamRepo.js', () => ({ steamRepo: repo }));
 
 const { createApp } = await import('../src/app.js');
+const pool = await import('../src/db/pool.js');
+const { recheckSteamUnlock, STEAM_RECHECK_MS } = await import('../src/services/steamAuth.js');
+const { scrubSecrets } = await import('../src/observability/sentry.js');
 const app = createApp();
 const TICKET = 'deadbeef'.repeat(30);
 
-type Valve = { auth?: unknown; own?: unknown; status?: number; throwOwn?: boolean };
+type Valve = { auth?: unknown; own?: unknown; status?: number; throwOwn?: boolean; demoAuth?: unknown };
 let valve: Valve = {};
 const urls: string[] = [];
 const fetchMock = vi.fn(async (url: string) => {
   urls.push(url);
   if (url.includes('CheckAppOwnership') && valve.throwOwn) throw new Error('down');
-  const body = url.includes('AuthenticateUserTicket') ? valve.auth : valve.own;
+  const body = url.includes('AuthenticateUserTicket') ? (url.includes('appid=999') ? valve.demoAuth : valve.auth) : valve.own;
   return { ok: (valve.status ?? 200) === 200, status: valve.status ?? 200, json: async () => body };
 });
 const okAuth = { response: { params: { result: 'OK', steamid: STEAM_ID, ownersteamid: STEAM_ID, vacbanned: false, publisherbanned: false } } };
@@ -43,12 +47,12 @@ const post = (body: unknown = { ticket: TICKET }) => request(app).post('/auth/st
 
 beforeEach(() => {
   process.env.STEAM_AUTH_ENABLED = '1'; process.env.STEAM_APP_ID = '480'; process.env.STEAM_PUBLISHER_KEY = 'TESTKEY';
-  valve = { auth: okAuth, own: owns(true) }; urls.length = 0;
+  valve = { auth: okAuth, own: owns(true) }; urls.length = 0; fetchMock.mockClear();
   vi.stubGlobal('fetch', fetchMock);
   Object.values(repo).forEach(f => f.mockReset());
   repo.findBySteamId.mockResolvedValue(ACCOUNT);
 });
-afterEach(() => { vi.unstubAllGlobals(); delete process.env.STEAM_AUTH_ENABLED; delete process.env.STEAM_APP_ID; delete process.env.STEAM_PUBLISHER_KEY; });
+afterEach(() => { vi.unstubAllGlobals(); delete process.env.STEAM_DEMO_APP_ID; delete process.env.STEAM_AUTH_ENABLED; delete process.env.STEAM_APP_ID; delete process.env.STEAM_PUBLISHER_KEY; });
 
 describe('POST /auth/steam gating (fail closed)', () => {
   it('404 when the flag is off, and never calls Valve', async () => {
@@ -186,5 +190,153 @@ describe('POST /auth/steam/link', () => {
     valve.auth = { response: { error: { errorcode: 101 } } };
     expect((await link()).status).toBe(401);
     expect(repo.insertLink).not.toHaveBeenCalled();
+  });
+});
+
+const rejected = { response: { error: { errorcode: 101, errordesc: 'Invalid ticket' } } };
+
+describe('demo app (STEAM_DEMO_APP_ID): signs in, never grants full_unlock', () => {
+  const app = createApp(); // fresh auth rate limiter for this block
+  const post = () => request(app).post('/auth/steam').send({ ticket: TICKET });
+  beforeEach(() => { process.env.STEAM_DEMO_APP_ID = '999'; });
+  it('a demo ticket signs in without touching the unlock or asking about ownership', async () => {
+    valve.auth = rejected; valve.demoAuth = okAuth;
+    const r = await post();
+    expect(r.status).toBe(200);
+    expect(r.body.data.ownsGame).toBeNull();
+    expect(urls.some(u => u.includes('AuthenticateUserTicket') && u.includes('appid=999'))).toBe(true);
+    expect(urls.some(u => u.includes('CheckAppOwnership'))).toBe(false);
+    expect(repo.grantSteamUnlock).not.toHaveBeenCalled();
+    expect(repo.revokeSteamUnlock).not.toHaveBeenCalled();
+  });
+  it('a full-game ticket still grants and never tries the demo app', async () => {
+    await post();
+    expect(repo.grantSteamUnlock).toHaveBeenCalledWith(ACCOUNT.id, '480', STEAM_ID);
+    expect(urls.some(u => u.includes('appid=999'))).toBe(false);
+  });
+  it('rejected for both apps: 401', async () => {
+    valve.auth = rejected; valve.demoAuth = rejected;
+    expect((await post()).status).toBe(401);
+  });
+  it('without STEAM_DEMO_APP_ID a demo ticket is just rejected', async () => {
+    delete process.env.STEAM_DEMO_APP_ID;
+    valve.auth = rejected; valve.demoAuth = okAuth;
+    expect((await post()).status).toBe(401);
+    expect(urls.some(u => u.includes('appid=999'))).toBe(false);
+  });
+  it('a Valve outage is not retried as a demo ticket', async () => {
+    valve.status = 500;
+    expect((await post()).status).toBe(503);
+    expect(urls.some(u => u.includes('appid=999'))).toBe(false);
+  });
+});
+
+describe('POST /auth/steam/link insert race', () => {
+  const app = createApp();
+  const ME = '44444444-4444-4444-8444-444444444444';
+  const link = () => request(app).post('/auth/steam/link')
+    .set('Authorization', `Bearer ${jwt.sign({ sub: ME, username: 'phoneuser' }, process.env.JWT_ACCESS_SECRET!)}`).send({ ticket: TICKET });
+  const dup = Object.assign(new Error('duplicate key'), { code: '23505' });
+  beforeEach(() => { repo.steamIdForUser.mockResolvedValue(null); });
+  it('steamid linked elsewhere by a concurrent request: 409 STEAM_ALREADY_LINKED, no grant', async () => {
+    repo.findBySteamId.mockResolvedValueOnce(null).mockResolvedValueOnce(ACCOUNT);
+    repo.insertLink.mockRejectedValue(dup);
+    const r = await link();
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe('STEAM_ALREADY_LINKED');
+    expect(repo.grantSteamUnlock).not.toHaveBeenCalled();
+  });
+  it('this user got another steamid concurrently: 409 ACCOUNT_HAS_OTHER_STEAM', async () => {
+    repo.findBySteamId.mockResolvedValue(null);
+    repo.insertLink.mockRejectedValue(dup);
+    expect((await link()).body.error.code).toBe('ACCOUNT_HAS_OTHER_STEAM');
+  });
+  it('the same link landed twice (double tap): success', async () => {
+    repo.findBySteamId.mockResolvedValueOnce(null).mockResolvedValueOnce({ ...ACCOUNT, id: ME });
+    repo.insertLink.mockRejectedValue(dup);
+    expect((await link()).status).toBe(200);
+    expect(repo.grantSteamUnlock).toHaveBeenCalledWith(ME, '480', STEAM_ID);
+  });
+  it('other DB errors still fail (500)', async () => {
+    repo.findBySteamId.mockResolvedValue(null);
+    repo.insertLink.mockRejectedValue(new Error('boom'));
+    expect((await link()).status).toBe(500);
+  });
+});
+
+describe('refund re-check (P1-4)', () => {
+  const cfg = { appId: '480', publisherKey: 'TESTKEY' };
+  const U = ACCOUNT.id;
+  it('fresh or no steam row: no Valve call', async () => {
+    repo.staleSteamUnlock.mockResolvedValue(null);
+    expect(await recheckSteamUnlock(U, cfg, repo, fetchMock)).toBe('skipped');
+    expect(repo.staleSteamUnlock).toHaveBeenCalledWith(U, STEAM_RECHECK_MS);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('stale + refunded: revokes', async () => {
+    repo.staleSteamUnlock.mockResolvedValue({ steamId: STEAM_ID });
+    valve.own = owns(false);
+    expect(await recheckSteamUnlock(U, cfg, repo, fetchMock)).toBe('revoked');
+    expect(urls[0]).toContain(`CheckAppOwnership/v4/?key=TESTKEY&steamid=${STEAM_ID}&appid=480`);
+    expect(repo.revokeSteamUnlock).toHaveBeenCalledWith(U);
+  });
+  it('stale + still owned: stamps checked_at, keeps the unlock', async () => {
+    repo.staleSteamUnlock.mockResolvedValue({ steamId: STEAM_ID });
+    expect(await recheckSteamUnlock(U, cfg, repo, fetchMock)).toBe('confirmed');
+    expect(repo.markSteamChecked).toHaveBeenCalledWith(U);
+    expect(repo.revokeSteamUnlock).not.toHaveBeenCalled();
+  });
+  it('Valve outage: nothing changes', async () => {
+    repo.staleSteamUnlock.mockResolvedValue({ steamId: STEAM_ID });
+    valve.throwOwn = true;
+    expect(await recheckSteamUnlock(U, cfg, repo, fetchMock)).toBe('skipped');
+    expect(repo.revokeSteamUnlock).not.toHaveBeenCalled();
+    expect(repo.markSteamChecked).not.toHaveBeenCalled();
+  });
+
+  describe('GET /entitlements runs the re-check first', () => {
+    const app = createApp();
+    const get = () => request(app).get('/entitlements')
+      .set('Authorization', `Bearer ${jwt.sign({ sub: U, username: 'u' }, process.env.JWT_ACCESS_SECRET!)}`);
+    beforeEach(() => {
+      vi.mocked(pool.query).mockClear(); vi.mocked(pool.query).mockImplementation(async () => ({ rows: [], rowCount: 0 }) as never);
+    });
+    afterEach(() => { vi.mocked(pool.query).mockReset(); });
+    it('refund found: revoked before the list is read', async () => {
+      repo.staleSteamUnlock.mockResolvedValue({ steamId: STEAM_ID });
+      valve.own = owns(false);
+      const r = await get();
+      expect(r.status).toBe(200);
+      expect(repo.revokeSteamUnlock).toHaveBeenCalledWith(U);
+      const revokeOrder = repo.revokeSteamUnlock.mock.invocationCallOrder[0];
+      const calls = vi.mocked(pool.query).mock;
+      const listIdx = calls.calls.findIndex(c => String(c[0]).includes('FROM entitlements'));
+      expect(listIdx).toBeGreaterThanOrEqual(0);
+      expect(revokeOrder).toBeLessThan(calls.invocationCallOrder[listIdx]);
+    });
+    it('Steam flag off: no re-check', async () => {
+      delete process.env.STEAM_AUTH_ENABLED;
+      expect((await get()).status).toBe(200);
+      expect(repo.staleSteamUnlock).not.toHaveBeenCalled();
+    });
+    it('repo failure never breaks the list', async () => {
+      repo.staleSteamUnlock.mockRejectedValue(new Error('no column checked_at'));
+      expect((await get()).status).toBe(200);
+    });
+  });
+});
+
+describe('publisher key never reaches Sentry', () => {
+  it('scrubs key= from breadcrumb URLs and nested event data', () => {
+    const crumb = { category: 'http', data: { url: 'https://partner.steam-api.com/ISteamUser/CheckAppOwnership/v4/?key=SECRET123&steamid=1&appid=480' } };
+    const out = scrubSecrets(crumb);
+    expect(JSON.stringify(out)).not.toContain('SECRET123');
+    expect(out.data.url).toContain('key=[redacted]&steamid=1');
+    expect(JSON.stringify(scrubSecrets({ request: { query_string: { key: 'SECRET123' } }, message: 'x?key=SECRET123' }))).not.toContain('SECRET123');
+  });
+  it('Valve failures surface without the URL', async () => {
+    valve.status = 500;
+    const r = await post();
+    expect(JSON.stringify(r.body)).not.toContain('TESTKEY');
   });
 });
