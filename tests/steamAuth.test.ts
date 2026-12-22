@@ -22,6 +22,7 @@ const repo = {
   grantSteamUnlock: vi.fn(), revokeSteamUnlock: vi.fn(),
   steamIdForUser: vi.fn(), isDisposableSteamAccount: vi.fn(), moveSteamLink: vi.fn(), insertLink: vi.fn(),
   staleSteamUnlock: vi.fn(), markSteamChecked: vi.fn(),
+  isSteamOnlyAccount: vi.fn(), setCredentials: vi.fn(), unlinkSteam: vi.fn(),
 };
 vi.mock('../src/db/steamRepo.js', () => ({ steamRepo: repo }));
 

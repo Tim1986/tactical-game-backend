@@ -11,6 +11,8 @@
  */
 
 export const STEAM_PRODUCT_ID = 'full_unlock';
+/** Auto-created Steam accounts get steam_<steamid> + this suffix (reserved TLD, never deliverable). */
+export const STEAM_PLACEHOLDER_EMAIL_SUFFIX = '@steam.edenmar.invalid';
 /** Must match the identity string the client passes to getAuthSessionTicket / GetAuthTicketForWebApi. */
 export const STEAM_TICKET_IDENTITY = 'edenmar';
 const API_BASE = 'https://partner.steam-api.com';
@@ -123,6 +125,12 @@ export interface SteamRepo {
   staleSteamUnlock(userId: string, maxAgeMs: number): Promise<{ steamId: string } | null>;
   /** Record a successful ownership re-check (checked_at = now). */
   markSteamChecked(userId: string): Promise<void>;
+  /** True when the account still has the placeholder email (no usable email + password yet). */
+  isSteamOnlyAccount(userId: string): Promise<boolean>;
+  /** Sets email + password hash on a Steam-only account. false = not Steam-only (nothing changed). Throws ConflictError on a taken email. */
+  setCredentials(userId: string, email: string, passwordHash: string): Promise<boolean>;
+  /** Support: removes the steamid link. Returns the user it was on, or null. */
+  unlinkSteam(steamId: string): Promise<string | null>;
 }
 
 /** Re-check steam-sourced unlocks this often (P1-4: a refund must reach the phone without reopening Steam). */
@@ -132,7 +140,7 @@ const isUniqueViolation = (err: unknown): err is { code: string; constraint?: st
   typeof err === 'object' && err !== null && (err as { code?: unknown }).code === '23505';
 
 export class SteamLinkError extends Error {
-  constructor(readonly code: 'STEAM_ALREADY_LINKED' | 'ACCOUNT_HAS_OTHER_STEAM', message: string) { super(message); this.name = 'SteamLinkError'; }
+  constructor(readonly code: 'STEAM_ALREADY_LINKED' | 'ACCOUNT_HAS_OTHER_STEAM' | 'NOT_STEAM_ONLY' | 'STEAM_MISMATCH', message: string) { super(message); this.name = 'SteamLinkError'; }
 }
 
 export interface SteamLinkResult { steamId: string; merged: boolean; ownsGame: boolean | null }
@@ -208,4 +216,23 @@ export async function signInWithSteam(ticketHex: string, cfg: SteamConfig, repo:
   // Entitlement sync. An ownership-check outage must not block sign-in: ownsGame=null, nothing changes.
   const ownsGame = await syncUnlock(account.id, t, cfg, repo, fetchImpl);
   return { account, created, ownsGame };
+}
+
+/**
+ * P1-5: a Steam-only account (placeholder email) proves it is the caller with a FRESH ticket for the steamid it is
+ * linked to; used in place of the password for account deletion. Throws SteamLinkError NOT_STEAM_ONLY (the account
+ * has a real password: use it) or STEAM_MISMATCH (ticket is for another Steam account), SteamVerifyError on a bad ticket.
+ */
+export async function verifySteamOwnerForDelete(userId: string, ticketHex: string, cfg: SteamConfig, repo: SteamRepo, fetchImpl?: FetchLike): Promise<string> {
+  if (!(await repo.isSteamOnlyAccount(userId))) throw new SteamLinkError('NOT_STEAM_ONLY', 'This account has a password. Use it to delete the account.');
+  const t = await verifyTicket(ticketHex, cfg, fetchImpl);
+  const mine = await repo.steamIdForUser(userId);
+  if (!mine || mine !== t.steamId) throw new SteamLinkError('STEAM_MISMATCH', 'That Steam account is not linked to this account.');
+  return t.steamId;
+}
+
+/** Support unlink (STEAM_AUTH.md "Support: unlink"). steamid must be the 17-digit SteamID64. */
+export async function supportUnlinkSteam(steamId: string, repo: SteamRepo): Promise<string | null> {
+  if (!/^\d{17}$/.test(steamId)) throw new Error('steamid must be 17 digits');
+  return repo.unlinkSteam(steamId);
 }

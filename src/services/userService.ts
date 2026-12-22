@@ -125,6 +125,20 @@ export async function deleteAccount(userId: string, password: string): Promise<v
 
   const passwordMatch = await bcrypt.compare(password, row.password_hash);
   if (!passwordMatch) throw new AccountDeletionAuthError();
+  await removeAccount(userId);
+}
+
+/**
+ * Deletes an account whose owner has ALREADY been re-verified (password above, or a fresh Steam ticket for a
+ * Steam-only account: routes/users.ts). Never call it without one of those checks.
+ */
+export async function deleteAccountVerified(userId: string): Promise<void> {
+  const live = await query<{ deleted_at: string | null }>('SELECT deleted_at FROM users WHERE id = $1', [userId]);
+  if (!live.rows[0] || live.rows[0].deleted_at) throw new AccountDeletionAuthError();
+  await removeAccount(userId);
+}
+
+async function removeAccount(userId: string): Promise<void> {
 
   // Forfeit active matches first — each runs in its own transaction and awards
   // the opponent the win. Ignore races where a match already ended.
@@ -165,6 +179,8 @@ export async function deleteAccount(userId: string, password: string): Promise<v
     await client.query('DELETE FROM password_reset_codes WHERE user_id = $1', [userId]);
     // AUD-A22: soft delete never cascades; campaign progress goes with the account.
     await client.query('DELETE FROM campaign_progress WHERE user_id = $1', [userId]);
+    // P1-5: free the steamid so the same Steam account can start fresh (0033_steam_accounts).
+    await client.query('DELETE FROM steam_accounts WHERE user_id = $1', [userId]);
     // Audit 7: nothing pending may turn into a match against a tombstone.
     await client.query(
       `UPDATE challenges SET status = 'expired'

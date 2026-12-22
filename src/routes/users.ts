@@ -5,6 +5,8 @@ import { isReservedUsername } from '../utils/username.js';
 import * as userService from '../services/userService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
+import { steamAuthEnabled, steamConfig, verifySteamOwnerForDelete, SteamVerifyError, SteamLinkError } from '../services/steamAuth.js';
+import { steamRepo } from '../db/steamRepo.js';
 
 export const userRouter = Router();
 
@@ -21,7 +23,11 @@ const deleteAccountLimiter = rateLimit({
   message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts, please try again later' } },
 });
 
-const DeleteMeSchema = z.object({ password: z.string().min(1, 'Password is required') });
+// P1-5: a Steam-only account has no usable password, so it confirms with a FRESH Steam ticket instead.
+const DeleteMeSchema = z.union([
+  z.object({ password: z.string().min(1, 'Password is required') }),
+  z.object({ steamTicket: z.string().regex(/^[0-9a-fA-F]{16,4096}$/, 'Invalid ticket') }),
+]);
 
 const UpdateMeSchema = z.object({
   username: z
@@ -81,6 +87,27 @@ userRouter.delete('/me', deleteAccountLimiter, async (req: Request, res: Respons
   const parsed = DeleteMeSchema.safeParse(req.body);
   if (!parsed.success) {
     Errors.validation(res, 'Password is required', parsed.error.flatten());
+    return;
+  }
+
+  if ('steamTicket' in parsed.data) {
+    if (!steamAuthEnabled()) { sendError(res, 404, 'NOT_FOUND', 'Not found'); return; }
+    const cfg = steamConfig();
+    if (!cfg) { sendError(res, 503, 'STEAM_NOT_CONFIGURED', 'Steam sign-in is not available.'); return; }
+    try {
+      await verifySteamOwnerForDelete(req.user!.id, parsed.data.steamTicket, cfg, steamRepo);
+      await userService.deleteAccountVerified(req.user!.id);
+      sendSuccess(res, { message: 'Account deleted' });
+    } catch (err) {
+      if (err instanceof SteamLinkError) { sendError(res, err.code === 'NOT_STEAM_ONLY' ? 409 : 403, err.code, err.message); return; }
+      if (err instanceof SteamVerifyError) {
+        if (err.kind === 'rejected') sendError(res, 401, 'STEAM_TICKET_REJECTED', 'Steam sign-in failed.');
+        else sendError(res, 503, 'STEAM_UNAVAILABLE', 'Steam is not responding. Try again.');
+        return;
+      }
+      if (err instanceof userService.AccountDeletionAuthError) { sendError(res, 401, 'UNAUTHORIZED', 'Account not found'); return; }
+      throw err;
+    }
     return;
   }
 

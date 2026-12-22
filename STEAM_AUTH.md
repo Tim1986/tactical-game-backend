@@ -45,4 +45,21 @@ Phone side (the reverse story): the phone signs in with email + password as toda
 usable email/password (placeholder address), so to play on phone they: sign up / log in on the phone with email,
 then on Steam log into that same email account and press Link Steam (merges the empty Steam_ account into it).
 After that both devices use the same account and `GET /entitlements` returns `full_unlock` on the phone too.
-Not built: letting a Steam-first account add an email + password in place (would avoid the merge step).
+Built 12-22 (P1-5): a Steam-first account can add an email + password in place, no merge needed:
+`POST /auth/steam/credentials` (Bearer, `{ email, password }`) -> `{ email }`. Only while the account still has the
+placeholder email (else 409 `NOT_STEAM_ONLY`); a taken email is 409 `CONFLICT`. The session stays; from then on the
+phone signs in with that email + password and password reset works.
+
+## Deleting a Steam-only account
+`DELETE /users/me` takes `{ password }` as before, or `{ steamTicket }` (a FRESH ticket from the desktop shell) for an
+account that still has the placeholder email. The ticket's steamid must be the one linked to this account (else 403
+`STEAM_MISMATCH`); an account with a real password gets 409 `NOT_STEAM_ONLY` and must use the password. Deleting any
+account removes its `steam_accounts` row, so the same Steam account starts a fresh Edenmar account next time.
+
+## Support: unlink
+For a wrong link (player linked the wrong email account), the owner runs, against the production database:
+`npx tsx scripts/steam-unlink.ts <steamid>` (dry run, prints the linked account), then the same with `--yes`.
+The link and that account's steam-sourced `full_unlock` are removed (one transaction; apple/google/qa/gift grants
+stay); the account itself and its progress stay. The purchase re-grants on whichever account links that steamid next.
+Steps for support mail: 1) ask for the SteamID64 (Steam profile URL) and the Edenmar username; 2) dry run, check the
+username matches; 3) `--yes`; 4) tell the player to open the Steam copy, sign in to the right account, press Link.

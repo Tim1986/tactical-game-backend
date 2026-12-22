@@ -2,24 +2,26 @@ import crypto from 'node:crypto';
 import { query, withTransaction } from './pool.js';
 import { register, ConflictError } from '../services/authService.js';
 import type { SteamAccount, SteamRepo } from '../services/steamAuth.js';
-import { STEAM_PRODUCT_ID } from '../services/steamAuth.js';
+import { STEAM_PRODUCT_ID, STEAM_PLACEHOLDER_EMAIL_SUFFIX } from '../services/steamAuth.js';
 
 /** Needs migrations 0032 (entitlements, commerce branch) and 0033 (steam_accounts), 0036 (entitlements.checked_at). Not run yet. */
 type Row = { id: string; username: string; email: string; elo: number; account_level: number; token_version: number };
 const toAccount = (r: Row): SteamAccount => ({ id: r.id, username: r.username, email: r.email, elo: r.elo, accountLevel: r.account_level, tokenVersion: r.token_version });
 
 // Placeholder address on a reserved TLD: never deliverable, so password-reset mail can't leak anywhere.
-const placeholderEmail = (steamId: string) => `steam_${steamId}@steam.edenmar.invalid`;
+const placeholderEmail = (steamId: string) => `steam_${steamId}${STEAM_PLACEHOLDER_EMAIL_SUFFIX}`;
 
 export const steamRepo: SteamRepo = {
   async findBySteamId(steamId) {
     const { rows } = await query<Row>(
       `SELECT u.id, u.username, u.email, u.elo, u.account_level, u.token_version
-       FROM steam_accounts s JOIN users u ON u.id = s.user_id WHERE s.steam_id = $1`, [steamId]);
+       FROM steam_accounts s JOIN users u ON u.id = s.user_id WHERE s.steam_id = $1 AND u.deleted_at IS NULL`, [steamId]);
     return rows[0] ? toAccount(rows[0]) : null;
   },
 
   async createForSteamId(steamId) {
+    // A link left on a soft-deleted account (deleted before deleteAccount dropped links) must not block a fresh account.
+    await query('DELETE FROM steam_accounts s USING users u WHERE s.steam_id = $1 AND s.user_id = u.id AND u.deleted_at IS NOT NULL', [steamId]);
     for (let attempt = 0; attempt < 5; attempt++) {
       const username = `Steam_${crypto.randomInt(100000, 999999)}`; // player renames later
       try {
@@ -116,5 +118,40 @@ export const steamRepo: SteamRepo = {
   async markSteamChecked(userId) {
     await query(`UPDATE entitlements SET checked_at = NOW() WHERE user_id = $1 AND product_id = $2 AND source = 'steam'`,
       [userId, STEAM_PRODUCT_ID]);
+  },
+
+  async isSteamOnlyAccount(userId) {
+    const { rows } = await query<{ ok: boolean }>(
+      `SELECT (u.email LIKE 'steam\\_%@steam.edenmar.invalid' AND u.deleted_at IS NULL) AS ok FROM users u WHERE u.id = $1`, [userId]);
+    return rows[0]?.ok === true;
+  },
+
+  async setCredentials(userId, email, passwordHash) {
+    // Only a placeholder-email account can take credentials here (a real account changes them via reset).
+    const taken = await query('SELECT 1 FROM users WHERE LOWER(email) = LOWER($1) AND id <> $2 LIMIT 1', [email, userId]);
+    if (taken.rowCount) throw new ConflictError('That email is already in use');
+    try {
+      const r = await query(
+        `UPDATE users SET email = $2, password_hash = $3
+         WHERE id = $1 AND deleted_at IS NULL AND email LIKE 'steam\\_%@steam.edenmar.invalid'`, [userId, email, passwordHash]);
+      return (r.rowCount ?? 0) > 0;
+    } catch (err) {
+      if ((err as { code?: string }).code === '23505') throw new ConflictError('That email is already in use');
+      throw err;
+    }
+  },
+
+  async unlinkSteam(steamId) {
+    // Support only. The Edenmar account stays; its STEAM-sourced unlock goes with the link (revoked, store_txn_id
+    // freed for the unique index) so the purchase can credit the account it is linked to next. Other sources untouched.
+    return withTransaction(async (c) => {
+      const { rows } = await c.query<{ user_id: string }>('DELETE FROM steam_accounts WHERE steam_id = $1 RETURNING user_id', [steamId]);
+      const userId = rows[0]?.user_id ?? null;
+      if (userId) {
+        await c.query(`UPDATE entitlements SET revoked_at = COALESCE(revoked_at, NOW()), store_txn_id = NULL
+                       WHERE user_id = $1 AND source = 'steam'`, [userId]);
+      }
+      return userId;
+    });
   },
 };

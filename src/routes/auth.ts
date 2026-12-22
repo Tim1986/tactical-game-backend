@@ -8,6 +8,8 @@ import type { AccessTokenPayload } from '../types/index.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { config } from '../config/index.js';
 import { steamAuthEnabled, steamConfig, signInWithSteam, linkSteam, SteamVerifyError, SteamLinkError } from '../services/steamAuth.js';
+import bcrypt from 'bcryptjs';
+import { STEAM_PLACEHOLDER_EMAIL_SUFFIX } from '../services/steamAuth.js';
 import { steamRepo } from '../db/steamRepo.js';
 
 export const authRouter = Router();
@@ -243,7 +245,7 @@ authRouter.post('/steam', async (req: Request, res: Response): Promise<void> => 
     const { account, created, ownsGame } = await signInWithSteam(parsed.data.ticket, cfg, steamRepo);
     const tokens = authService.issueTokenPair({ id: account.id, username: account.username, tokenVersion: account.tokenVersion });
     sendSuccess(res, {
-      user: { id: account.id, username: account.username, elo: account.elo, accountLevel: account.accountLevel },
+      user: { id: account.id, username: account.username, email: account.email, elo: account.elo, accountLevel: account.accountLevel },
       tokens, created, ownsGame,
     }, created ? 201 : 200);
   } catch (err) {
@@ -274,6 +276,30 @@ authRouter.post('/steam/link', requireAuth, async (req: Request, res: Response):
       else sendError(res, 503, 'STEAM_UNAVAILABLE', 'Steam is not responding. Try again.');
       return;
     }
+    throw err;
+  }
+});
+
+// ---------------------------------------------------------------
+// POST /auth/steam/credentials  (signed in, Steam-only account) body { email, password }
+// P1-5: gives an auto-created Steam account a real email + password so it can sign in on a phone (and use
+// password reset). Works whether or not Steam auth is enabled: it is an ordinary account change. The session stays.
+// 409 NOT_STEAM_ONLY when the account already has a real email; 409 CONFLICT when the email is taken.
+// ---------------------------------------------------------------
+const SteamCredentialsSchema = z.object({ email: RegisterSchema.shape.email, password: RegisterSchema.shape.password });
+
+authRouter.post('/steam/credentials', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const parsed = SteamCredentialsSchema.safeParse(req.body);
+  if (!parsed.success) { Errors.validation(res, 'Invalid email or password', parsed.error.flatten()); return; }
+  const email = parsed.data.email.trim().toLowerCase();
+  if (email.endsWith(STEAM_PLACEHOLDER_EMAIL_SUFFIX)) { Errors.validation(res, 'Invalid email address'); return; }
+  try {
+    const hash = await bcrypt.hash(parsed.data.password, 12);
+    const ok = await steamRepo.setCredentials(req.user!.id, email, hash);
+    if (!ok) { sendError(res, 409, 'NOT_STEAM_ONLY', 'This account already has an email and password.'); return; }
+    sendSuccess(res, { email });
+  } catch (err) {
+    if (err instanceof authService.ConflictError) { Errors.conflict(res, err.message); return; }
     throw err;
   }
 });
