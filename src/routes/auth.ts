@@ -7,6 +7,8 @@ import jwt from 'jsonwebtoken';
 import type { AccessTokenPayload } from '../types/index.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { config } from '../config/index.js';
+import { steamAuthEnabled, steamConfig, signInWithSteam, linkSteam, SteamVerifyError, SteamLinkError } from '../services/steamAuth.js';
+import { steamRepo } from '../db/steamRepo.js';
 
 export const authRouter = Router();
 
@@ -223,4 +225,55 @@ authRouter.post('/push-token', requireAuth, async (req: Request, res: Response):
 
   await authService.savePushToken(req.user!.id, parsed.data.token, parsed.data.platform);
   sendSuccess(res, { message: 'Push token registered' });
+});
+
+// ---------------------------------------------------------------
+// POST /auth/steam  (STEAM_AUTH.md) — 404 unless STEAM_AUTH_ENABLED=1
+// body: { ticket: hex string from steamworks.js getAuthSessionTicket }
+// ---------------------------------------------------------------
+const SteamSchema = z.object({ ticket: z.string().regex(/^[0-9a-fA-F]{16,4096}$/, 'Invalid ticket') });
+
+authRouter.post('/steam', async (req: Request, res: Response): Promise<void> => {
+  if (!steamAuthEnabled()) { sendError(res, 404, 'NOT_FOUND', 'Not found'); return; }
+  const cfg = steamConfig();
+  if (!cfg) { sendError(res, 503, 'STEAM_NOT_CONFIGURED', 'Steam sign-in is not available.'); return; }
+  const parsed = SteamSchema.safeParse(req.body);
+  if (!parsed.success) { Errors.validation(res, 'Invalid Steam ticket', parsed.error.flatten()); return; }
+  try {
+    const { account, created, ownsGame } = await signInWithSteam(parsed.data.ticket, cfg, steamRepo);
+    const tokens = authService.issueTokenPair({ id: account.id, username: account.username, tokenVersion: account.tokenVersion });
+    sendSuccess(res, {
+      user: { id: account.id, username: account.username, elo: account.elo, accountLevel: account.accountLevel },
+      tokens, created, ownsGame,
+    }, created ? 201 : 200);
+  } catch (err) {
+    if (err instanceof SteamVerifyError) {
+      if (err.kind === 'rejected') sendError(res, 401, 'STEAM_TICKET_REJECTED', 'Steam sign-in failed.');
+      else sendError(res, 503, 'STEAM_UNAVAILABLE', 'Steam is not responding. Try again.');
+      return;
+    }
+    throw err;
+  }
+});
+
+// ---------------------------------------------------------------
+// POST /auth/steam/link  (signed in) body { ticket } — links that Steam account to this user
+// ---------------------------------------------------------------
+authRouter.post('/steam/link', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  if (!steamAuthEnabled()) { sendError(res, 404, 'NOT_FOUND', 'Not found'); return; }
+  const cfg = steamConfig();
+  if (!cfg) { sendError(res, 503, 'STEAM_NOT_CONFIGURED', 'Steam sign-in is not available.'); return; }
+  const parsed = SteamSchema.safeParse(req.body);
+  if (!parsed.success) { Errors.validation(res, 'Invalid Steam ticket', parsed.error.flatten()); return; }
+  try {
+    sendSuccess(res, await linkSteam(req.user!.id, parsed.data.ticket, cfg, steamRepo));
+  } catch (err) {
+    if (err instanceof SteamLinkError) { sendError(res, 409, err.code, err.message); return; }
+    if (err instanceof SteamVerifyError) {
+      if (err.kind === 'rejected') sendError(res, 401, 'STEAM_TICKET_REJECTED', 'Steam sign-in failed.');
+      else sendError(res, 503, 'STEAM_UNAVAILABLE', 'Steam is not responding. Try again.');
+      return;
+    }
+    throw err;
+  }
 });
