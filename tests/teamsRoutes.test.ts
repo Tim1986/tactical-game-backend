@@ -27,13 +27,14 @@ vi.mock('../src/services/userService.js', async (orig) => ({ ...(await orig<obje
 const { createApp } = await import('../src/app.js');
 const app = createApp();
 const USER = '11111111-1111-4111-8111-111111111111';
+const T1 = '22222222-2222-4222-8222-222222222222';
 const auth = `Bearer ${jwt.sign({ sub: USER, username: 'tester' }, process.env.JWT_ACCESS_SECRET!)}`;
 const U = ['a', 'b', 'c', 'd'].map((c) => `${c.repeat(8)}-${c.repeat(4)}-4${c.repeat(3)}-8${c.repeat(3)}-${c.repeat(12)}`);
 const unitRow = (id: string, slug: string) => ({
   id, slug, name: slug, max_health: 10, armor_class: 10, movement_range: 3, abilities: ['strike'], passives: [],
   special_options: ['s1', 's2'], passive_options: [{ slug: 'p1' }], asset_key: slug, is_active: true,
 });
-const teamRow = (over: Record<string, unknown> = {}) => ({ id: 't1', user_id: USER, name: 'Squad', unit_ids: U,
+const teamRow = (over: Record<string, unknown> = {}) => ({ id: T1, user_id: USER, name: 'Squad', unit_ids: U,
   placement: null, unit_customizations: [], is_active: true, created_at: new Date(), ...over });
 const units = [unitRow(U[0], 'wizard'), unitRow(U[1], 'rogue'), unitRow(U[2], 'fighter'), unitRow(U[3], 'cleric')];
 const body = (over: Record<string, unknown> = {}) => ({ name: 'Squad', unitIds: U, ...over });
@@ -53,7 +54,7 @@ beforeEach(() => {
 
 describe('teams routes: auth', () => {
   it('401 without a token, on every verb', async () => {
-    for (const r of [request(app).get('/teams'), request(app).post('/teams').send(body()), request(app).delete('/teams/t1')]) {
+    for (const r of [request(app).get('/teams'), request(app).post('/teams').send(body()), request(app).delete(`/teams/${T1}`)]) {
       expect((await r).status).toBe(401);
     }
   });
@@ -132,33 +133,33 @@ describe('POST /teams', () => {
 
 describe('PUT /teams/:id', () => {
   it('renames the caller\'s team', async () => {
-    const res = await request(app).put('/teams/t1').set('Authorization', auth).send({ name: 'New' });
+    const res = await request(app).put(`/teams/${T1}`).set('Authorization', auth).send({ name: 'New' });
     expect(res.status).toBe(200);
     expect(res.body.data.team.name).toBe('New');
     const upd = calls.find((c) => c.sql.includes('UPDATE teams'))!;
-    expect(upd.params!.slice(-2)).toEqual(['t1', USER]);
+    expect(upd.params!.slice(-2)).toEqual([T1, USER]);
   });
   it('404 when the team is not the caller\'s', async () => {
     handler = (sql) => (sql.includes('FROM teams') ? { rows: [] } : { rows: [] });
-    const res = await request(app).put('/teams/t1').set('Authorization', auth).send({ name: 'New' });
+    const res = await request(app).put(`/teams/${T1}`).set('Authorization', auth).send({ name: 'New' });
     expect(res.status).toBe(404);
   });
   it('422 for a bad body and for a class-cap lineup change', async () => {
-    expect((await request(app).put('/teams/t1').set('Authorization', auth).send({ name: '' })).status).toBe(422);
-    const res = await request(app).put('/teams/t1').set('Authorization', auth).send({ unitIds: [U[1], U[1], U[1], U[0]] });
+    expect((await request(app).put(`/teams/${T1}`).set('Authorization', auth).send({ name: '' })).status).toBe(422);
+    const res = await request(app).put(`/teams/${T1}`).set('Authorization', auth).send({ unitIds: [U[1], U[1], U[1], U[0]] });
     expect(res.status).toBe(422);
   });
 });
 
 describe('DELETE /teams/:id', () => {
   it('200 soft-deletes', async () => {
-    const res = await request(app).delete('/teams/t1').set('Authorization', auth);
+    const res = await request(app).delete(`/teams/${T1}`).set('Authorization', auth);
     expect(res.status).toBe(200);
     expect(calls[0].sql).toMatch(/is_active = FALSE/);
-    expect(calls[0].params).toEqual(['t1', USER]);
+    expect(calls[0].params).toEqual([T1, USER]);
   });
   it('404 when nothing matched', async () => {
     handler = () => ({ rows: [], rowCount: 0 });
-    expect((await request(app).delete('/teams/t1').set('Authorization', auth)).status).toBe(404);
+    expect((await request(app).delete(`/teams/${T1}`).set('Authorization', auth)).status).toBe(404);
   });
 });

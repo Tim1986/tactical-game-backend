@@ -21,12 +21,28 @@ import { config } from '../config/index.js';
  * breadcrumb and event before it leaves the server.
  */
 const KEY_RE = /([?&]key=)[^&\s"']*/gi;
+/**
+ * AUD-A29: request bodies and headers can carry credentials and personal data (login/register
+ * bodies, Authorization, refresh/push/reset tokens, emails). Any object field whose NAME looks
+ * sensitive is replaced whole; inside free strings (including a raw JSON body Sentry keeps as a
+ * string) bearer tokens, JSON "password"/"token"-style values and email addresses are masked.
+ */
+const SENSITIVE_KEY_RE = /^(key|authorization|cookie|set-cookie|x-api-key)$|passw(or)?d|passphrase|secret|token|ticket|email|otp|code_?verifier/i;
+const BEARER_RE = /(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi;
+const JSON_SECRET_RE = /("(?:[a-z_]*(?:password|token|secret|ticket|email)[a-z_]*)"\s*:\s*)"(?:[^"\\]|\\.)*"/gi;
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const R = '[redacted]';
+function scrubString(v: string): string {
+  return v.replace(KEY_RE, `$1${R}`).replace(BEARER_RE, `$1${R}`).replace(JSON_SECRET_RE, `$1"${R}"`).replace(EMAIL_RE, R);
+}
 export function scrubSecrets<T>(value: T): T {
-  if (typeof value === 'string') return value.replace(KEY_RE, '$1[redacted]') as T;
+  if (typeof value === 'string') return scrubString(value) as T;
   if (Array.isArray(value)) return value.map(scrubSecrets) as T;
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) out[k] = k === 'key' && typeof v === 'string' ? '[redacted]' : scrubSecrets(v);
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = SENSITIVE_KEY_RE.test(k) && v != null && typeof v !== 'boolean' ? R : scrubSecrets(v);
+    }
     return out as T;
   }
   return value;

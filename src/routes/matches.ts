@@ -6,9 +6,11 @@ import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { FABLE_RANDOM_TEAM_ID } from '../config/fableTeams.js';
 
 export const matchRouter = Router();
+guardUuidParams(matchRouter, 'id'); // AUD-A29: bad ids answer 400, not a pg 500
 matchRouter.use(requireAuth);
 
 import { SubmitTurnSchema, SubmitRodActionSchema, SubmitRodEndTurnSchema } from './turnActionSchema.js';
+import { guardUuidParams } from '../middleware/uuidParams.js';
 
 // M11: a non-UUID :id used to reach Postgres (22P02) and surface as a 500 +
 // Sentry event. Every :id route answers 404 instead.
