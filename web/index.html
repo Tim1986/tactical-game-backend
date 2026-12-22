@@ -133,7 +133,7 @@
           <div class="card">
             <div class="ico">✈️</div>
             <h3>Play offline</h3>
-            <p>Face Fable, our tournament-grade AI, anywhere. Airplane mode welcome.</p>
+            <p>Face the AI, our tournament-grade computer opponent, anywhere. Airplane mode welcome.</p>
           </div>
           <div class="card">
             <div class="ico">🧩</div>
@@ -202,7 +202,7 @@
           </details>
           <details>
             <summary>Can I play offline?</summary>
-            <p>Yes. Practice against Fable, play story campaigns, and solve the daily puzzle without a connection. Online duels need one, naturally.</p>
+            <p>Yes. Practice against the AI, play story campaigns, and solve the daily puzzle without a connection. Online duels need one, naturally.</p>
           </details>
           <details>
             <summary>How long is a match?</summary>
@@ -225,6 +225,34 @@
         <div class="stores" data-stores style="justify-content:center"></div>
       </div>
     </section>
+    <!-- Launch-news sign-up: hidden unless the server has LAUNCH_NEWS_ENABLED=true (site.js reveals it). -->
+    <section class="band" id="launch-news" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Get launch news</h2>
+          <p>A few emails at most: store launch, Steam, new campaigns. Confirm by email, unsubscribe any time.</p>
+        </div>
+        <form class="form-card" id="launch-form" novalidate data-source="home">
+          <div class="field">
+            <label for="ln-email">Email</label>
+            <input type="email" id="ln-email" name="email" autocomplete="email" maxlength="200" required />
+          </div>
+          <div class="field" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">
+            <label for="ln-website">Leave this field empty</label>
+            <input type="text" id="ln-website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label style="text-transform:none;letter-spacing:0;font-family:inherit;font-weight:400;font-size:15px;color:inherit;">
+              <input type="checkbox" id="ln-consent" name="consent" style="width:auto;display:inline;margin-right:8px;" />
+              Yes, email me Edenmar launch news. See the <a href="/privacy.html#launch-news">privacy policy</a>.
+            </label>
+          </div>
+          <button type="submit" class="btn" id="launch-submit">Sign me up</button>
+          <div class="form-status" id="launch-status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </section>
+
   </main>
 
   <footer>
@@ -234,6 +262,7 @@
         Edenmar
       </div>
       <nav>
+        <a href="/press">Press</a>
         <a href="/support.html">Support</a>
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>

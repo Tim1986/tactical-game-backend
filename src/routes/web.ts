@@ -7,6 +7,7 @@ import { config } from '../config/index.js';
 import { sendSuccess, sendError } from '../utils/response.js';
 import { sendSupportMessage, isEmailEnabled } from '../services/email.js';
 import { logger } from '../utils/logger.js';
+import { signupSchema, TOKEN_RE, requestSignup, confirmSignup, unsubscribe } from '../services/launchSignup.js';
 import { captureError } from '../observability/sentry.js';
 
 // Compiles to CommonJS, so __dirname is available natively.
@@ -36,6 +37,7 @@ webRouter.get('/site-config.js', (_req: Request, res: Response): void => {
     playStoreUrl: clean(config.web.playStoreUrl),
     downloadUrl: clean(config.web.downloadFallbackUrl),
     supportEmail: (config.web.supportEmail || '').trim(),
+    launchNewsEnabled: config.web.launchNewsEnabled === true,
   };
   res.type('application/javascript');
   // no-store: this is env-driven config — a cached copy (Cloudflare defaults
@@ -89,6 +91,99 @@ webRouter.post('/api/support', supportLimiter, async (req: Request, res: Respons
     return;
   }
   sendSuccess(res, { sent: true });
+});
+
+// ── "Get launch news" sign-up (double opt-in) ──────────────────────────────
+// Behind LAUNCH_NEWS_ENABLED (default off). The response never reveals whether
+// an address is already on the list.
+const launchLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many attempts. Please try again later.' } },
+});
+
+webRouter.post('/api/launch-signup', launchLimiter, async (req: Request, res: Response): Promise<void> => {
+  if (!config.web.launchNewsEnabled) {
+    sendError(res, 503, 'SIGNUP_DISABLED', 'Launch news sign-up is not open yet.');
+    return;
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  // Honeypot: fake success so bots learn nothing.
+  if (typeof body.website === 'string' && body.website.trim() !== '') {
+    sendSuccess(res, { pending: true });
+    return;
+  }
+  const parsed = signupSchema.safeParse({ ...body, source: body.source ?? undefined });
+  if (!parsed.success) {
+    sendError(res, 422, 'VALIDATION_ERROR', 'Please enter a valid email address and tick the consent box.');
+    return;
+  }
+  if (!isEmailEnabled()) {
+    sendError(res, 503, 'EMAIL_DISABLED', 'Sign-up is not available right now. Please try again later.');
+    return;
+  }
+  try {
+    const outcome = await requestSignup(parsed.data.email, parsed.data.source);
+    if (outcome === 'send_failed') {
+      logger.error('Launch signup confirmation failed to send');
+      captureError(new Error('Launch signup confirmation failed to send'));
+      sendError(res, 502, 'SEND_FAILED', "We couldn't send the confirmation email. Please try again later.");
+      return;
+    }
+  } catch (err) {
+    logger.error({ err }, 'Launch signup failed');
+    captureError(err, { msg: 'Launch signup failed' });
+    sendError(res, 500, 'INTERNAL', 'Something went wrong. Please try again later.');
+    return;
+  }
+  sendSuccess(res, { pending: true });
+});
+
+function launchPage(res: Response, status: number, heading: string, message: string): void {
+  res.status(status).type('html').setHeader('Cache-Control', 'no-store');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>${esc(heading)} — Edenmar</title>
+<link rel="icon" href="/assets/favicon-v2.png" /><link rel="stylesheet" href="/styles.css" /></head>
+<body><main class="page"><div class="wrap prose" style="text-align:center">
+<h1>${esc(heading)}</h1><p class="lede" style="margin:0 auto 24px">${esc(message)}</p>
+<p><a class="btn" href="/">Back to Edenmar</a></p></div></main></body></html>`);
+}
+
+webRouter.get('/launch-news/confirm/:token', async (req: Request, res: Response): Promise<void> => {
+  const token = String(req.params.token);
+  if (!config.web.launchNewsEnabled || !TOKEN_RE.test(token)) {
+    launchPage(res, 404, 'Link not valid', 'This confirmation link is not valid.');
+    return;
+  }
+  try {
+    const ok = await confirmSignup(token);
+    if (!ok) { launchPage(res, 404, 'Link not valid', 'This confirmation link is not valid or is no longer active. You can sign up again from the home page.'); return; }
+    launchPage(res, 200, "You're on the list", "Thanks, your email is confirmed. We'll write when there is real news, and every message has an unsubscribe link.");
+  } catch (err) {
+    captureError(err, { msg: 'Launch confirm failed' });
+    launchPage(res, 500, 'Something went wrong', 'Please try the link again in a moment.');
+  }
+});
+
+webRouter.get('/launch-news/unsubscribe/:token', async (req: Request, res: Response): Promise<void> => {
+  const token = String(req.params.token);
+  if (!config.web.launchNewsEnabled || !TOKEN_RE.test(token)) {
+    launchPage(res, 404, 'Link not valid', 'This unsubscribe link is not valid.');
+    return;
+  }
+  try {
+    const ok = await unsubscribe(token);
+    if (!ok) { launchPage(res, 404, 'Link not valid', 'This unsubscribe link is not valid.'); return; }
+    launchPage(res, 200, 'Unsubscribed', "You won't get any more launch news from us.");
+  } catch (err) {
+    captureError(err, { msg: 'Launch unsubscribe failed' });
+    launchPage(res, 500, 'Something went wrong', 'Please try the link again in a moment, or email support.');
+  }
 });
 
 // ── GET /l/:kind/:token — smart deep link ──────────────────────────────────

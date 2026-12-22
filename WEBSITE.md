@@ -91,3 +91,8 @@ All keys documented in `backend/.env.example`. The site works with none set (loc
 blocks local dev.
 
 - Friend links: `POST /friends/link` returns `<origin>/l/f/<token>` (12 chars, reusable, `{ rotate: true }` replaces it). The page opens `<scheme>://friend/<token>`; the app sends a normal friend request with `{ linkToken }` that the owner must accept.
+
+## Launch-news sign-up and press page (branch `web`, 2026-12-21)
+
+- `/press` (web/press.html) is live once merged. The email sign-up is off until `LAUNCH_NEWS_ENABLED=true`.
+- Migration `0034_launch_signups.sql` is written but not run. Merge/run order across the unmerged branches: commerce 0032 (entitlements) -> steamauth 0033 -> web 0034.

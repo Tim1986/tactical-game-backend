@@ -103,4 +103,32 @@
       });
     });
   }
+
+  // Launch-news sign-up (only shown when the server enables it)
+  var launch = document.getElementById('launch-news');
+  var lform = document.getElementById('launch-form');
+  if (launch && lform) {
+    if (cfg.launchNewsEnabled) launch.hidden = false;
+    var lstatus = document.getElementById('launch-status');
+    var lbtn = document.getElementById('launch-submit');
+    var lset = function (msg, kind) { lstatus.textContent = msg; lstatus.className = 'form-status' + (kind ? ' ' + kind : ''); };
+    lform.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var email = lform.email.value.trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { lset('That email address doesn\'t look right.', 'err'); return; }
+      if (!lform.consent.checked) { lset('Please tick the box so we know you want these emails.', 'err'); return; }
+      lbtn.disabled = true; lset('Sending…', '');
+      fetch('/api/launch-signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, consent: true, source: lform.getAttribute('data-source') || 'site', website: lform.website.value })
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (b) { return { ok: res.ok, body: b }; });
+      }).then(function (r) {
+        if (r.ok && r.body && r.body.success) { lform.reset(); lset('Check your inbox and click the link to confirm. Nothing is sent until you do.', 'ok'); }
+        else { lset((r.body && r.body.error && r.body.error.message) || 'Something went wrong. Please try again later.', 'err'); }
+      }).catch(function () { lset('Network error. Please try again.', 'err'); })
+        .finally(function () { lbtn.disabled = false; });
+    });
+  }
 })();
