@@ -26,6 +26,9 @@ import { requireAppVersion } from './middleware/versionCheck.js';
 import { sendSuccess } from './utils/response.js';
 import { pingDatabase } from './db/pool.js';
 
+/** Origin of the Steam desktop build (mobile/desktop/main.js serves the web export from app://edenmar). */
+export const DESKTOP_APP_ORIGIN = 'app://edenmar';
+
 export function createApp(): express.Application {
   const app = express();
   // UNVERIFIED (audit WEB 3, 2026-12-04): 1 hop is right for app traffic that hits
@@ -56,7 +59,11 @@ export function createApp(): express.Application {
     })
   );
   // CORS allowlist: only browser-based clients (web) are restricted by this; native iOS/Android apps are unaffected.
-  const corsOrigins = ['http://localhost:8081', config.web.origin].filter(Boolean);
+  // DESKTOP_APP_ORIGIN: the Steam desktop build (Electron) loads the game from its own privileged `app://edenmar` scheme,
+  // so its requests carry exactly that Origin. Only an Electron app we ship can produce it (a web page cannot claim a
+  // custom-scheme origin), and 'null' (file://, sandboxed iframes, data: URLs) stays refused. Non-browser clients ignore
+  // CORS either way: this list only decides which BROWSER pages may read our answers.
+  const corsOrigins = ['http://localhost:8081', config.web.origin, DESKTOP_APP_ORIGIN].filter(Boolean);
   app.use(cors({ origin: corsOrigins, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization', 'X-App-Version'] }));
   const authLimiter = rateLimit({ windowMs: config.rateLimit.auth.windowMs, max: config.rateLimit.auth.max, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } });
   const apiLimiter = rateLimit({ windowMs: config.rateLimit.api.windowMs, max: config.rateLimit.api.max, standardHeaders: true, legacyHeaders: false, message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later' } } });
