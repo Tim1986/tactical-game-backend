@@ -373,3 +373,18 @@ Nightmare only. Easy, medium and hard are as in `87793c9`.
 Walled share by class at the kept setting (before -> after): barbarian 1 -> 14, cleric 16 -> 14, fighter 10 -> 16, ranger 11 -> 8, rogue 7 -> 13, sorcerer 16 -> 3, warlock 9 -> 8, wizard 15 -> 12.
 
 In plain words: the thing that bites is a shooter on the near mark (it pressures the marks, not the path). Nightmare now sits at 68, within 5 of UB e8 nightmare (63), with 11% of builds walled. The walls are now spread across all classes instead of landing on slow parties. Scale 1.50 gave 74 / 8%, but the difficulty-ordering test forbids nightmare HP below hard's 1.60, so 1.60 stays. Party start positions and blockers have no per-difficulty setting, so they would change every difficulty. I did not try them. Closer tiles would only make it easier.
+
+### Moonberry e9 nightmare, second pass (BAL-18 to BAL-20)
+
+150 builds x 50 games per cell, `buildBattery.ts moonberry --encounter e9`, mean win rate. Only `src/campaigns/moonberry.ts` e9 changed. Target 40-48, below hard, UB e8/e9 nightmare about 44.
+
+| Try | Change | Nightmare mean / walled |
+|---|---|---|
+| start | wave (gate guard) at round 6, scale 1.05 | 33.4 / 13% |
+| BAL-18 | nightmare gate-guard wave round 6 -> 7 | 37.6 / 13% |
+| BAL-19 | plus nightmare hp scale 1.05 -> 1.00 (equal to hard) | 38.9 / 11% |
+| BAL-20 (kept) | plus nightmare roster: moonhook_caller -> lantern_lifter | **41.7 / 13%** |
+
+Hard (unchanged) re-measured at 56.5 / 2% walled, so the order holds: hard 56.5 > nightmare 41.7. tsc clean; `tests/difficultyOrdering` passes. Full vitest: 778 pass; 7 files fail, 6 for the missing DATABASE_URL in the worktree and `exploitResistance` (sponge/melee), which also fails on main (arena, not campaign).
+
+In plain words: the wave timing and the scale each moved the cell only 1 to 4 points; swapping one dangerous enemy for a weak one was the lever that worked. Nightmare is now about 2 points under the UB yardstick (44) and inside the 40-48 target. Mobile engine not synced; nothing merged or pushed.
