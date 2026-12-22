@@ -592,6 +592,8 @@ export const moonberryCampaign: CampaignDefinition = {
       },
       enemies: ['mirror_footman', 'palace_crier', 'starstep_duelist', 'moonhook_caller'],
       enemyPlacement: [{ x: 6, y: 3 }, { x: 1, y: 2 }, { x: 6, y: 5 }, { x: 1, y: 5 }],
+      // BAL-20: nightmare swaps the moonhook_caller for a lantern_lifter.
+      enemiesByDifficulty: { nightmare: ['mirror_footman', 'palace_crier', 'starstep_duelist', 'lantern_lifter'] },
       waves: [
         {
           enemies: ['mirror_footman', 'lantern_lifter'],
@@ -602,7 +604,7 @@ export const moonberryCampaign: CampaignDefinition = {
           // BAL-2b (2026-12-21): marksman dropped from the nightmare wave.
           enemies: ['velvet_gate_guard'],
           placement: [{ x: 7, y: 5 }],
-          trigger: { on: 'round', round: 6 }, // BAL-2 (2026-12-21): r5 -> r6, nightmare wall
+          trigger: { on: 'round', round: 7 }, // BAL-2 r5 -> r6; BAL-18 r6 -> r7
           difficulties: ['nightmare'],
         },
         // 100/88% at easy/medium — the sweep needs to actually sweep.
@@ -614,7 +616,7 @@ export const moonberryCampaign: CampaignDefinition = {
       ],
       // TUNE-D1 (2026-09-02): from the D1 battery + tuner; MOONBERRY_BALANCE_NOTES. Hard 8 / nightmare 0 (62-85% walled): the r5 wave on an 8-round clock. Clock 7 at hard+, the wave is nightmare's, scale flat.
       // TUNE-C1 (2026-09-02): from the confirm battery; MOONBERRY_BALANCE_NOTES. Hard 88 — up a notch.
-      hpScaleOverride: { easy: 0.85, medium: 0.85, hard: 1.00, nightmare: 1.05 },
+      hpScaleOverride: { easy: 0.85, medium: 0.85, hard: 1.00, nightmare: 1.00 }, // BAL-19 nm 1.05 -> 1.00
     },
 
     // ── FORK 2 (L9) sits here in the graph ──────────────────────────────────
