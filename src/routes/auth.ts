@@ -11,6 +11,7 @@ import { steamAuthEnabled, steamConfig, signInWithSteam, linkSteam, SteamVerifyE
 import bcrypt from 'bcryptjs';
 import { STEAM_PLACEHOLDER_EMAIL_SUFFIX } from '../services/steamAuth.js';
 import { steamRepo } from '../db/steamRepo.js';
+import { Expo } from 'expo-server-sdk';
 
 export const authRouter = Router();
 
@@ -41,8 +42,10 @@ const RefreshSchema = z.object({
   refreshToken: z.string().min(1, 'Refresh token is required'),
 });
 
+// AUD-A29: only Expo push tokens are ever sent (notificationService filters with
+// Expo.isExpoPushToken), so reject anything else at the door instead of storing junk.
 const PushTokenSchema = z.object({
-  token: z.string().min(1, 'Token is required'),
+  token: z.string().min(1, 'Token is required').max(255).refine((t) => Expo.isExpoPushToken(t), 'Not an Expo push token'),
   platform: z.enum(['ios', 'android']),
 });
 

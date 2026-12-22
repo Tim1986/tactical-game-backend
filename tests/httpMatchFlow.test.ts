@@ -283,9 +283,9 @@ describe('Hardening 2026-12-04 (HTTP)', () => {
     expect(res.status).toBe(404);
   });
 
-  it('M11: GET /matches/not-a-uuid → 404, not a 500', async () => {
+  it('M11: GET /matches/not-a-uuid → 400 (AUD-A29 guard), not a 500', async () => {
     const res = await request(app).get('/matches/not-a-uuid').set('Authorization', authHeader);
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
   });
 
   it('M7: per-user cap on active online PvE matches → 429', async () => {

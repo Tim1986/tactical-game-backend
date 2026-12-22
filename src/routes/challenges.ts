@@ -4,8 +4,10 @@ import { z } from 'zod';
 import * as challengeService from '../services/challengeService.js';
 import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess, Errors } from '../utils/response.js';
+import { guardUuidParams } from '../middleware/uuidParams.js';
 
 export const challengeRouter = Router();
+guardUuidParams(challengeRouter, 'id'); // AUD-A29: bad ids answer 400, not a pg 500
 challengeRouter.use(requireAuth);
 
 const inviteLimiter = rateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });

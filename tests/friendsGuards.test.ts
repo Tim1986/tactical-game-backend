@@ -234,7 +234,7 @@ describe('challenge a friend', () => {
     expect((await request(app).delete(`/challenges/${id}`).set('Authorization', auth(A)).set('X-App-Version', '99.0.0')).status).toBe(200);
     expect(db.challenges[0].status).toBe('cancelled');
     expect((await request(app).delete(`/challenges/${id}`).set('Authorization', auth(A)).set('X-App-Version', '99.0.0')).status).toBe(409);
-    expect((await request(app).delete('/challenges/abc').set('Authorization', auth(A)).set('X-App-Version', '99.0.0')).status).toBe(422);
+    expect((await request(app).delete('/challenges/abc').set('Authorization', auth(A)).set('X-App-Version', '99.0.0')).status).toBe(400);
   });
 });
 

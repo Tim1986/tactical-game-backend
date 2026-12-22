@@ -6,8 +6,10 @@ import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess, Errors } from '../utils/response.js';
 import { FABLE_TEAMS } from '../config/fableTeams.js';
 import { isCorner } from '../game/boardUtils.js';
+import { guardUuidParams } from '../middleware/uuidParams.js';
 
 export const teamRouter = Router();
+guardUuidParams(teamRouter, 'id'); // AUD-A29: bad ids answer 400, not a pg 500
 
 teamRouter.use(requireAuth);
 

@@ -1,7 +1,8 @@
 import { initSentry, captureError, flushSentry } from './observability/sentry.js';
 import { createApp } from './app.js';
 import { config } from './config/index.js';
-import { checkDatabaseConnection } from './db/pool.js';
+import { checkDatabaseConnection, pool } from './db/pool.js';
+import { createShutdown } from './lifecycle/shutdown.js';
 import { startBackgroundJobs } from './jobs/backgroundJobs.js';
 import { logger } from './utils/logger.js';
 
@@ -9,7 +10,8 @@ async function main(): Promise<void> {
   initSentry(); // no-op unless SENTRY_DSN is set
   await checkDatabaseConnection();
   const app = createApp();
-  app.listen(config.port, () => {
+  let stopJobs: () => void = () => {};
+  const server = app.listen(config.port, () => {
     logger.info({ port: config.port, env: config.nodeEnv }, 'Server started');
     // Security tripwire: dev-login is passwordless and must never be reachable in
     // a real deployment. isDevelopment defaults to true when NODE_ENV is unset,
@@ -17,8 +19,12 @@ async function main(): Promise<void> {
     if (config.isDevelopment) {
       logger.warn('⚠️  DEV MODE: /auth/dev-login is ENABLED (passwordless). This must be OFF in production — set NODE_ENV=production.');
     }
-    startBackgroundJobs();
+    stopJobs = startBackgroundJobs();
   });
+  // AUD-A30: drain on SIGTERM (Railway redeploy) / SIGINT.
+  const shutdown = createShutdown({ server, stopJobs: () => stopJobs(), closePool: () => pool.end(), flush: () => flushSentry() });
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+  process.once('SIGINT', () => void shutdown('SIGINT'));
 }
 
 // ── Last-resort guards ───────────────────────────────────────────────────────

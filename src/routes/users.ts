@@ -7,8 +7,10 @@ import { requireAuth } from '../middleware/auth.js';
 import { sendSuccess, sendError, Errors } from '../utils/response.js';
 import { steamAuthEnabled, steamConfig, verifySteamOwnerForDelete, SteamVerifyError, SteamLinkError } from '../services/steamAuth.js';
 import { steamRepo } from '../db/steamRepo.js';
+import { guardUuidParams } from '../middleware/uuidParams.js';
 
 export const userRouter = Router();
+guardUuidParams(userRouter, 'id'); // AUD-A29: bad ids answer 400, not a pg 500
 
 // All user routes require authentication
 userRouter.use(requireAuth);
