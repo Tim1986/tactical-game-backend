@@ -53,6 +53,16 @@
   var form = document.getElementById('support-form');
   if (form) {
     var statusEl = document.getElementById('support-status');
+    // Prefill from the app's "Report a bug" link: ?app=<version>&device=<os version> (no personal data).
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      var appV = (qs.get('app') || '').slice(0, 40), dev = (qs.get('device') || '').slice(0, 60);
+      if (appV || dev) {
+        var msg = document.getElementById('message'), topic = document.getElementById('topic');
+        if (topic) topic.value = 'Bug report';
+        if (msg && !msg.value) msg.value = '\n\n---\nApp version: ' + (appV || '?') + '\nDevice: ' + (dev || '?');
+      }
+    } catch (e) { /* old browser: no prefill */ }
     var submitBtn = document.getElementById('support-submit');
 
     function setStatus(msg, kind) {
