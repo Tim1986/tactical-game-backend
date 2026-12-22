@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-process.env.DATABASE_URL ||= 'postgres://fake/fake';
+process.env.DATABASE_URL ||= 'postgres://fake@localhost/fake';
 process.env.JWT_ACCESS_SECRET ||= 'test-access-secret-0123456789abcdef';
 process.env.JWT_REFRESH_SECRET ||= 'test-refresh-secret-0123456789abcdef';
 

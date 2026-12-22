@@ -5,6 +5,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // Fake local env, set before src/config loads (which then skips dotenv and runs the guard).
+    setupFiles: ['tests/setup/testEnv.ts'],
     // The sim-driven tests (exploit battery ~100ms/game) and the supertest suites blow the 5s default whenever the
     // machine is busy (other worktrees building, load average >100): a timeout is not a regression. Real hangs
     // still fail, just later.

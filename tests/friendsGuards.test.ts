@@ -9,7 +9,7 @@ import bcrypt from 'bcryptjs';
 // vi.hoisted: static src imports below are hoisted above plain statements, so
 // config would read the local .env secret first (test tokens then fail with 401).
 vi.hoisted(() => {
-  process.env.DATABASE_URL = 'postgres://fake/fake';
+  process.env.DATABASE_URL = 'postgres://fake@localhost/fake';
   process.env.JWT_ACCESS_SECRET = 'test-access-secret-long-enough-for-hs256';
   process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-long-enough-for-hs256';
   process.env.RATE_LIMIT_API_MAX = '100000';

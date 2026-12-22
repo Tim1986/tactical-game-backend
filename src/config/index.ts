@@ -1,8 +1,14 @@
 import dotenv from 'dotenv';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { assertTestEnvSafe, isTestRun } from './testGuard';
 
-dotenv.config();
+// Under vitest the env comes from tests/setup/testEnv.ts only; never load .env there.
+if (isTestRun()) {
+  assertTestEnvSafe();
+} else {
+  dotenv.config();
+}
 
 // Build stamp written by scripts/stamp-build.mjs at deploy time (see the
 // `deploy` npm script). Absent in dev/tests — falls back gracefully so
