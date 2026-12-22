@@ -89,7 +89,7 @@ describe('Sentry scrub (AUD-A29)', () => {
 describe('0038 LOWER() unique indexes (AUD-A29)', () => {
   const root = path.join(__dirname, '..');
   it('migration file creates both indexes and points at the pre-check', () => {
-    const sql = fs.readFileSync(path.join(root, 'src/db/migrations/0038_users_lower_unique.sql'), 'utf8');
+    const sql = fs.readFileSync(path.join(root, 'src/db/pending_migrations/0038_users_lower_unique.sql'), 'utf8');
     expect(sql).toMatch(/UNIQUE INDEX IF NOT EXISTS \w+\s+ON users \(LOWER\(username\)\)/);
     expect(sql).toMatch(/UNIQUE INDEX IF NOT EXISTS \w+\s+ON users \(LOWER\(email\)\)/);
     expect(sql).toContain('precheck_0038_case_duplicates.sql');
