@@ -20,4 +20,9 @@ export declare class AccountDeletionAuthError extends Error {
  * snapshots, reset codes) is removed.
  */
 export declare function deleteAccount(userId: string, password: string): Promise<void>;
+/**
+ * Deletes an account whose owner has ALREADY been re-verified (password above, or a fresh Steam ticket for a
+ * Steam-only account: routes/users.ts). Never call it without one of those checks.
+ */
+export declare function deleteAccountVerified(userId: string): Promise<void>;
 //# sourceMappingURL=userService.d.ts.map

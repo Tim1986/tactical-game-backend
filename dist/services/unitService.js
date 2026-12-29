@@ -1,12 +1,12 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.isBeneficialAbility = isBeneficialAbility;
-exports.getUnlockedUnits = getUnlockedUnits;
+exports.getActiveUnits = getActiveUnits;
 exports.getUnitBySlug = getUnitBySlug;
 exports.getUnitById = getUnitById;
 exports.validateUnitAccess = validateUnitAccess;
 const pool_js_1 = require("../db/pool.js");
 const abilityShape_js_1 = require("../config/abilityShape.js");
+const abilityTargeting_js_1 = require("../game/abilityTargeting.js");
 function rowToUnit(row) {
     return {
         id: row.id,
@@ -19,33 +19,17 @@ function rowToUnit(row) {
         passives: row.passives,
         specialOptions: row.special_options ?? [],
         passiveOptions: row.passive_options ?? [],
-        unlockLevel: row.unlock_level,
         assetKey: row.asset_key,
         isActive: row.is_active,
     };
 }
-// Abilities whose effects are still meant to target an ally rather than an
-// enemy but that this derivation can't see — kept as a safety net.
-const ALLY_TARGETABLE_SPECIAL_SLUGS = new Set(['ward', 'rescue']);
-// An ability is ally-targetable when EVERY effect it has is beneficial.
-//
-// This used to require every effect to be a `heal`, which quietly excluded
-// Purify: its three remove_status effects failed the test, so despite a
-// description reading "yourself or an ally within 3 tiles" the client refused
-// to accept an ally as a target and a frozen teammate could never be cleansed.
-// Effect type alone is not enough for apply_status — the same effect delivers
-// Ward's shield and Ring of Frost's freeze — so the status slug is checked too.
-const BENEFICIAL_EFFECTS = new Set(['heal', 'remove_status', 'grant_max_health']);
-const BENEFICIAL_STATUSES = new Set(['shielded']);
-function isBeneficialAbility(targetingType, effects) {
-    if (targetingType === 'self' || !Array.isArray(effects) || effects.length === 0)
-        return false;
-    return effects.every((e) => BENEFICIAL_EFFECTS.has(e.type) ||
-        (e.type === 'apply_status' && !!e.statusSlug && BENEFICIAL_STATUSES.has(e.statusSlug)));
-}
+// The beneficial/ally-targetable derivation lives in the ENGINE
+// (src/game/abilityTargeting.ts) so the server's turn validation, this derived
+// API field and the client's targeting UI cannot drift apart — they did, and
+// that is how a harmful ability stayed aimable at an ally (owner, 2026-08-23).
 function rowToAbility(row) {
     const effects = row.effects;
-    const isHealOnly = isBeneficialAbility(row.targeting_type, effects);
+    const isHealOnly = (0, abilityTargeting_js_1.isBeneficialAbility)(row.targeting_type, effects);
     return {
         id: row.id,
         slug: row.slug,
@@ -59,7 +43,7 @@ function rowToAbility(row) {
         excludeAllies: row.exclude_allies,
         effects: row.effects,
         isSpecial: row.is_special,
-        canTargetAlly: isHealOnly || ALLY_TARGETABLE_SPECIAL_SLUGS.has(row.slug),
+        canTargetAlly: isHealOnly || abilityTargeting_js_1.ALLY_TARGETABLE_SPECIAL_SLUGS.has(row.slug),
         // areaShape has no DB column and this query omits is_multi_hit, so without
         // this the client renders ring previews as full squares and multi-hit
         // attacks as a single grouped log line. See config/abilityShape.ts.
@@ -67,14 +51,14 @@ function rowToAbility(row) {
     };
 }
 // ---------------------------------------------------------------
-// Get all units unlocked for a given player account level
+// Get all active units (every class is always available)
 // ---------------------------------------------------------------
-async function getUnlockedUnits(accountLevel) {
+async function getActiveUnits() {
     const unitResult = await (0, pool_js_1.query)(`SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE is_active = TRUE
-     ORDER BY unlock_level ASC, name ASC`, []);
+     ORDER BY name ASC`, []);
     const units = unitResult.rows.map((row) => rowToUnit(row));
     // Collect all ability slugs referenced by these units — includes every
     // special option (not just the default-baked abilities array), since a
@@ -97,7 +81,7 @@ async function getUnlockedUnits(accountLevel) {
 // ---------------------------------------------------------------
 async function getUnitBySlug(slug) {
     const result = await (0, pool_js_1.query)(`SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE slug = $1 AND is_active = TRUE`, [slug]);
     const row = result.rows[0];
@@ -108,19 +92,18 @@ async function getUnitBySlug(slug) {
 // ---------------------------------------------------------------
 async function getUnitById(id) {
     const result = await (0, pool_js_1.query)(`SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE id = $1 AND is_active = TRUE`, [id]);
     const row = result.rows[0];
     return row ? rowToUnit(row) : null;
 }
 // ---------------------------------------------------------------
-// Validate that an array of unit IDs are all valid and accessible
-// at the given account level. Returns the unit definitions if valid.
+// Validate that an array of unit IDs are all valid, active units. Returns the unit definitions if valid.
 // ---------------------------------------------------------------
 async function validateUnitAccess(unitIds, accountLevel) {
     const result = await (0, pool_js_1.query)(`SELECT id, slug, name, max_health, armor_class, movement_range, abilities, passives, special_options, passive_options,
-            unlock_level, asset_key, is_active
+            asset_key, is_active
      FROM unit_definitions
      WHERE id = ANY($1) AND is_active = TRUE`, [unitIds]);
     const foundUnits = result.rows.map((row) => rowToUnit(row));

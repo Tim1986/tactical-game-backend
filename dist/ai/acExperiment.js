@@ -57,6 +57,73 @@ const PRESETS = {
     // only runs stages A/B — stage E (the pair grid) lives in the preset branch,
     // so "no preset" cannot produce a comparable control.
     shipped: { ac: {}, hp: {} },
+    // ═══ RING PROBES (owner 2026-08-22) ═════════════════════════════════════
+    // Whirlwind and Ground Slam are now RINGS in gameData (shape shipped,
+    // damage unchanged at 20/13). These rungs probe the damage ladder before
+    // the full grid. Owner constraint: Whirlwind must READ clearly stronger
+    // than Ground Slam on the card (blockable vs unblockable+root) — if WW has
+    // to go below 18, GS's damage comes down with it. 'shipped' is the ring
+    // baseline (20/13).
+    ring_ww18_gs13: { ac: {}, hp: {}, dmg: { whirlwind: -2 } },
+    ring_ww17_gs12: { ac: {}, hp: {}, dmg: { whirlwind: -3, shockwave: -1 } },
+    ring_ww16_gs11: { ac: {}, hp: {}, dmg: { whirlwind: -4, shockwave: -2 } },
+    // Round 2 (after the first ladder): damage is NOT Ground Slam's power source
+    // as a ring — root-2 on 8 tiles is. These probe the root-duration lever with
+    // WW held at the owner's preferred readable rung (18).
+    ring_ww18_gs13r1: { ac: {}, hp: {}, dmg: { whirlwind: -2 }, statusDur: { shockwave: -1 } },
+    ring_ww18_gs11r1: { ac: {}, hp: {}, dmg: { whirlwind: -2, shockwave: -2 }, statusDur: { shockwave: -1 } },
+    // ORTHOGONAL CONTROL — the exact PRE-change abilities (WW 20 blockable /
+    // GS 13 unblockable root-2, both 4-tile orthogonal), reconstructed on
+    // TODAY's panel, brain and gameData. Needed because every stored grid
+    // predates the 2026-08-13 reference-panel refresh (e2ba543) and the v1.0.81
+    // overhaul, so no archived CSV is a valid before-picture. Run this against
+    // `shipped` to measure what the ring change actually did.
+    // ═══ RING CONTAINMENT LADDER (Fable, 2026-08-22) ═══════════════════════
+    // full0822 grid: ring kit worth +9-10 pair-mean pts (roar 41.3 / ww 49.9 /
+    // gs 51.9 vs grid 39.2). Ladder = damage taps + reverting the c6 barbarian
+    // AC crutch (+1 AC existed to fix pre-ring weak-barbarian).
+    contain1: { ac: {}, hp: {}, dmg: { whirlwind: -2, shockwave: -2 } },
+    contain2: { ac: { barbarian: -1 }, hp: {}, dmg: { whirlwind: -2, shockwave: -2 } },
+    contain3: { ac: { barbarian: -1 }, hp: {}, dmg: { whirlwind: -3, shockwave: -3 } },
+    // ═══ RING OF FROST PROBE (Fable/Opus, 2026-08-22) ═══════════════════════
+    // contain2 grid: blizzard is wizard's outlier special — 48.0 mean, 29 of
+    // wizard's 43 top-100 slots, vs freeze 40.6 / cold_snap 40.1. All rungs sit
+    // ON TOP of contain2 so the barbarian side is held constant.
+    // ⚠ Pass 17 found range is a CLIFF knob (r3 weak, r4 good, r5 dominant) —
+    // but that was pre-v1.0.81 and r3 is now the strong rung, so the old slope
+    // cannot be assumed. r4 is included purely to re-measure the slope.
+    c2_blz_r2: { ac: { barbarian: -1 }, hp: {}, dmg: { whirlwind: -2, shockwave: -2 }, range: { blizzard: -1 } },
+    c2_blz_r4: { ac: { barbarian: -1 }, hp: {}, dmg: { whirlwind: -2, shockwave: -2 }, range: { blizzard: 1 } },
+    // ═══ contain5 (owner 2026-08-22) — the ship candidate ═══════════════════
+    // contain2 barbarian values + Wizard chassis tap + Fighter lift.
+    //   Wizard HP 34->32 (chassis, not AC: the AC band is tight post-c6 and a
+    //     -1 AC is a flat 5pt swing on every incoming attack).
+    //   Fighter Thorns 3->4, PER-CLASS (global would mostly buff Barbarian).
+    //   Shield Bash 16->17.
+    contain5: {
+        ac: { barbarian: -1 }, hp: { wizard: -2 },
+        dmg: { whirlwind: -2, shockwave: -2, shield_bash: 1 },
+        thornsByClass: { fighter: 4 },
+    },
+    // ═══ contain6 (owner 2026-08-22) — contain5 + a second Fighter lift ═══════
+    // Measured on the contain5 grid: for the six non-frontline classes, the best
+    // build available WITH a Barbarian beats the best WITH a Fighter by +3.3 pts
+    // on average (Warlock +9.6, Rogue +6.5, Cleric +5.2; Ranger is the lone
+    // exception at -4.2 thanks to second_wind+piercing). Owner: "every class
+    // looking for a frontline buddy would rather have a Barbarian."
+    //   Fighter Thorns 4->5 (per-class; cannot leak to Barbarian/Ranger)
+    //   Concussive Blow 6->7
+    contain6: {
+        ac: { barbarian: -1 }, hp: { wizard: -2 },
+        dmg: { whirlwind: -2, shockwave: -2, shield_bash: 1, concussive: 1 },
+        thornsByClass: { fighter: 5 },
+    },
+    ortho_control: {
+        ac: {}, hp: {},
+        areaShape: { whirlwind: 'orthogonal', shockwave: 'orthogonal' },
+        dmg: { whirlwind: 2, shockwave: 2 },
+        statusDur: { shockwave: 1 },
+    },
     // c6 — the post-Fable-grid chassis rebalance. NOT SHIPPED: gameData carries
     // the pre-C6 values and balance experiments must never edit it (see the
     // preflight chassis guard). Run the grid with `--preset c6` to reproduce.
@@ -1072,6 +1139,10 @@ function applyPreset(p) {
         delete abilityExecutor_js_1.VENGEFUL_BONUS_BY_CLASS[k];
     for (const [c, v] of Object.entries(p.vengBonus ?? {}))
         abilityExecutor_js_1.VENGEFUL_BONUS_BY_CLASS[c] = v;
+    for (const k of Object.keys(abilityExecutor_js_1.THORNS_DAMAGE_BY_CLASS))
+        delete abilityExecutor_js_1.THORNS_DAMAGE_BY_CLASS[k];
+    for (const [c, v] of Object.entries(p.thornsByClass ?? {}))
+        abilityExecutor_js_1.THORNS_DAMAGE_BY_CLASS[c] = v;
     for (const c of ALL_CLASSES) {
         defaultData_js_1.DEFAULT_UNITS[c].armorClass = Math.max(7, BASE_AC[c] + (p.ac[c] ?? 0));
         defaultData_js_1.DEFAULT_UNITS[c].maxHealth = BASE_HP[c] + (p.hp[c] ?? 0);

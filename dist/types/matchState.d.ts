@@ -36,6 +36,13 @@ export interface UnitInstance {
      *  back to back if the player likes, then gated exactly like arena's single
      *  use. Arena builds never set this. */
     extraCharges?: Record<string, number>;
+    /** Thorns retaliation damage for THIS unit, overriding the class default.
+     *  Campaign enemies set it explicitly — see THORNS_DAMAGE_BY_CLASS. */
+    thornsDamage?: number;
+    /** When set, this unit's damaging ability effects deal this FRACTION of the
+     *  TARGET's max health (min 1) instead of the effect's flat value. Campaign
+     *  enemies only — see CampaignEnemy.damagePercentOfTargetMax. */
+    damagePercentOfTargetMax?: number;
     /** CAMPAIGN-ONLY (ENCOUNTER_SPEC A2). 'phasing' moves through blocked tiles
      *  (never ends on them). Arena builds never set this. */
     moveFlags?: string[];
@@ -51,6 +58,19 @@ export interface UnitInstance {
      *  'skeleton') instead of the chassis class art; clients fall back to the
      *  chassis when the key has no assets. Arena builds never set this. */
     artKey?: string;
+    /** COSMETIC ONLY (Phase B): the skin set this unit's OWNER chose, copied from
+     *  their team at match creation so the other player can render it. Like
+     *  artKey it is pure art routing — the server never reads it, and a client
+     *  that does not recognise the value falls back to the default set. */
+    skinSetNum?: number;
+    /** [Gate 1] CAMPAIGN_GROWTH's damage rung: added to EACH damage effect of
+     *  this unit's BASIC attack only. Campaign-only and per-class (see
+     *  campaigns/runtime.ts CAMPAIGN_GROWTH); absent in arena and below L6, so
+     *  the anchor holds by construction. Paired with basicAbilitySlug so the
+     *  executor can tell a basic from a special without re-deriving it. */
+    basicDamageBonus?: number;
+    /** The slug of this unit's basic attack, for basicDamageBonus. */
+    basicAbilitySlug?: string;
 }
 /** CAMPAIGN-ONLY (A5): runtime doctrine of one AI ally. Route progress lives
  *  here (the engine advances routeIndex when the ally reaches its waypoint). */
@@ -69,11 +89,17 @@ export type AllyBehaviorState = {
 export interface PendingWave {
     units: UnitInstance[];
     placement: BoardPosition[];
+    /** Mirrors campaigns/types.ts WaveTrigger — keep the two in step.
+     *  'rounds_after_entry' is measured from EncounterProgressState
+     *  .roomEnteredRound, which is why that field exists. */
     trigger: {
         on: 'room_cleared';
     } | {
         on: 'round';
         round: number;
+    } | {
+        on: 'rounds_after_entry';
+        rounds: number;
     } | {
         on: 'door';
         tile: BoardPosition;
@@ -104,7 +130,20 @@ export interface EncounterProgressState {
     doorMode: 'on_clear' | 'always';
     /** Party instance ids in party order (entry placement + initiative weave). */
     partyIds: UUID[];
+    /** [PLACE1] The opening the player chose, carried so that EVERY room of a
+     *  multi-room encounter uses it. Without it the party re-entered in party
+     *  order at each door, which silently discarded the choice and put the
+     *  hero wherever entryTiles[0] happened to be (owner repro 2026-08-31, e8:
+     *  "now my Barbarian is in the back"). Undefined = identity, the historical
+     *  behaviour. */
+    placementOrder?: number[];
     roomIndex: number;
+    /** state.roundNumber when the CURRENT room was entered (0 for room 1).
+     *  Exists so a wave can be scheduled relative to entering a room rather
+     *  than at an absolute round — see WaveTrigger 'rounds_after_entry'. A
+     *  later room is reached at an unpredictable absolute round, so an absolute
+     *  trigger for one either fires the instant the party walks in or never. */
+    roomEnteredRound: number;
 }
 /**
  * CAMPAIGN-ONLY resolved objective (ENCOUNTER_SPEC A3). Built by
@@ -223,6 +262,16 @@ export interface MatchState {
      * The script is disclosed to the player as "fate" text on the puzzle intro.
      */
     rollScript?: Array<'hit' | 'miss'>;
+    /**
+     * True when `rollScript` was AUTHORED (a puzzle's disclosed fate) rather than
+     * captured from real randomness. The offline client also fills rollScript —
+     * with the rolls it already rolled and showed the player — and that is a
+     * REPLAY, whose outcomes did come from chance and must still count toward
+     * `luck`. Without this flag the two cases are indistinguishable, and offline
+     * matches would have reported a luck score of zero for the human while still
+     * counting Fable's rolls.
+     */
+    rollScriptAuthored?: boolean;
     /** Index of the next rollScript entry to consume. */
     rollIndex?: number;
     /**
@@ -232,6 +281,26 @@ export interface MatchState {
      * server-side, so it has no effect on online play.
      */
     rollLog?: Array<'hit' | 'miss'>;
+    /**
+     * LUCK, per player id, in units of EXPECTED HITS. Display-only: nothing in
+     * the engine reads it, and it never influences a roll — this is a record of
+     * variance, not a correction for it.
+     *
+     * Each dodge roll contributes `actual - expected` to the ATTACKER's owner and
+     * the negative of that to the target's owner, where expected is the roll's own
+     * hit probability. A 5%-chance hit is worth +0.95; a 95%-chance hit is worth
+     * +0.05. Summed over a match the number reads directly: "+2.4" means that
+     * player landed 2.4 more hits than the odds gave them.
+     *
+     * ⚠ AUTHORED SCRIPTS ARE EXCLUDED (rollScriptAuthored). A puzzle publishes
+     * every outcome up front, so there is no variance to attribute. A REPLAYED
+     * script is not the same thing — see rollScriptAuthored.
+     */
+    luck?: Record<string, number>;
+    /** How many rolls `luck` was accumulated over. Shown beside the score so the
+     *  player can weigh it: +1.5 across four rolls is a wild game, +1.5 across
+     *  eighty is noise. Display-only, like `luck` itself. */
+    luckRolls?: number;
     /**
      * Roll-on-demand (online): mid-turn scaffolding that must survive between the
      * separate HTTP calls that resolve one action at a time. Set by `beginTurn`,
@@ -247,6 +316,12 @@ export interface MatchState {
         startPos: BoardPosition;
         /** round-1 bare-END_TURN forced commit: skips start/end-of-turn ticks */
         forcedCommit: boolean;
+        /** CAMPAIGN (A4): every tile the acting unit has OCCUPIED this turn, in
+         *  order (starts with startPos). Door-triggered waves are matched against
+         *  this trail at END of turn rather than mid-turn — see the note in
+         *  turnProcessor's action site. Without the trail a unit could step on an
+         *  ambush tile and charge away before the door fired, never springing it. */
+        visited?: BoardPosition[];
         /** last applied action sequence number (ROD3 idempotency); -1 before any action */
         seq: number;
         /**

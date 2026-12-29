@@ -56,6 +56,7 @@ exports.simEncounterCell = simEncounterCell;
  */
 const simHarness_js_1 = require("./simHarness.js");
 const aiBrain_js_1 = require("./aiBrain.js");
+const simPlacement_js_1 = require("./simPlacement.js");
 const defaultData_js_1 = require("./defaultData.js");
 const abilityOverrides_js_1 = require("../game/abilityOverrides.js");
 const index_js_1 = require("../campaigns/index.js");
@@ -186,6 +187,48 @@ function simEncounterCell(campaignSlug, encounterId, difficulty, partyName, part
     if (!enc)
         throw new Error(`Unknown encounter: ${encounterId}`);
     const games = options.games ?? 100;
+    // ═══════════════════════════════════════════════════════════════════════
+    // DETERMINISM (2026-08-31). The engine rolls dodges with a bare
+    // `Math.random()` (abilityExecutor.ts) — the seeded rng reaches PLACEMENT
+    // only — so every balance number this project has produced carried
+    // uncontrolled run-to-run variance. Measured: the same cell, same code,
+    // same seed, ran 93% then 94%; a brain-change A/B showed 31 of 36 FIGHT
+    // cells "changing" when the edit provably could not touch them.
+    //
+    // That is fatal for before/after work, which is the whole point of the
+    // objective harness: at 100 games a cell is +/-10pts at 95%, and the
+    // battery's 40 games is +/-16pts, so real effects hide inside the noise and
+    // phantom ones appear.
+    //
+    // Seed Math.random for the duration of the cell, derived from the cell's own
+    // identity so cells stay independent but each one is reproducible. Restored
+    // in `finally` — leaking a patched Math.random into the rest of the process
+    // would be far worse than the problem being fixed. Same monkeypatch shape
+    // rulebookSpec.ts already uses to pin its roll-dependent checks.
+    const cellSeed = hashSeed(`${campaignSlug}|${encounterId}|${difficulty}|${partyName}|${options.seed ?? 1}`);
+    const realRandom = Math.random;
+    const seeded = (0, simHarness_js_1.makeRng)(cellSeed);
+    Math.random = seeded;
+    try {
+        return simEncounterCellInner(campaignSlug, encounterId, difficulty, partyName, partySlugs, options, games);
+    }
+    finally {
+        Math.random = realRandom;
+    }
+}
+/** FNV-1a over the cell identity — any stable string->int hash works; this one
+ *  is short, dependency-free and well-spread for short keys. */
+function hashSeed(key) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) {
+        h ^= key.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0) || 1;
+}
+function simEncounterCellInner(campaignSlug, encounterId, difficulty, partyName, partySlugs, options, games) {
+    const campaign = index_js_1.CAMPAIGNS[campaignSlug];
+    const enc = campaign.encounters[encounterId];
     const level = options.level ?? enc.level;
     const rng = (0, simHarness_js_1.makeRng)(options.seed ?? 1);
     const choices = options.choicesOverride ?? choicesForLevel(partySlugs, level, options.passives, options.gifts);
@@ -193,19 +236,37 @@ function simEncounterCell(campaignSlug, encounterId, difficulty, partyName, part
     // campaign-scoped abilities merged in. (The old L6 cooldown override is gone —
     // E0's L10 second charge rides UnitInstance.extraCharges inside the built
     // state, so the sim exercises it with no ability-map surgery.)
-    const probe = (0, runtime_js_1.buildEncounterState)(campaign, encounterId, partySlugs, choices, level, difficulty, HUMAN, ENEMY, undefined, options.boonKeys, options.hpScale);
-    const abilityMap = (0, abilityOverrides_js_1.applyCooldownOverrides)((0, abilityOverrides_js_1.applyCampaignAbilities)((0, defaultData_js_1.buildAbilityMap)(), probe.campaignAbilities), probe.cooldownOverrides);
-    const brain1 = new aiBrain_js_1.OptimalBrain();
+    // [PLACE1] Melee forward, ranged back — the opening any player picks, and
+    // the one the slot-order default gets backwards. See simPlacement.ts for why
+    // this is sim-only and why it moved e2 by a full difficulty band.
+    const placement = options.placementOrder ?? (0, simPlacement_js_1.frontlineOrder)(partySlugs, enc.playerPlacement, enc
+        .enemyPlacement ?? enc.rooms?.[0]?.enemyPlacement ?? []);
+    const probe = (0, runtime_js_1.buildEncounterState)(campaign, encounterId, partySlugs, choices, level, difficulty, HUMAN, ENEMY, undefined, options.boonKeys, options.hpScale, placement);
+    const abilityMap = (0, abilityOverrides_js_1.applyCampaignAbilityTuning)((0, abilityOverrides_js_1.applyCooldownOverrides)((0, abilityOverrides_js_1.applyCampaignAbilities)((0, defaultData_js_1.buildAbilityMap)(), probe.campaignAbilities), probe.cooldownOverrides), level);
+    const brain1 = options.playerBrain === 'baseline' ? new aiBrain_js_1.BaselineBrain()
+        : options.playerBrain === 'casual' ? new aiBrain_js_1.CasualBrain()
+            : new aiBrain_js_1.OptimalBrain();
     const brain2 = new aiBrain_js_1.OptimalBrain();
     assertBrainModels(probe.state, encounterId);
     let playerWins = 0;
     let draws = 0;
     let totalTurns = 0;
     let validationErrors = 0;
+    // Margin accumulators (wins only — see CampaignCellResult.marginHpPct).
+    let winHpRemaining = 0;
+    let winHpMax = 0;
+    let winSurvivors = 0;
+    let winTurnsTotal = 0;
+    // The party's TOTAL max HP for this cell, read off the probe state that was
+    // already built for validation — level growth, boons and difficulty deltas
+    // are all baked in, so the denominator matches what actually fought.
+    const partyMaxHp = probe.state.units
+        .filter((u) => u.ownerPlayerId === HUMAN)
+        .reduce((t, u) => t + u.maxHealth, 0);
     const reasons = {};
     for (let i = 0; i < games; i++) {
         const stateFactory = () => {
-            const { state } = (0, runtime_js_1.buildEncounterState)(campaign, encounterId, partySlugs, choices, level, difficulty, HUMAN, ENEMY, undefined, options.boonKeys, options.hpScale);
+            const { state } = (0, runtime_js_1.buildEncounterState)(campaign, encounterId, partySlugs, choices, level, difficulty, HUMAN, ENEMY, undefined, options.boonKeys, options.hpScale, placement);
             return state;
         };
         const r = (0, simHarness_js_1.runMatch)(partySlugs, enc.enemies ?? enc.rooms?.[0]?.enemies ?? [], abilityMap, brain1, brain2, {
@@ -213,8 +274,14 @@ function simEncounterCell(campaignSlug, encounterId, difficulty, partyName, part
             forceFirstPlayerId: HUMAN, // campaign matches are always human-first
             stateFactory,
         });
-        if (r.winnerSide === 'p1')
+        if (r.winnerSide === 'p1') {
             playerWins++;
+            // Margin is measured on the WIN path only — see marginHpPct.
+            winHpRemaining += r.totalHpRemaining.p1;
+            winHpMax += partyMaxHp;
+            winSurvivors += r.survivingUnits.p1;
+            winTurnsTotal += r.turns;
+        }
         else if (r.winnerSide === 'draw')
             draws++;
         totalTurns += r.turns;
@@ -224,6 +291,7 @@ function simEncounterCell(campaignSlug, encounterId, difficulty, partyName, part
         reasons[key] = (reasons[key] ?? 0) + 1;
     }
     const winRate = playerWins / games;
+    const marginHpPct = playerWins > 0 && winHpMax > 0 ? winHpRemaining / winHpMax : undefined;
     const [lo, hi] = TARGET_BANDS[difficulty];
     return {
         encounter: encounterId, difficulty, party: partyName, level, games,
@@ -232,6 +300,9 @@ function simEncounterCell(campaignSlug, encounterId, difficulty, partyName, part
         validationErrors,
         reasons,
         drawFlag: draws / games > 0.1,
+        marginHpPct,
+        marginSurvivors: playerWins > 0 ? winSurvivors / playerWins : undefined,
+        winTurns: playerWins > 0 ? winTurnsTotal / playerWins : undefined,
     };
 }
 // ─── CLI ──────────────────────────────────────────────────────────────────────
@@ -288,7 +359,7 @@ if (isMain) {
     }
     const pct = (n) => (n * 100).toFixed(0).padStart(3) + '%';
     console.log(`Campaign: ${campaign.title} — ${effectiveGames} games/cell${smoke ? ' (SMOKE)' : ''}\n`);
-    console.log('enc  lvl  difficulty  party     winrate  band        avg-turns');
+    console.log("enc  lvl  difficulty  party     winrate  band        avg-turns   margin");
     const outOfBand = [];
     const allCells = [];
     for (const encId of encounterIds) {
@@ -304,6 +375,11 @@ if (isMain) {
                 const [lo, hi] = TARGET_BANDS[diff];
                 const flag = r.inBand ? '  ' : ' ⚠';
                 console.log(`${encId.padEnd(4)} L${r.level}   ${diff.padEnd(10)} ${pname.padEnd(9)} ${pct(r.winRate)}    [${pct(lo)},${pct(hi)}]${flag}  ${r.avgTurns.toFixed(0)}`
+                    // Margin: how comfortably the wins were won. At 100% win rate this
+                    // is the ONLY remaining signal (owner, 2026-08-31).
+                    + (r.marginHpPct !== undefined
+                        ? `   margin ${pct(r.marginHpPct)} HP · ${r.marginSurvivors.toFixed(1)}/4 alive`
+                        : '')
                     + (r.validationErrors > 0 ? `  ⚠ ${r.validationErrors} validation errors` : '')
                     + (r.drawFlag ? `  ⚠ draws ${pct(r.draws / r.games)} (stall)` : ''));
                 // Mechanism line: how the matches actually ended (top 3 reasons).

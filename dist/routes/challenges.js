@@ -37,18 +37,24 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.challengeRouter = void 0;
+exports.createChallengeIssueLimiter = createChallengeIssueLimiter;
 const express_1 = require("express");
 const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const zod_1 = require("zod");
 const challengeService = __importStar(require("../services/challengeService.js"));
 const auth_js_1 = require("../middleware/auth.js");
 const response_js_1 = require("../utils/response.js");
+const uuidParams_js_1 = require("../middleware/uuidParams.js");
 exports.challengeRouter = (0, express_1.Router)();
+(0, uuidParams_js_1.guardUuidParams)(exports.challengeRouter, 'id'); // AUD-A29: bad ids answer 400, not a pg 500
 exports.challengeRouter.use(auth_js_1.requireAuth);
 const inviteLimiter = (0, express_rate_limit_1.default)({ windowMs: 24 * 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown' });
 const IssueChallengeSchema = zod_1.z.object({
-    opponentUsername: zod_1.z.string().min(3).max(20),
+    opponentUsername: zod_1.z.string().min(3).max(20).optional(),
+    opponentId: zod_1.z.string().uuid().optional(),
     teamId: zod_1.z.string().uuid(),
+}).refine((b) => (b.opponentUsername === undefined) !== (b.opponentId === undefined), {
+    message: 'Send exactly one of opponentUsername or opponentId',
 });
 const AcceptChallengeSchema = zod_1.z.object({
     teamId: zod_1.z.string().uuid(),
@@ -84,6 +90,19 @@ exports.challengeRouter.get('/', async (req, res) => {
         })),
     });
 });
+/**
+ * S3: per-user limit on issuing challenges (issue, cancel, issue would
+ * otherwise repeat CHALLENGE_RECEIVED pushes). Built per app, like the
+ * friends limiters. Applies to POST / only.
+ */
+function createChallengeIssueLimiter() {
+    const perHour = (0, express_rate_limit_1.default)({
+        windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+        message: { success: false, error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again later.' } },
+        keyGenerator: (req) => req.user?.id ?? req.ip ?? 'unknown',
+    });
+    return (req, res, next) => (req.method === 'POST' && (req.path === '/' || req.path === '') ? perHour(req, res, next) : next());
+}
 // POST /challenges — issue a challenge
 exports.challengeRouter.post('/', async (req, res) => {
     const parsed = IssueChallengeSchema.safeParse(req.body);
@@ -92,7 +111,7 @@ exports.challengeRouter.post('/', async (req, res) => {
         return;
     }
     try {
-        const result = await challengeService.issueChallenge(req.user.id, parsed.data.teamId, parsed.data.opponentUsername);
+        const result = await challengeService.issueChallenge(req.user.id, parsed.data.teamId, parsed.data.opponentUsername, parsed.data.opponentId);
         (0, response_js_1.sendSuccess)(res, result);
     }
     catch (err) {
@@ -143,6 +162,28 @@ exports.challengeRouter.post('/:id/decline', async (req, res) => {
         }
         if (err instanceof challengeService.ChallengeAccessError) {
             response_js_1.Errors.forbidden(res);
+            return;
+        }
+        if (err instanceof challengeService.ChallengeError) {
+            response_js_1.Errors.conflict(res, err.message);
+            return;
+        }
+        throw err;
+    }
+});
+// DELETE /challenges/:id — the challenger cancels a pending challenge
+exports.challengeRouter.delete('/:id', async (req, res) => {
+    if (!zod_1.z.string().uuid().safeParse(req.params.id).success) {
+        response_js_1.Errors.validation(res, 'Invalid challenge id');
+        return;
+    }
+    try {
+        await challengeService.cancelChallenge(req.params.id, req.user.id);
+        (0, response_js_1.sendSuccess)(res, { message: 'Challenge cancelled' });
+    }
+    catch (err) {
+        if (err instanceof challengeService.ChallengeNotFoundError) {
+            response_js_1.Errors.notFound(res, 'Challenge');
             return;
         }
         if (err instanceof challengeService.ChallengeError) {

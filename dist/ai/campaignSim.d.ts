@@ -41,6 +41,27 @@ export interface CampaignCellResult {
     reasons: Record<string, number>;
     /** [A8] Draw share > 10% flags a stall (kiting/mutual-standoff signature). */
     drawFlag: boolean;
+    /**
+     * MARGIN — how comfortably the party won, averaged over WINS only.
+     *
+     * ⚠ WIN RATE SATURATES, AND THAT IS NOT A ROUNDING PROBLEM. The owner ran
+     * one build through unlitbeacon e1 and e2, both scored 100%, and called one
+     * "very easy" and the other "medium-to-hard end of medium, I could have
+     * lost if I played badly" (2026-08-31). At the top of the range a win/loss
+     * counter has no resolution left, and "could I have lost" is a question
+     * about margin, not about outcome. A 100% cell won on 20% party HP is not
+     * the same content as a 100% cell won on 90%.
+     *
+     * Averaged over wins only on purpose: HP-at-loss is always ~0 and would
+     * just smear the signal with the loss rate, which winRate already reports.
+     * Undefined when the party never won.
+     */
+    marginHpPct?: number;
+    /** Mean surviving party members, over wins only. Distinguishes "won at 30%
+     *  HP with everyone alive" from "won at 30% because two units died". */
+    marginSurvivors?: number;
+    /** Mean turns taken, over wins only — a slow win is a close one. */
+    winTurns?: number;
 }
 export declare function simEncounterCell(campaignSlug: string, encounterId: string, difficulty: CampaignDifficulty, partyName: string, partySlugs: string[], options?: {
     games?: number;
@@ -59,5 +80,16 @@ export declare function simEncounterCell(campaignSlug: string, encounterId: stri
     /** [E2 balancing] Probe a specific enemy-HP multiplier without editing
      *  content — the calibration walk's lever. */
     hpScale?: number;
+    /** [SKILL1] Which brain plays the PLAYER's side. 'baseline' is the naive
+     *  walk-to-nearest-and-swing bot (a loose floor); 'casual' knows its kit
+     *  but not the board, and is the EASY tier's yardstick. The gap between
+     *  brains is the only handle the sims have on "how much does playing well
+     *  matter here" — see skillDelta. */
+    playerBrain?: 'optimal' | 'casual' | 'baseline';
+    /** [PLACE1-SEARCH] Fight from an EXPLICIT opening instead of the
+     *  melee-forward heuristic. This is what placementSearch.ts sweeps; a cell
+     *  is only a difficulty statement relative to an opening, so the search
+     *  needs to name the opening rather than accept the default one. */
+    placementOrder?: number[];
 }): CampaignCellResult;
 //# sourceMappingURL=campaignSim.d.ts.map

@@ -41,7 +41,10 @@ const userService = __importStar(require("../services/userService.js"));
 const auth_js_1 = require("../middleware/auth.js");
 const response_js_1 = require("../utils/response.js");
 const fableTeams_js_1 = require("../config/fableTeams.js");
+const boardUtils_js_1 = require("../game/boardUtils.js");
+const uuidParams_js_1 = require("../middleware/uuidParams.js");
 exports.teamRouter = (0, express_1.Router)();
+(0, uuidParams_js_1.guardUuidParams)(exports.teamRouter, 'id'); // AUD-A29: bad ids answer 400, not a pg 500
 exports.teamRouter.use(auth_js_1.requireAuth);
 // ---------------------------------------------------------------
 // Input schemas
@@ -50,10 +53,20 @@ exports.teamRouter.use(auth_js_1.requireAuth);
 // is what the team builder enforces and what planPlacement()/mirrorPlacement()
 // assume. Accepting x=3 let an API caller save a team deployed mid-board — and a
 // mirrored P2 team at x=4, right on the human zone's edge.
-const PlacementSchema = zod_1.z.array(zod_1.z.object({ x: zod_1.z.number().int().min(0).max(2), y: zod_1.z.number().int().min(0).max(7) })).length(4).optional();
+// The zone rule and the board's SHAPE are separate constraints. x<=2 alone still
+// admitted (0,0) and (0,7) — two of the four removed corner tiles — so a saved
+// team could deploy a unit onto a tile the board does not have (QA F-20).
+const PlacementSchema = zod_1.z.array(zod_1.z.object({ x: zod_1.z.number().int().min(0).max(2), y: zod_1.z.number().int().min(0).max(7) })
+    .refine(p => !(0, boardUtils_js_1.isCorner)(p.x, p.y), { message: 'placement cannot be a removed corner tile' })).length(4).optional();
 const UnitCustomizationSchema = zod_1.z.object({
     specialSlug: zod_1.z.string(),
     passiveSlug: zod_1.z.string().nullable(),
+    // Cosmetic passthrough. Bounded so a hostile client cannot store arbitrary
+    // data on a team it will hand to another player's client, but deliberately
+    // NOT checked against "does this set exist / is it complete" — art ships on
+    // the client's own release cadence, and an unknown set must degrade to the
+    // default rather than make a team unsaveable on an older build.
+    skinSetNum: zod_1.z.number().int().min(1).max(99).optional(),
 });
 const CreateTeamSchema = zod_1.z.object({
     name: zod_1.z.string().min(1).max(40),

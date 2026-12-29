@@ -1,3 +1,4 @@
+export declare function scrubSecrets<T>(value: T): T;
 export declare function initSentry(): void;
 export declare function isSentryEnabled(): boolean;
 /** Report a handled error with optional structured context. No-op if disabled. */

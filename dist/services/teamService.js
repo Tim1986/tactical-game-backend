@@ -6,6 +6,8 @@ exports.getTeam = getTeam;
 exports.createTeam = createTeam;
 exports.updateTeam = updateTeam;
 exports.deleteTeam = deleteTeam;
+exports.assertClassCap = assertClassCap;
+const teamLoadout_js_1 = require("../game/teamLoadout.js");
 const pool_js_1 = require("../db/pool.js");
 const unitService_js_1 = require("./unitService.js");
 const MAX_TEAMS_PER_USER = 10;
@@ -64,11 +66,20 @@ async function createTeam(input) {
     const { name, unitIds, userId, accountLevel, placement, unitCustomizations } = input;
     const units = await validateTeamInput({ name, unitIds, userId, accountLevel });
     const customizations = resolveCustomizations(unitIds, unitCustomizations ?? [], units);
-    const result = await (0, pool_js_1.query)(`INSERT INTO teams (user_id, name, unit_ids, placement, unit_customizations)
+    // Audit 2: the team-count cap applies to creates only, checked under a
+    // per-user advisory lock so parallel POSTs cannot both pass it.
+    const result = await (0, pool_js_1.withTransaction)(async (client) => {
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`teams:${userId}`]);
+        const countResult = await client.query('SELECT COUNT(*) as count FROM teams WHERE user_id = $1 AND is_active = TRUE', [userId]);
+        if (parseInt(countResult.rows[0].count, 10) >= MAX_TEAMS_PER_USER) {
+            throw new TeamValidationError(`You can have at most ${MAX_TEAMS_PER_USER} teams`);
+        }
+        return client.query(`INSERT INTO teams (user_id, name, unit_ids, placement, unit_customizations)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING id, user_id, name, unit_ids, placement, unit_customizations, is_active, created_at`, [userId, name.trim(), JSON.stringify(unitIds),
-        JSON.stringify(placement || [{ x: 1, y: 1 }, { x: 1, y: 3 }, { x: 1, y: 5 }, { x: 1, y: 7 }]),
-        JSON.stringify(customizations)]);
+            JSON.stringify(placement || [{ x: 1, y: 1 }, { x: 1, y: 3 }, { x: 1, y: 5 }, { x: 1, y: 7 }]),
+            JSON.stringify(customizations)]);
+    });
     return rowToTeam(result.rows[0]);
 }
 async function updateTeam(input) {
@@ -79,7 +90,10 @@ async function updateTeam(input) {
     const newName = name?.trim() ?? existing.name;
     const newUnitIds = unitIds ?? existing.unitIds;
     const newPlacement = placement ?? existing.placement ?? [{ x: 1, y: 1 }, { x: 1, y: 3 }, { x: 1, y: 5 }, { x: 1, y: 7 }];
-    const units = await validateTeamInput({ name: newName, unitIds: newUnitIds, userId, accountLevel });
+    const lineupUnchanged = JSON.stringify(newUnitIds) === JSON.stringify(existing.unitIds);
+    const units = await validateTeamInput({
+        name: newName, unitIds: newUnitIds, userId, accountLevel, skipClassCap: lineupUnchanged,
+    });
     const newCustomizations = resolveCustomizations(newUnitIds, unitCustomizations ?? existing.unitCustomizations ?? [], units);
     const result = await (0, pool_js_1.query)(`UPDATE teams
      SET name = $1, unit_ids = $2, placement = $3, unit_customizations = $4
@@ -104,7 +118,7 @@ async function deleteTeam(teamId, userId) {
 // ---------------------------------------------------------------
 function resolveCustomizations(unitIds, provided, units) {
     const unitMap = new Map(units.map((u) => [u.id, u]));
-    return unitIds.map((id, i) => {
+    const resolved = unitIds.map((id, i) => {
         const def = unitMap.get(id);
         const given = provided[i];
         const defaultSpecial = def?.specialOptions[0] ?? def?.abilities.find(() => true) ?? '';
@@ -115,14 +129,24 @@ function resolveCustomizations(unitIds, provided, units) {
         const passiveSlug = given?.passiveSlug && def?.passiveOptions.some((p) => p.slug === given.passiveSlug)
             ? given.passiveSlug
             : defaultPassive;
-        return { specialSlug, passiveSlug };
+        // Cosmetic, stored verbatim within bounds. Validating it against the art
+        // manifest would couple team-saving to a client-side release, so an unknown
+        // set is kept and the CLIENT falls back when it cannot draw it.
+        const raw = given?.skinSetNum;
+        const skinSetNum = typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 && raw <= 99
+            ? raw : undefined;
+        return skinSetNum === undefined
+            ? { specialSlug, passiveSlug }
+            : { specialSlug, passiveSlug, skinSetNum };
     });
+    // PAS-11: per-unit loadouts, or (flag off) twins share the first one's choice.
+    return (0, teamLoadout_js_1.applyLoadoutRule)(unitIds.map((id) => unitMap.get(id)?.slug), resolved);
 }
 // ---------------------------------------------------------------
 // Validation helper — returns resolved unit definitions for reuse
 // ---------------------------------------------------------------
 async function validateTeamInput(input) {
-    const { name, unitIds, userId, accountLevel } = input;
+    const { name, unitIds, accountLevel } = input;
     if (!name || name.trim().length < 1 || name.trim().length > 40) {
         throw new TeamValidationError('Team name must be between 1 and 40 characters');
     }
@@ -132,22 +156,26 @@ async function validateTeamInput(input) {
     // Check unit access
     const { valid, invalidIds, units } = await (0, unitService_js_1.validateUnitAccess)(unitIds, accountLevel);
     if (!valid) {
-        throw new TeamValidationError(`One or more units are invalid or not yet unlocked: ${invalidIds.join(', ')}`);
+        throw new TeamValidationError(`One or more units are invalid or inactive: ${invalidIds.join(', ')}`);
     }
-    // Check class duplicate cap
+    // Check class duplicate cap (audit 1: count SLOTS, not distinct rows —
+    // twins are the same unit id repeated, which ANY($1) returns once).
+    // An update that keeps the stored lineup unchanged is exempt, so a legacy
+    // over-cap team can still be renamed or re-placed; only new lineups are checked.
+    if (!input.skipClassCap)
+        assertClassCap(unitIds, units);
+    return units;
+}
+/** Audit 1: MAX_DUPLICATES_PER_CLASS per slot (matches the app's MAX_PER_CLASS = 2). */
+function assertClassCap(unitIds, units) {
+    const slugById = new Map(units.map((u) => [u.id, u.slug]));
     const slugCounts = {};
-    for (const u of units) {
-        slugCounts[u.slug] = (slugCounts[u.slug] ?? 0) + 1;
-        if (slugCounts[u.slug] > MAX_DUPLICATES_PER_CLASS) {
-            throw new TeamValidationError(`A team can have at most ${MAX_DUPLICATES_PER_CLASS} of the same class (too many: ${u.slug})`);
+    for (const id of unitIds) {
+        const slug = slugById.get(id) ?? id;
+        slugCounts[slug] = (slugCounts[slug] ?? 0) + 1;
+        if (slugCounts[slug] > MAX_DUPLICATES_PER_CLASS) {
+            throw new TeamValidationError(`A team can have at most ${MAX_DUPLICATES_PER_CLASS} of the same class (too many: ${slug})`);
         }
     }
-    // Check team count limit (only relevant for creates — checked here for both)
-    const countResult = await (0, pool_js_1.query)('SELECT COUNT(*) as count FROM teams WHERE user_id = $1 AND is_active = TRUE', [userId]);
-    const count = parseInt(countResult.rows[0].count, 10);
-    if (count >= MAX_TEAMS_PER_USER) {
-        throw new TeamValidationError(`You can have at most ${MAX_TEAMS_PER_USER} teams`);
-    }
-    return units;
 }
 //# sourceMappingURL=teamService.js.map

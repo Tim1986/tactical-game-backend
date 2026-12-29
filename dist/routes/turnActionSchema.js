@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SubmitRodActionSchema = exports.SubmitTurnSchema = exports.TurnActionSchema = void 0;
+exports.SubmitRodEndTurnSchema = exports.SubmitRodActionSchema = exports.SubmitTurnSchema = exports.TurnActionSchema = void 0;
 const zod_1 = require("zod");
 // Kept dependency-free (zod only) so tests can validate the boundary layer
 // without pulling in db/config. Instance ids are NOT uuids — buildInitialState's
@@ -19,5 +19,10 @@ const RodActionSchema = zod_1.z.discriminatedUnion('type', [MoveActionSchema, Ch
 exports.SubmitRodActionSchema = zod_1.z.object({
     action: RodActionSchema,
     seq: zod_1.z.number().int().min(0),
+    // M10: optional so the shipped client keeps working; when sent, a request
+    // for a different turn than the match is on is rejected (409).
+    turnNumber: zod_1.z.number().int().min(1).optional(),
 });
+// M10: optional body for /end-turn — the turn being ended, for idempotent retry.
+exports.SubmitRodEndTurnSchema = zod_1.z.object({ turnNumber: zod_1.z.number().int().min(1).optional() }).passthrough();
 //# sourceMappingURL=turnActionSchema.js.map

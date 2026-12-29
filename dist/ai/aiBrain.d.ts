@@ -1,5 +1,5 @@
 /**
- * aiBrain.ts (v7) — AI decision-making for DungeonCombat, updated for:
+ * aiBrain.ts (v7) — AI decision-making for Edenmar, updated for:
  *  - 8x8 CROSS BOARD: all board loops use BOARD_SIZE (see geometry.ts —
  *    BOARD_WIDTH=10 was a pre-existing engine bug, now fixed; this brain
  *    always used the correct 8x8 board and never needed BOARD_WIDTH/HEIGHT).
@@ -47,6 +47,8 @@ export interface AIBrain {
     selectActions(state: MatchState, myPlayerId: string, abilityMap: Map<string, AbilityDefinition>): TurnAction[];
 }
 export declare const WEIGHTS: {
+    /** Per ready special delayed by a modify_cooldown effect (ABL-16). */
+    cooldownDenial: number;
     /** Value per point of expected damage dealt to an enemy. */
     damage: number;
     /** Penalty multiplier per point of expected damage dealt to an ally (friendly fire). */
@@ -190,10 +192,52 @@ export declare const WEIGHTS: {
     supportProjection: number;
     /** Danger multiplier when the incoming expected damage could kill us. */
     dangerLethalMult: number;
+    /**
+     * CAMPAIGN PRESS (2026-08-31, owner repro in e8): the horde must come.
+     *
+     * The caution stack above (danger x unsupportedDangerMult) was tuned in
+     * ARENA 4v4 mirrors, where both sides want to win and somebody eventually
+     * blinks. A campaign enemy team is outnumbered by design (2-3 units vs a
+     * 4-stack phalanx), so near the player's stack the danger term dwarfs the
+     * 1.5/tile approach pull and the equilibrium is to hover just outside
+     * threat range forever. Against a player who hangs back, enemies arrived
+     * piecemeal over ~5 rounds (measured: e2 spread 5.0, 9.5 hover-turns/game
+     * vs a turtle) — "only one of them came, the other two are hanging back...
+     * making the fight much easier" (owner, e8).
+     *
+     * So on the NON-party side of a campaign, patience expires: danger decays
+     * toward pressDangerFloor between pressStartRound and pressEndRound,
+     * counted from ROOM ENTRY (a fresh room deserves fresh caution). The
+     * fiction agrees — the horde is the attacker; the player is the one
+     * defending a barricade. Arena, PvP and the player's own sim side are
+     * untouched, so the exploit-bot suite still guards the arena tuning.
+     */
+    pressStartRound: number;
+    pressEndRound: number;
+    pressDangerFloor: number;
     /** Pull toward closing the gap to attackable targets (per tile of gap). */
     approach: number;
     /** Lean toward approaching low-HP enemies (per point of target HP). */
     approachHpBias: number;
+    /** Per-step pull toward the escort's goal — leads the NPC without crowding
+     *  it, since the escort's own doctrine does the walking.
+     *  MEASURED: 1.2/3.5 gives OBJ +1.7pts; the softer 0.6/2.0 variant was
+     *  tried to cure a ranged-party regression on e10 and came out WORSE
+     *  overall (+1.3) and less consistent. Do not re-soften without new data. */
+    escortLead: number;
+    /** Manhattan distance from the escort beyond which the party is failing to
+     *  shield it. Matches supportRadius: past this, help arrives too late. */
+    escortShieldRadius: number;
+    /** Penalty per step beyond escortShieldRadius. Losing the charge loses the
+     *  encounter outright, so drifting off it is expensive. */
+    escortShield: number;
+    /** Urgency multiplier on objective approach when the loss clock is close.
+     *  1 = no deadline pressure; ramps to this at the deadline. */
+    objectiveUrgencyMax: number;
+    /** Flat cost of NOT being on your door once the crossing is open. The room
+     *  bleeds 1 HP per unit per turn while the party dawdles (DOOR1), so standing
+     *  around is never free and the brain has to feel that. */
+    doorAttritionTax: number;
     /** Bonus for chipping an enemy into an ally's execute (Kill Shot) threshold. */
     killShotSetup: number;
     /** Value of burning an enemy's shielded status with a cheap attack. */
@@ -249,10 +293,35 @@ export declare function willBlockOwnAction(u: UnitInstance, slug: string): boole
  * chosen for a round-1 commitment.
  */
 export declare function willDieToOwnTick(u: UnitInstance): boolean;
+/**
+ * The REAL execute window for one effect against one target.
+ *
+ * ⚠ THIS MUST MIRROR abilityExecutor's threshold exactly. An execute may carry
+ * a flat cutoff, a PERCENT-OF-MAX cutoff, or both, and the engine takes the
+ * higher. The brain used to read only the flat field, which meant that in
+ * campaign — where `applyCampaignAbilityTuning` gives assassinate a 25%-of-max
+ * window — the brain believed it could only execute below 22 HP while the
+ * engine was happy to execute a 320 HP boss below 80. The brain therefore
+ * neither cashed the window in nor chipped toward it, and assassinate measured
+ * as the WORST special in every boss cell while actually being one of the most
+ * dangerous. Found because the owner said the numbers were not plausible.
+ */
+export declare function executeWindow(eff: {
+    healthThreshold?: number;
+    healthThresholdPercent?: number;
+}, target: UnitInstance): number;
+export interface KillWindow {
+    flat: number;
+    percent: number;
+}
+/** Resolve a KillWindow against a specific target, engine-identically. */
+export declare const killWindowFor: (w: KillWindow, target: UnitInstance) => number;
 export interface TurnPlan {
     score: number;
     actions: TurnAction[];
 }
+/** A 'follow' ally's maximum step per turn (A5). Stated to the player verbatim. */
+export declare const FOLLOW_STEP = 2;
 export declare function planBestTurn(state: MatchState, unit: UnitInstance, myPlayerId: string, map: Map<string, AbilityDefinition>, mustAct?: boolean): TurnPlan;
 /**
  * Defensive normalization for DB-seeded ability definitions. Effect JSON
@@ -276,6 +345,45 @@ export declare function normalizeAbilityMap(map: Map<string, AbilityDefinition>)
  */
 export declare function explainTurn(state: MatchState, unitInstanceId: string, myPlayerId: string, abilityMap: Map<string, AbilityDefinition>): string;
 export declare class OptimalBrain implements AIBrain {
+    selectActions(state: MatchState, myPlayerId: string, abilityMap: Map<string, AbilityDefinition>): TurnAction[];
+}
+/**
+ * CasualBrain — "pretty basic gameplay", the easy tier's yardstick.
+ *
+ * WHY A THIRD BRAIN. The sims had two speeds: OptimalBrain (plays every game
+ * near-perfectly) and BaselineBrain (walks at the nearest enemy and swings). The
+ * gap between them measures whether an encounter rewards skill — but it is far
+ * too wide to answer the question the EASY tier actually asks, which is "does a
+ * player who understands their kit but is not reading the board still get
+ * through?". BaselineBrain never casts a special or heals anybody, so it is a
+ * loose lower bound on a person, and the easy-tier numbers it produced could not
+ * be acted on (see SKILL2 in UNLITBEACON_BALANCE_NOTES.md).
+ *
+ * WHAT IT MODELS. Someone who knows what their buttons do and reads the unit in
+ * front of them, and nothing further:
+ *
+ *   DOES   use its special the moment it is off cooldown and something is in
+ *          range; heal a visibly hurt ally; take an obvious kill when one is
+ *          available; otherwise hit whatever is closest to dying.
+ *   DOES NOT  avoid hazards, dodge AoE and line attacks, retreat when hurt,
+ *          kite, focus fire as a team, play the objective, or think about
+ *          where it wants to be standing next turn.
+ *
+ * That second list is deliberately exactly the "complex tactics" the owner has
+ * said easy must not require (2026-08-31). So an easy tier this brain clears is
+ * an easy tier that delivers its promise, and one it fails names the specific
+ * tactic being demanded.
+ *
+ * ⚠ IT WALKS INTO HAZARDS AND STANDS IN LINE ATTACKS ON PURPOSE. That is not an
+ * omission to be fixed later — it is the modelled behaviour. e4's Flame Jet
+ * (16 unblockable, line, range 4) punishing a careless approach is the thing
+ * being measured; a brain that sidestepped it would report the trap as absent.
+ *
+ * ⚠ NOT A PREDICTION OF A PERSON. Like every brain here it is a fixed policy,
+ * so it has no bad days and never panics. Read it as a floor with a known shape,
+ * and anchor it against a real sloppy run before trusting an absolute number.
+ */
+export declare class CasualBrain implements AIBrain {
     selectActions(state: MatchState, myPlayerId: string, abilityMap: Map<string, AbilityDefinition>): TurnAction[];
 }
 export declare class BaselineBrain implements AIBrain {

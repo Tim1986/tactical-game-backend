@@ -17,34 +17,44 @@
  * ---------------------------------------------------------------------------
  * Where these came from
  * ---------------------------------------------------------------------------
- * Reselected 2026-08-13 for the v1.0.81 balance overhaul, from the cand7 grid
- * (`grids/cand7/2_top_builds.csv`) — the Stage E grid on the shipped v1.0.81
- * state (passive merge + Channeler/Siphon + chassis/ability tuning). Selected
- * from the DEDUPED "real builds" view (best passive per class-pair + special
- * combo, 252 rows), so every roster runs its OPTIMAL passive — fixing the drift
- * that left the previous panel on suboptimal passives after the overhaul.
+ * Reselected 2026-08-23 ("Slate A") for the contain6 balance, from
+ * `grids/contain6/merged.csv` — the Stage E grid on the shipped ring rebalance
+ * (Whirlwind/Ground Slam as 8-tile rings, Shield Bash 17, Concussive 7,
+ * Fighter Thorns 5, Barbarian AC 9, Wizard HP 32).
  *
- * Why a full replacement (owner call): the previous (c6r44) panel had gone stale
- * on the new game — its rosters spanned rank #1 to #1371 of 2268 in the cand7
- * grid, several in the bottom half. As before, meanWinPct here is scored against
- * the PREVIOUS panel and is provenance only: it does NOT describe performance
- * against THIS panel, and comparability to any pre-2026-08-13 grid is broken.
- * The next grid must re-baseline against these teams.
+ * Why a full replacement (owner call): the 2026-08-13 panel had drifted badly
+ * on the new numbers, spanning rank #6 to #1737 of 2268 builds — Siphon Snare
+ * won 31% and Exposed Frost 38%, so a third of the panel lost to most of the
+ * field. The owner's brief: "all strong teams, while representing as much class
+ * and archetype diversity as possible while still having strong teams."
  *
- * Selection was strength-first (all top-31 of the 252 real builds, 56.0-68.3
- * mean vs the old panel), diversity a tie-break never allowed to weaken a team:
+ * The selection is a constrained optimum, not a hand-pick:
  *
- *   - all 8 classes appear (Rogue/Warlock x4, Cleric/Ranger/Sorcerer/Wizard x3,
- *     Barbarian/Fighter x2) — the lean mirrors the cand7 meta, not a quota
- *   - ALL 12 class pairs are distinct (no repeats this time)
- *   - all 9 passives appear, including the three new/reworked ones —
- *     Stalwart (Frostkeeper, Pinfire Line), Channeler (Frostkeeper, Dread
- *     Freeze), Siphon (Siphon Snare)
- *   - 14 of the game's 24 specials appear
+ *   - EVERY class appears exactly 3 times (24 roster slots / 8 classes). This
+ *     is a 3-regular graph on the 8 classes, which is why all 12 pairs are
+ *     distinct and no class is over- or under-represented.
+ *   - EVERY class runs all THREE of its specials across its three teams, so no
+ *     ability in the game goes unrepresented by the opposition. This is the
+ *     binding constraint — it costs ~3 points of floor versus a pure
+ *     strength pick, and it is why e.g. the Cleric appears with purify, ward
+ *     AND heal rather than three copies of the best one.
+ *   - Every roster runs the best passive pairing for its specials, and 8 of
+ *     the 9 passives appear.
+ *   - Floor 55.4%, average 59.5% mean win rate (vs the OLD panel). The old
+ *     panel's floor was 31%.
+ *
+ * ⚠ NO WIN RATES ARE STORED HERE (owner, 2026-08-23: percentages must not be
+ * displayed to players). The `meanWinPct` field is gone rather than merely
+ * unused — a stored number invites a UI to render it, and it was wrong by up
+ * to 30 points for months before anyone noticed, precisely because nothing
+ * read it. Provenance lives in this comment, where it cannot rot into a lie on
+ * a screen. The measured figures above are scored against the PREVIOUS panel;
+ * they do NOT describe performance against THIS one, and the next grid must
+ * re-baseline against these teams.
  *
  * Every grid cell is a 2+2 composition (two of each class), so each roster is
  * `[A, A, B, B]` with one loadout shared by the pair — that is exactly the
- * shape that was simulated, and the win rates below only hold for that shape.
+ * shape that was simulated.
  *
  * `placement` is the output of `planPlacement()` for that comp, in the P1 frame
  * (x 0-2). `buildInitialState` mirrors it to the P2 side (x -> 7-x), so these
@@ -67,9 +77,6 @@ export interface FableTeam {
     loadoutA: UnitCustomization;
     /** Loadout for the B pair (slots 2-3). */
     loadoutB: UnitCustomization;
-    /** Mean win % vs the PREVIOUS 12-roster panel in the cand7 grid. Provenance
-     *  only — not performance against the current panel, and not gameplay. */
-    meanWinPct: number;
 }
 /**
  * The rosters, strongest first. IDs are fixed and must never change — they are

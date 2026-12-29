@@ -106,16 +106,25 @@ async function evaluateAchievements(userId) {
     if (newlyUnlocked.length === 0)
         return [];
     // Insert with notified_at NULL so the client can drain and show banners
-    await (0, pool_js_1.withTransaction)(async (client) => {
+    // Audit 6: only rows THIS call inserted get a push (a concurrent evaluation
+    // that lost the ON CONFLICT race stays silent).
+    const inserted = await (0, pool_js_1.withTransaction)(async (client) => {
+        const out = [];
         for (const slug of newlyUnlocked) {
-            await client.query(`INSERT INTO user_achievements (user_id, achievement_slug, notified_at)
+            const r = await client.query(`INSERT INTO user_achievements (user_id, achievement_slug, notified_at)
          VALUES ($1, $2, NULL)
-         ON CONFLICT DO NOTHING`, [userId, slug]);
+         ON CONFLICT DO NOTHING
+         RETURNING achievement_slug`, [userId, slug]);
+            if (r.rows.length > 0)
+                out.push(slug);
         }
+        return out;
     });
-    logger_js_1.logger.info({ userId, newlyUnlocked }, 'Achievements unlocked');
+    if (inserted.length === 0)
+        return [];
+    logger_js_1.logger.info({ userId, newlyUnlocked: inserted }, 'Achievements unlocked');
     // Fire-and-forget push notifications
-    for (const slug of newlyUnlocked) {
+    for (const slug of inserted) {
         const def = defsResult.rows.find((d) => d.slug === slug);
         if (def) {
             setImmediate(() => {
@@ -126,7 +135,7 @@ async function evaluateAchievements(userId) {
             });
         }
     }
-    return newlyUnlocked;
+    return inserted;
 }
 // ---------------------------------------------------------------
 // Drain pending achievement notifications for a user.

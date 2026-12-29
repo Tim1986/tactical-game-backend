@@ -33,10 +33,20 @@ export type WinCondition = {
     kind: 'units_dead';
     enemyKeys: string[];
 }
-/** Survive: the round counter reaches `round` with the party alive. */
+/** Survive: the round counter reaches `round` with the party alive.
+ *
+ *  `roundByDifficulty` overrides `round` per tier, and is THE lever for a
+ *  `survive` objective. Those encounters are nearly scale-INERT up high —
+ *  tankier enemies live longer but do not kill faster — so their difficulty
+ *  lives in round count x wave size, and a flat clock leaves only an inert
+ *  dial to separate the tiers. Resolved at BUILD time, exactly like
+ *  WaveSpec.difficulties: the runtime state carries one plain number.
+ *  (owner call 2026-08-24, unlitbeacon e9: "6 rounds for easy, 7 for
+ *  medium, 8 for hard and nightmare"). */
  | {
     kind: 'round_reached';
     round: number;
+    roundByDifficulty?: Partial<Record<CampaignDifficulty, number>>;
 }
 /** Party units on the marked tiles (escape / stand-on-the-buttons).
  *  `simultaneous` requires all tiles covered at once. */
@@ -45,6 +55,11 @@ export type WinCondition = {
     scope: UnitScope;
     tiles: BoardPosition[];
     simultaneous?: boolean;
+    /** [B4] Per-tier goal tiles — the SKILL2 lever in tile form (owner, e6:
+     *  "for hard and nightmare, it should just be four valid exit squares").
+     *  Overrides `tiles` wholesale for the listed tier; resolved at build so
+     *  every consumer (engine, brain, client highlight) sees one list. */
+    tilesByDifficulty?: Partial<Record<CampaignDifficulty, BoardPosition[]>>;
 }
 /** An ally (escort) has reached one of the tiles. */
  | {
@@ -58,10 +73,12 @@ export type LossCondition = {
     kind: 'ally_dead';
     allyKey: string;
 }
-/** Deadline: reaching this round without having won = loss (race the clock). */
+/** Deadline: reaching this round without having won = loss (race the clock).
+ *  `roundByDifficulty` overrides per tier — see the win-side note. */
  | {
     kind: 'round_reached';
     round: number;
+    roundByDifficulty?: Partial<Record<CampaignDifficulty, number>>;
 } | {
     kind: 'main_dead';
 };
@@ -79,6 +96,21 @@ export type WaveTrigger = {
     on: 'round';
     round: number;
 }
+/** N full rounds after the party ENTERED the current room. Use this for
+ *  reinforcements in a later room: an absolute 'round' is unusable there
+ *  because the room is reached at an unpredictable round, so it fires on
+ *  entry or never.
+ *
+ *  ⚠ PREFER THIS OVER 'door' FOR ROOM REINFORCEMENTS. Owner ruling
+ *  2026-08-27, after a door-triggered wave in unlitbeacon e8 put an enemy
+ *  in his face the moment he stepped through: "That is unacceptable. It
+ *  deceives the player, makes him feel cheated. If you want another wave to
+ *  come, it needs to be triggered by time, not by the door — going through
+ *  the door implies going to the NEXT ROOM." */
+ | {
+    on: 'rounds_after_entry';
+    rounds: number;
+}
 /** A party unit ends a move on the door tile: the door opens. */
  | {
     on: 'door';
@@ -92,6 +124,20 @@ export interface WaveSpec {
     /** Non-default: the spawn does NOT act the round it appears (a designed
      *  player ambush). Normal waves weave into initiative and act same-round. */
     surprise?: boolean;
+    /** Restrict this wave to the listed difficulties (omit = every difficulty).
+     *
+     *  THE SECOND PER-TIER DIAL (owner-approved 2026-08-24). hpScaleOverride is
+     *  per-difficulty but inert on objective encounters — an escape/hold is won
+     *  by ARRIVING, so enemy HP buys nothing (Unlit Beacon e6 measured 100% at
+     *  every scale 0.90-2.20; Sealed Deep e8 the same until its route changed).
+     *  Both BAL1 campaigns hit cells where the only honest verdict was "no lever
+     *  exists": every structural knob (clock, wave timing, enemy count) was
+     *  GLOBAL, so raising hard/nightmare meant breaking easy/medium with no
+     *  compensating dial. A difficulty-scoped wave is pressure that costs the
+     *  thing objective fights actually trade in — rounds and bodies — applied
+     *  only to the tiers that need it. Resolved at encounter BUILD time: a
+     *  filtered-out wave never exists in the runtime state at all. */
+    difficulties?: CampaignDifficulty[];
 }
 /** [A4] One room of a multi-room encounter. The board re-carves per room;
  *  party HP/cooldowns/statuses and the round counter carry across; party
@@ -207,6 +253,22 @@ export interface CampaignEnemy {
     specialSlug?: string;
     /** Behavioral passive flags always applied ('immovable', 'warded'). */
     passiveFlags?: string[];
+    /** Thorns retaliation for this enemy, when it carries the `thorns` flag.
+     *  ALWAYS set it explicitly rather than letting the chassis decide: the
+     *  class-keyed default follows PLAYER balance and will drift under you. */
+    thornsDamage?: number;
+    /** This enemy's damaging effects deal this fraction of the TARGET's max
+     *  health (min 1) instead of their flat values.
+     *
+     *  Built (2026-08-24, owner idea) for the Adjutant duel: an enemy whose job
+     *  is hunting THE HERO deals flat damage into hero pools that differ 2x by
+     *  class (wizard 32 vs barbarian 55), so time-to-kill-the-hero — and with
+     *  loss = main_dead, the whole encounter — split bimodally on hero class.
+     *  No scale rung could close it: e11 walled 18-22% of builds at easy/medium
+     *  while the median walked it. Percent damage makes the hunt last the same
+     *  number of turns for every hero. Applies to ALL the enemy's damage
+     *  effects, every target; multi-hit abilities apply it per strike. */
+    damagePercentOfTargetMax?: number;
     /** Nightmare-only buffs, applied after difficulty HP scaling. */
     nightmare?: {
         hpBonus?: number;
@@ -235,6 +297,12 @@ export interface CampaignEncounter {
      *  of (enemies+enemyPlacement) or rooms must be given; the build throws
      *  otherwise. */
     enemies?: string[];
+    /** [B4] Per-tier roster — the SKILL2 lever for enemy KIT access (owner, e4:
+     *  "taking flame jet out in easy mode is a great idea"; e7: "maybe just take
+     *  one of the freezes away" on easy). MUST be the same length as `enemies`
+     *  (a 1:1 variant swap — placement stays valid by construction); use a wave
+     *  with `difficulties` to change the COUNT per tier instead. */
+    enemiesByDifficulty?: Partial<Record<CampaignDifficulty, string[]>>;
     /** ABSOLUTE board coordinates (8×8) — no mirroring is applied, unlike
      *  buildInitialState. Optional under the same rule as `enemies`. */
     enemyPlacement?: BoardPosition[];

@@ -7,7 +7,14 @@ exports.config = void 0;
 const dotenv_1 = __importDefault(require("dotenv"));
 const node_fs_1 = require("node:fs");
 const node_path_1 = require("node:path");
-dotenv_1.default.config();
+const testGuard_1 = require("./testGuard");
+// Under vitest the env comes from tests/setup/testEnv.ts only; never load .env there.
+if ((0, testGuard_1.isTestRun)()) {
+    (0, testGuard_1.assertTestEnvSafe)();
+}
+else {
+    dotenv_1.default.config();
+}
 // Build stamp written by scripts/stamp-build.mjs at deploy time (see the
 // `deploy` npm script). Absent in dev/tests — falls back gracefully so
 // GET /version still responds.
@@ -85,7 +92,7 @@ exports.config = {
     },
     // Public website + smart links + support email. See .env.example for setup.
     web: {
-        // Canonical https origin the site is served from, e.g. https://dungeoncombat.org
+        // Canonical https origin the site is served from, e.g. https://edenmargame.com
         // Used for OG tags and CORS. No trailing slash.
         origin: optionalEnv('WEB_ORIGIN', 'http://localhost:3000'),
         // Store listing URLs. Empty until the listings are live — the site then
@@ -96,6 +103,8 @@ exports.config = {
         // listings exist, where the store badges won't point). e.g. a TestFlight/APK page.
         downloadFallbackUrl: optionalEnv('DOWNLOAD_FALLBACK_URL', ''),
         // Custom scheme for app deep links (matches mobile app.json "scheme").
+        // ⚠ Permanent: pre-rename identifier (the game is now Edenmar). Installed builds
+        // only answer to this scheme, so renaming it would break every existing link.
         appScheme: optionalEnv('APP_SCHEME', 'dungeoncombat'),
         // Support inbox shown on the site and used as the reply-to for support mail.
         supportEmail: optionalEnv('SUPPORT_EMAIL', 'support@example.com'),
@@ -103,14 +112,19 @@ exports.config = {
         iosAppId: optionalEnv('IOS_APP_ID', ''), // "<TEAMID>.<bundleId>"
         androidPackage: optionalEnv('ANDROID_PACKAGE', 'com.dungeoncombat.app'),
         androidSha256: optionalEnv('ANDROID_SHA256_FINGERPRINT', ''), // colon-separated hex
+        // "Get launch news" email sign-up (double opt-in). Off until the owner has run
+        // migration 0034 and set this to "true".
+        launchNewsEnabled: optionalEnv('LAUNCH_NEWS_ENABLED', 'false').toLowerCase() === 'true',
     },
     email: {
         // Resend API key (https://resend.com). Empty => support mail is disabled and the
         // /api/support endpoint returns a friendly "email us directly" error.
         resendApiKey: optionalEnv('RESEND_API_KEY', ''),
         // Verified sender the support form mail is sent FROM (must be on a Resend-verified
-        // domain), e.g. "Dungeon Combat <no-reply@dungeoncombat.org>".
-        fromAddress: optionalEnv('MAIL_FROM', 'Dungeon Combat <no-reply@example.com>'),
+        // domain), e.g. "Edenmar <no-reply@edenmargame.com>".
+        // EMAIL_FROM is accepted as an alias: the password-reset mailer used to read
+        // that name only, so a deploy may have either (or both) set.
+        fromAddress: optionalEnv('MAIL_FROM', process.env.EMAIL_FROM ?? 'Edenmar <no-reply@example.com>'),
         // Inbox that receives support submissions (defaults to SUPPORT_EMAIL).
         supportInbox: optionalEnv('SUPPORT_INBOX', process.env.SUPPORT_EMAIL ?? 'support@example.com'),
     },

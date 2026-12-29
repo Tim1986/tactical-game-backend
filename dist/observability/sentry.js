@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.scrubSecrets = scrubSecrets;
 exports.initSentry = initSentry;
 exports.isSentryEnabled = isSentryEnabled;
 exports.captureError = captureError;
@@ -53,6 +54,40 @@ exports.flushSentry = flushSentry;
  */
 const Sentry = __importStar(require("@sentry/node"));
 const index_js_1 = require("../config/index.js");
+/**
+ * The Steam publisher key travels in Valve query strings (?key=...). Sentry's default fetch/http
+ * integrations record outgoing request URLs as breadcrumbs, so scrub any `key=` value from every
+ * breadcrumb and event before it leaves the server.
+ */
+const KEY_RE = /([?&]key=)[^&\s"']*/gi;
+/**
+ * AUD-A29: request bodies and headers can carry credentials and personal data (login/register
+ * bodies, Authorization, refresh/push/reset tokens, emails). Any object field whose NAME looks
+ * sensitive is replaced whole; inside free strings (including a raw JSON body Sentry keeps as a
+ * string) bearer tokens, JSON "password"/"token"-style values and email addresses are masked.
+ */
+const SENSITIVE_KEY_RE = /^(key|authorization|cookie|set-cookie|x-api-key)$|passw(or)?d|passphrase|secret|token|ticket|email|otp|code_?verifier/i;
+const BEARER_RE = /(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi;
+const JSON_SECRET_RE = /("(?:[a-z_]*(?:password|token|secret|ticket|email)[a-z_]*)"\s*:\s*)"(?:[^"\\]|\\.)*"/gi;
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const R = '[redacted]';
+function scrubString(v) {
+    return v.replace(KEY_RE, `$1${R}`).replace(BEARER_RE, `$1${R}`).replace(JSON_SECRET_RE, `$1"${R}"`).replace(EMAIL_RE, R);
+}
+function scrubSecrets(value) {
+    if (typeof value === 'string')
+        return scrubString(value);
+    if (Array.isArray(value))
+        return value.map(scrubSecrets);
+    if (value && typeof value === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(value)) {
+            out[k] = SENSITIVE_KEY_RE.test(k) && v != null && typeof v !== 'boolean' ? R : scrubSecrets(v);
+        }
+        return out;
+    }
+    return value;
+}
 let enabled = false;
 function initSentry() {
     const dsn = process.env.SENTRY_DSN;
@@ -63,6 +98,8 @@ function initSentry() {
         environment: index_js_1.config.nodeEnv,
         release: process.env.RAILWAY_GIT_COMMIT_SHA ?? undefined,
         tracesSampleRate: 0, // errors only — never performance/behavioural data
+        beforeBreadcrumb: (crumb) => scrubSecrets(crumb),
+        beforeSend: (event) => scrubSecrets(event),
     });
     enabled = true;
 }

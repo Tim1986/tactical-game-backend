@@ -53,7 +53,7 @@ exports.unitRouter.get('/', async (req, res) => {
         response_js_1.Errors.unauthorized(res);
         return;
     }
-    const { units, abilities } = await unitService.getUnlockedUnits(me.accountLevel);
+    const { units, abilities } = await unitService.getActiveUnits();
     (0, response_js_1.sendSuccess)(res, { units, abilities });
 });
 //# sourceMappingURL=units.js.map

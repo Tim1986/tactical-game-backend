@@ -10,6 +10,7 @@ exports.generateInstanceId = generateInstanceId;
 let _evtSeq = 0;
 function nextEventId() { return `e${Date.now().toString(36)}_${(++_evtSeq).toString(36)}`; }
 const boardUtils_js_1 = require("./boardUtils.js");
+const abilityTargeting_js_1 = require("./abilityTargeting.js");
 const geometry_js_1 = require("../ai/geometry.js");
 const abilityExecutor_js_1 = require("./abilityExecutor.js");
 const abilityExecutor_js_2 = require("./abilityExecutor.js");
@@ -19,7 +20,10 @@ class TurnValidationError extends Error {
     constructor(message) { super(message); this.name = 'TurnValidationError'; }
 }
 exports.TurnValidationError = TurnValidationError;
-/** Round 1 = turns 1–8, round 2 = turns 9–16, etc. (dead-unit skips still count). */
+/** LEGACY ONLY — matches created before the initiative system, which have no
+ *  order to lap. Live matches count a round as one wrap of the initiative
+ *  order (see the note at the round-2 transition); do not reintroduce this
+ *  derivation there, because a dead slot no longer consumes a turn number. */
 function roundFromTurn(turnNumber) {
     return Math.floor((turnNumber - 1) / 8) + 1;
 }
@@ -72,12 +76,13 @@ function advanceSlot(initiative, units, events) {
         const uid = initiative.order[slot];
         const unit = units.find((u) => u.instanceId === uid);
         if (!unit || !unit.isAlive) {
-            events.push({
-                type: 'TURN_SKIPPED',
-                sourceUnitInstanceId: uid,
-                message: `${unit?.definitionSlug ?? uid} — defeated, turn skipped`,
-            });
-            skippedSlots++;
+            // ⚠ A DEAD UNIT HAS NO TURN AT ALL (owner ruling 2026-08-28, TRN-5).
+            // No event and no turn number: its slot is passed over as if it were not
+            // in the order. It used to emit TURN_SKIPPED and consume a turn, which by
+            // late game — and in campaigns, where whole waves are dead — buried the
+            // combat log under "defeated, turn skipped" lines nobody needed.
+            // A FROZEN unit is the opposite case and still counts (see below): it is
+            // alive and losing a turn, which is information the player wants.
             slot = (slot + 1) % orderLen;
             if (slot === 0)
                 newRoundStarted = true;
@@ -231,6 +236,7 @@ function beginTurnInternal(ws, gameActions, submittingPlayerId, playerOneId, pla
     ws.turnContext = {
         actingUnitId: actingUnit.instanceId,
         startPos: { ...actingUnit.position },
+        visited: [{ ...actingUnit.position }],
         forcedCommit,
         seq: -1,
     };
@@ -273,13 +279,31 @@ function applyGameActionInternal(ws, action, submittingPlayerId, playerOneId, pl
             }
         }
     }
-    // CAMPAIGN (A4): spawn triggers (door/round/room_cleared) fire after every
-    // action — BEFORE the win check, so a cleared board spawns its wave rather
-    // than ending the match. Room transitions do NOT fire here: a mid-turn
-    // transition teleports the mover and orphans the rest of its queued turn
-    // (the D2 Goblinopolis bug — "Target out of range" on the queued ability).
-    // They fire at END of the acting unit's turn in finalizeTurnInternal.
-    (0, encounterFlow_js_1.checkSpawnTriggers)(ws, events, wasMove ? actingUnit : undefined);
+    // CAMPAIGN (A4): round/room_cleared triggers fire after every action — BEFORE
+    // the win check, so a cleared board spawns its wave rather than ending the
+    // match.
+    //
+    // DOOR triggers deliberately do NOT fire here (no mover is passed). Spawning
+    // a unit mid-turn orphans the rest of the mover's queued turn exactly the way
+    // a mid-turn room transition does — the guard lands in the path of an
+    // already-queued CHARGE and the action is rejected ("Charge destination is
+    // not reachable"). That is the same D2 Goblinopolis bug the room transition
+    // below was moved to end-of-turn to avoid; the sibling case was missed until
+    // campaign 3's e8 exposed it. Door triggers now fire in finalizeTurnInternal,
+    // matched against turnContext.visited so stepping on the tile and moving on
+    // still springs the ambush.
+    // Record on ANY position change, not just MOVE/CHARGE — a move_self leap
+    // (USE_ABILITY) that lands on the trigger tile must spring the ambush too,
+    // the same set of movements the room transition below already honors
+    // ("covers MOVE, CHARGE and move_self landings"). [Fable review of 5fc1aad]
+    if (ws.turnContext) {
+        const v = ws.turnContext.visited ?? (ws.turnContext.visited = []);
+        const last = v[v.length - 1];
+        if (!last || last.x !== actingUnit.position.x || last.y !== actingUnit.position.y) {
+            v.push({ ...actingUnit.position });
+        }
+    }
+    (0, encounterFlow_js_1.checkSpawnTriggers)(ws, events);
     const winCheck = (0, winCondition_js_1.checkWinCondition)(ws, playerOneId, playerTwoId);
     if (winCheck.isOver) {
         events.push({ type: 'MATCH_OVER', winnerId: winCheck.winnerId ?? undefined, ...(winCheck.reason ? { message: winCheck.reason } : {}) });
@@ -288,6 +312,100 @@ function applyGameActionInternal(ws, action, submittingPlayerId, playerOneId, pl
     return { matchOver: false, winnerId: null };
 }
 /** END_TURN: cooldowns, durations, initiative advance, endgame drain, win check. Clears turnContext. */
+/**
+ * Round-1 bookkeeping after a unit is committed: either transition to round 2
+ * (both sides fully committed) or hand the commit turn to whichever player
+ * still has uncommitted alive units. Extracted from finalizeTurnInternal so
+ * autoSkipRound1FrozenPlayers can advance through auto-committed units with
+ * EXACTLY the code the manual path runs — a duplicated transition here is the
+ * kind of thing that drifts.
+ */
+function advanceRound1AfterCommit(ws, committerPlayerId, playerOneId, playerTwoId, events) {
+    const initiative = ws.initiative;
+    // Check if both teams have committed all alive units
+    const otherPlayerId = committerPlayerId === playerOneId ? playerTwoId : playerOneId;
+    const myAliveLeft = ws.units.filter((u) => u.ownerPlayerId === committerPlayerId && u.isAlive && !initiative.order.includes(u.instanceId)).length;
+    const theirAliveLeft = ws.units.filter((u) => u.ownerPlayerId === otherPlayerId && u.isAlive && !initiative.order.includes(u.instanceId)).length;
+    if (myAliveLeft === 0 && theirAliveLeft === 0) {
+        // Transition to round 2
+        initiative.order = buildFinalOrder(initiative.order, ws.units, initiative.round1FirstPlayerId, playerOneId, playerTwoId);
+        initiative.isRound1 = false;
+        initiative.slot = -1; // will be set by advanceSlot below (start at -1 so advance gives 0)
+        // Temporarily set slot to -1 and advance
+        const firstSlot = advanceSlot({ ...initiative, slot: -1 }, ws.units, events);
+        initiative.slot = firstSlot.slot;
+        initiative.activeUnitId = firstSlot.activeUnitId;
+        ws.turnNumber += firstSlot.skippedSlots;
+        // ⚠ ROUNDS ARE ORDER WRAPS, IN EVERY MATCH. Arena used to derive them as
+        // turnNumber/8, which was exactly equivalent while every slot — dead ones
+        // included — consumed a turn number. Now that dead slots consume nothing,
+        // a lap of the order is no longer 8 turns, so deriving from turnNumber
+        // would drift the round (and with it the round-11 endgame) further out of
+        // step with every death. Campaigns were already wrap-based because spawns
+        // vary the order length (A4); arena now shares that definition.
+        ws.roundNumber = 2;
+        (0, encounterFlow_js_1.checkSpawnTriggers)(ws, events); // round-trigger waves due at round 2
+        // Reset all turn flags at round boundary
+        for (const u of ws.units) {
+            u.hasMovedThisTurn = false;
+            u.hasActedThisTurn = false;
+        }
+        const firstUnit = ws.units.find((u) => u.instanceId === firstSlot.activeUnitId);
+        ws.activePlayerId = firstUnit?.ownerPlayerId ?? otherPlayerId;
+    }
+    else {
+        // Stay in round 1: next player is whoever has uncommitted alive units
+        const otherHasAlive = ws.units.some((u) => u.ownerPlayerId === otherPlayerId && u.isAlive && !initiative.order.includes(u.instanceId));
+        ws.activePlayerId = otherHasAlive ? otherPlayerId : committerPlayerId;
+        initiative.activeUnitId = null;
+    }
+}
+/**
+ * AUTO-SKIP a round-1 player whose every choosable unit is frozen (owner,
+ * 2026-08-23: "if the only character you can choose is Frozen, it should just
+ * auto end turn — don't make a player log in to do nothing").
+ *
+ * Rounds 2+ already work this way: advanceSlot skips frozen slots inside the
+ * previous submit, so the frozen player never receives a turn. Round 1 was the
+ * gap — commitment turns are per-player choices, so the engine handed the turn
+ * over and waited for a bare END_TURN that could only ever do one thing. This
+ * performs that bare END_TURN's forced commit inline, with identical
+ * semantics: tick + TURN_SKIPPED (rulebook TRN-6 — durations tick on the
+ * skipped turn), commit into the order, same turn-number accounting.
+ *
+ * Deliberately gated on EVERY uncommitted alive unit being frozen — the
+ * rarer forced-commit causes (a unit doomed to its own burning tick) still
+ * require the player's explicit END_TURN, because that unit takes a real turn
+ * later and auto-spending it would surprise. ROOTED units never qualify: they
+ * can still act (MOV-4), so their player logs in as normal.
+ *
+ * Ping-pong is real: after this player's units auto-commit, the OTHER player
+ * may be in the same state, so loop until someone can act or round 1 ends.
+ * Bounded by the order length; each iteration commits exactly one unit.
+ */
+function autoSkipRound1FrozenPlayers(ws, playerOneId, playerTwoId, events) {
+    for (let guard = 0; guard < 32 && ws.initiative.isRound1; guard++) {
+        const pid = ws.activePlayerId;
+        const uncommitted = ws.units.filter((u) => u.ownerPlayerId === pid && u.isAlive && !ws.initiative.order.includes(u.instanceId));
+        if (uncommitted.length === 0)
+            return; // advanceRound1AfterCommit owns this case
+        const frozen = (u) => u.statusEffects.some((se) => se.slug === 'frozen');
+        if (!uncommitted.every(frozen))
+            return; // someone can act (or must press END_TURN themselves)
+        const unit = uncommitted[0];
+        (0, abilityExecutor_js_1.tickUnitStatusEffects)(unit, events);
+        events.push({
+            type: 'TURN_SKIPPED',
+            sourceUnitInstanceId: unit.instanceId,
+            message: `${unit.definitionSlug} is frozen — turn skipped`,
+        });
+        ws.initiative.order.push(unit.instanceId);
+        advanceRound1AfterCommit(ws, pid, playerOneId, playerTwoId, events);
+        // Same accounting as the manual bare-END_TURN submission this replaces:
+        // the skipped slot consumes a turn number, and arena rounds re-derive.
+        ws.turnNumber++;
+    }
+}
 function finalizeTurnInternal(ws, submittingPlayerId, playerOneId, playerTwoId, events) {
     const initiative = ws.initiative;
     const isRound1 = initiative.isRound1;
@@ -314,56 +432,75 @@ function finalizeTurnInternal(ws, submittingPlayerId, playerOneId, playerTwoId, 
     // and move_self landings) and survived it (thorns/burn can kill mid-turn).
     // Must run BEFORE advanceSlot/buildFinalOrder: abandoning enemies edits
     // initiative.order.
-    if (!forcedCommit && actingUnit.isAlive
-        && (actingUnit.position.x !== startPos.x || actingUnit.position.y !== startPos.y)) {
-        (0, encounterFlow_js_1.maybeRoomTransition)(ws, actingUnit, events);
+    // CAMPAIGN (A4): door-triggered waves fire HERE, not at the action site (see
+    // the note there). Matched against the whole turn's tile trail, and BEFORE
+    // the room transition below — a sprung ambush leaves living enemies on the
+    // board, which is what shuts an 'on_clear' door again.
+    if (!forcedCommit && actingUnit.isAlive) {
+        (0, encounterFlow_js_1.checkSpawnTriggers)(ws, events, actingUnit, tc.visited);
     }
+    // ⚠ DO NOT RE-ADD A "MOVED THIS TURN" REQUIREMENT HERE. It used to read
+    // `&& position !== startPos`, and that was a hard softlock:
+    //
+    //   1. A unit steps onto the door while enemies are still alive. An
+    //      'on_clear' door is shut, so maybeRoomTransition correctly declines.
+    //   2. The party kills the last enemy. The door is now OPEN.
+    //   3. That unit is already standing on the door and has no reason to move
+    //      again — the door tile is its best-scoring position.
+    //   4. The transition only fired on MOVEMENT, so it never fires again. The
+    //      party mills at an open door until the turn cap.
+    //
+    // Measured at 13-15% of e8 medium games (campaignSim flagged them as
+    // "draws (stall)"), and every stalled game had the same fingerprint: room
+    // cleared, foesAlive 0, door active, and a party unit parked ON the door.
+    // It was scored as difficulty, which is part of why e8 read as a melee WALL
+    // (13%) in the battery.
+    //
+    // This is a LIVE GAME BUG, not just a sim artifact: a human who parks a
+    // unit on the door before clearing the room has to step off and back on to
+    // unstick it.
+    //
+    // The correct rule is the one this function's own docstring states — "a
+    // party unit ENDED ITS TURN on an active exit door". Whether it moved to
+    // get there is irrelevant; what matters is that the door may have OPENED
+    // while it stood there. Firing at end-of-turn (rather than mid-turn) is
+    // what protects the mover's queued actions; the movement test never did.
+    // THE COST OF THE CROSSING (owner spec 2026-08-31). Charged at the end of the
+    // unit's own turn, before the door is tested, so a party that dawdles at an
+    // open door pays for the hesitation. Inert outside rooms that have an exit.
+    if (!forcedCommit) {
+        (0, encounterFlow_js_1.applyRoomAttrition)(ws, actingUnit, events);
+    }
+    let crossedRoom = false;
+    if (!forcedCommit && actingUnit.isAlive) {
+        crossedRoom = (0, encounterFlow_js_1.maybeRoomTransition)(ws, actingUnit, events);
+    }
+    // ⚠ CAPTURED BEFORE the advance below, which is what increments the round.
+    // It used to be read after, back when the round was re-derived from
+    // turnNumber further down — so with wrap-based counting it saw the ALREADY
+    // incremented value and the `prevRound < 11` edge test could never fire.
+    // (Campaigns, which have always been wrap-based, had this bug latently.)
+    const prevRound = ws.roundNumber;
     if (isRound1) {
         // Commit acting unit
         initiative.order.push(actingUnit.instanceId);
-        // Check if both teams have committed all alive units
-        const otherPlayerId = submittingPlayerId === playerOneId ? playerTwoId : playerOneId;
-        const myAliveLeft = ws.units.filter((u) => u.ownerPlayerId === submittingPlayerId && u.isAlive && !initiative.order.includes(u.instanceId)).length;
-        const theirAliveLeft = ws.units.filter((u) => u.ownerPlayerId === otherPlayerId && u.isAlive && !initiative.order.includes(u.instanceId)).length;
-        if (myAliveLeft === 0 && theirAliveLeft === 0) {
-            // Transition to round 2
-            initiative.order = buildFinalOrder(initiative.order, ws.units, initiative.round1FirstPlayerId, playerOneId, playerTwoId);
-            initiative.isRound1 = false;
-            initiative.slot = -1; // will be set by advanceSlot below (start at -1 so advance gives 0)
-            // Temporarily set slot to -1 and advance
-            const firstSlot = advanceSlot({ ...initiative, slot: -1 }, ws.units, events);
-            initiative.slot = firstSlot.slot;
-            initiative.activeUnitId = firstSlot.activeUnitId;
-            ws.turnNumber += firstSlot.skippedSlots;
-            // CAMPAIGN (A4): with spawns the order length varies, so campaign rounds
-            // are ORDER-WRAP based, not turnNumber/8. Arena keeps roundFromTurn.
-            ws.roundNumber = (ws.objective || ws.encounterProgress) ? 2 : roundFromTurn(ws.turnNumber);
-            (0, encounterFlow_js_1.checkSpawnTriggers)(ws, events); // round-trigger waves due at round 2
-            // Reset all turn flags at round boundary
-            for (const u of ws.units) {
-                u.hasMovedThisTurn = false;
-                u.hasActedThisTurn = false;
-            }
-            const firstUnit = ws.units.find((u) => u.instanceId === firstSlot.activeUnitId);
-            ws.activePlayerId = firstUnit?.ownerPlayerId ?? otherPlayerId;
-        }
-        else {
-            // Stay in round 1: next player is whoever has uncommitted alive units
-            const otherHasAlive = ws.units.some((u) => u.ownerPlayerId === otherPlayerId && u.isAlive && !initiative.order.includes(u.instanceId));
-            ws.activePlayerId = otherHasAlive ? otherPlayerId : submittingPlayerId;
-            initiative.activeUnitId = null;
-        }
+        advanceRound1AfterCommit(ws, submittingPlayerId, playerOneId, playerTwoId, events);
     }
     else {
         // Round 2+: advance slot
-        const next = advanceSlot(initiative, ws.units, events);
+        // A room crossing already put the order at slot 0 (the new room starts at
+        // the top). Advance FROM -1 so slot 0 is the next to act instead of being
+        // skipped (audit 2026-12-04 P1-2). Not a new lap, so no round increment.
+        const next = crossedRoom
+            ? { ...advanceSlot({ ...initiative, slot: -1 }, ws.units, events), newRoundStarted: false }
+            : advanceSlot(initiative, ws.units, events);
         if (next.newRoundStarted) {
             for (const u of ws.units) {
                 u.hasMovedThisTurn = false;
                 u.hasActedThisTurn = false;
             }
+            ws.roundNumber += 1; // one lap of the order = one round
             if (ws.objective || ws.encounterProgress) {
-                ws.roundNumber += 1; // campaign: rounds are order wraps (A4)
                 (0, encounterFlow_js_1.checkSpawnTriggers)(ws, events); // round-trigger waves due this round
             }
         }
@@ -374,11 +511,15 @@ function finalizeTurnInternal(ws, submittingPlayerId, playerOneId, playerTwoId, 
         // Each skipped slot (dead or frozen) counts as a turn in the initiative cycle
         ws.turnNumber += next.skippedSlots;
     }
-    const prevRound = ws.roundNumber;
     ws.turnNumber++;
-    if (!(ws.objective || ws.encounterProgress))
-        ws.roundNumber = roundFromTurn(ws.turnNumber);
     events.push({ type: 'TURN_ENDED' });
+    // Owner 2026-08-23: a round-1 player whose only choosable units are frozen
+    // is skipped HERE, inside this submit — mirroring how advanceSlot already
+    // skips frozen slots in rounds 2+ — so they never receive a do-nothing turn.
+    // Runs before the win check below, which therefore also covers any deaths
+    // from the skipped units' status ticks (frozen + burning).
+    if (ws.initiative.isRound1)
+        autoSkipRound1FrozenPlayers(ws, playerOneId, playerTwoId, events);
     // ── Endgame: announce start of round 11, then apply drain ─────────────────
     if (ws.roundNumber >= 11 && prevRound < 11) {
         events.push({ type: 'ENDGAME_STARTED', message: 'Endgame — units that end their turn farther from their nearest enemy take 1 damage.' });
@@ -562,6 +703,7 @@ function processCharge(state, action, playerId, events) {
     unit.position = action.destination;
     unit.hasActedThisTurn = true;
     events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination, message: `${unit.definitionSlug} charged` });
+    (0, abilityExecutor_js_2.applyEntryHazard)(state, unit, events); // Move Again onto fire burns too (ruling 2026-12-04)
 }
 function processMove(state, action, playerId, events) {
     const unit = findAndValidateUnit(state, action.unitInstanceId, playerId);
@@ -590,7 +732,8 @@ function processMove(state, action, playerId, events) {
     }
     unit.position = action.destination;
     unit.hasMovedThisTurn = true;
-    events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination });
+    // A zero-distance MOVE is "hold position" (MOV-4); tag it so the log can say so (GX-007).
+    events.push({ type: 'UNIT_MOVED', sourceUnitInstanceId: unit.instanceId, position: action.destination, ...(distance === 0 ? { message: `${unit.definitionSlug} held position` } : {}) });
     (0, abilityExecutor_js_2.applyEntryHazard)(state, unit, events); // walked into a hazard (A2)
 }
 function processUseAbility(state, action, playerId, events, abilityMap) {
@@ -650,6 +793,36 @@ function processUseAbility(state, action, playerId, events, abilityMap) {
         const targetUnit = (0, boardUtils_js_1.getUnitAtPosition)(state.units.filter((u) => u.isAlive), action.target);
         if (!targetUnit)
             throw new TurnValidationError('No unit at target position');
+        // OWNERSHIP (owner report 2026-08-23: "it should be only enemies as valid
+        // targets across the board"). A harmful single-target ability may not be
+        // aimed at your own side — including yourself. Nothing checked this before:
+        // the Ranger's Arrow would happily target a teammate six tiles away, and
+        // melee only looked well-behaved because an ally is rarely adjacent.
+        // Beneficial abilities (Heal, Ward, Purify) invert the rule — they are for
+        // allies and may not be aimed at an enemy.
+        // Scope is SINGLE-target aiming only: area and line abilities still hit
+        // whatever they catch, friend included (ABL-9/ABL-10), which is a
+        // deliberate rule several puzzles are built on.
+        const alliedTarget = targetUnit.ownerPlayerId === unit.ownerPlayerId;
+        if ((0, abilityTargeting_js_1.canAimAtAlly)(ability)) {
+            if (!alliedTarget)
+                throw new TurnValidationError('That ability can only be used on your own units');
+        }
+        else if (alliedTarget) {
+            throw new TurnValidationError('That ability can only target enemies');
+        }
+        // EXECUTE WINDOW (owner report 2026-08-28). Kill Shot used to accept ANY
+        // enemy: the cast was legal, the once-per-battle special was consumed, and
+        // applyDamage then quietly emitted "Kill Shot failed — target HP too high"
+        // and did nothing. Spending your special on a no-op is not a play the
+        // player chose, it is a UI lie they were allowed to act on. The window is
+        // now part of TARGET LEGALITY, so the engine refuses the cast and the
+        // client (which shares executeWouldFail) never offers the target at all.
+        // Threshold is per-target: flat 22 in arena, or the campaign L6+ 25%-of-max
+        // floor, whichever is higher — see executeThreshold.
+        if ((0, abilityExecutor_js_2.executeWouldFail)(ability, targetUnit)) {
+            throw new TurnValidationError('Target is above the execute threshold — Kill Shot cannot kill it yet');
+        }
         // LOS: single-target abilities are blocked by a living unit on a true line
         // (orthogonal/diagonal) between caster and target; non-aligned targets are
         // never blocked. Push abilities (Fear) are exempt — mirrors the client's

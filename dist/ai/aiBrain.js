@@ -1,6 +1,6 @@
 "use strict";
 /**
- * aiBrain.ts (v7) — AI decision-making for DungeonCombat, updated for:
+ * aiBrain.ts (v7) — AI decision-making for Edenmar, updated for:
  *  - 8x8 CROSS BOARD: all board loops use BOARD_SIZE (see geometry.ts —
  *    BOARD_WIDTH=10 was a pre-existing engine bug, now fixed; this brain
  *    always used the correct 8x8 board and never needed BOARD_WIDTH/HEIGHT).
@@ -44,12 +44,13 @@
  *   5. Move + Charge (double move) when no ability use is worth it
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.BaselineBrain = exports.OptimalBrain = exports.WEIGHTS = void 0;
+exports.BaselineBrain = exports.CasualBrain = exports.OptimalBrain = exports.FOLLOW_STEP = exports.killWindowFor = exports.WEIGHTS = void 0;
 exports.hitChance = hitChance;
 exports.isFrozen = isFrozen;
 exports.isRooted = isRooted;
 exports.willBlockOwnAction = willBlockOwnAction;
 exports.willDieToOwnTick = willDieToOwnTick;
+exports.executeWindow = executeWindow;
 exports.planBestTurn = planBestTurn;
 exports.normalizeAbilityDefinitions = normalizeAbilityDefinitions;
 exports.normalizeAbilityMap = normalizeAbilityMap;
@@ -64,6 +65,8 @@ const abilityExecutor_js_1 = require("../game/abilityExecutor.js");
 // tweak AI temperament without touching logic.
 // ---------------------------------------------------------------------------
 exports.WEIGHTS = {
+    /** Per ready special delayed by a modify_cooldown effect (ABL-16). */
+    cooldownDenial: 9,
     /** Value per point of expected damage dealt to an enemy. */
     damage: 1.0,
     /** Penalty multiplier per point of expected damage dealt to an ally (friendly fire). */
@@ -207,10 +210,54 @@ exports.WEIGHTS = {
     supportProjection: 1,
     /** Danger multiplier when the incoming expected damage could kill us. */
     dangerLethalMult: 2.2,
+    /**
+     * CAMPAIGN PRESS (2026-08-31, owner repro in e8): the horde must come.
+     *
+     * The caution stack above (danger x unsupportedDangerMult) was tuned in
+     * ARENA 4v4 mirrors, where both sides want to win and somebody eventually
+     * blinks. A campaign enemy team is outnumbered by design (2-3 units vs a
+     * 4-stack phalanx), so near the player's stack the danger term dwarfs the
+     * 1.5/tile approach pull and the equilibrium is to hover just outside
+     * threat range forever. Against a player who hangs back, enemies arrived
+     * piecemeal over ~5 rounds (measured: e2 spread 5.0, 9.5 hover-turns/game
+     * vs a turtle) — "only one of them came, the other two are hanging back...
+     * making the fight much easier" (owner, e8).
+     *
+     * So on the NON-party side of a campaign, patience expires: danger decays
+     * toward pressDangerFloor between pressStartRound and pressEndRound,
+     * counted from ROOM ENTRY (a fresh room deserves fresh caution). The
+     * fiction agrees — the horde is the attacker; the player is the one
+     * defending a barricade. Arena, PvP and the player's own sim side are
+     * untouched, so the exploit-bot suite still guards the arena tuning.
+     */
+    pressStartRound: 1,
+    pressEndRound: 4,
+    pressDangerFloor: 0.1,
     /** Pull toward closing the gap to attackable targets (per tile of gap). */
     approach: 1.5,
     /** Lean toward approaching low-HP enemies (per point of target HP). */
     approachHpBias: 0.08,
+    // ── OBJ1 (2026-08-31): objective play. See the rewritten tile block in
+    // positionScore for the four defects these replace.
+    /** Per-step pull toward the escort's goal — leads the NPC without crowding
+     *  it, since the escort's own doctrine does the walking.
+     *  MEASURED: 1.2/3.5 gives OBJ +1.7pts; the softer 0.6/2.0 variant was
+     *  tried to cure a ranged-party regression on e10 and came out WORSE
+     *  overall (+1.3) and less consistent. Do not re-soften without new data. */
+    escortLead: 1.2,
+    /** Manhattan distance from the escort beyond which the party is failing to
+     *  shield it. Matches supportRadius: past this, help arrives too late. */
+    escortShieldRadius: 6,
+    /** Penalty per step beyond escortShieldRadius. Losing the charge loses the
+     *  encounter outright, so drifting off it is expensive. */
+    escortShield: 3.5,
+    /** Urgency multiplier on objective approach when the loss clock is close.
+     *  1 = no deadline pressure; ramps to this at the deadline. */
+    objectiveUrgencyMax: 3.0,
+    /** Flat cost of NOT being on your door once the crossing is open. The room
+     *  bleeds 1 HP per unit per turn while the party dawdles (DOOR1), so standing
+     *  around is never free and the brain has to feel that. */
+    doorAttritionTax: 4,
     /** Bonus for chipping an enemy into an ally's execute (Kill Shot) threshold. */
     killShotSetup: 12,
     /** Value of burning an enemy's shielded status with a cheap attack. */
@@ -293,10 +340,14 @@ function willBlockOwnAction(u, slug) {
  * chosen for a round-1 commitment.
  */
 function willDieToOwnTick(u) {
-    const burning = u.statusEffects.find((e) => e.slug === 'burning');
-    if (!burning)
-        return false;
-    return u.currentHealth <= abilityExecutor_js_1.BURNING_DAMAGE_PER_STACK * burning.stacks;
+    // Delegates to the engine's predicate so the two can never disagree
+    // (e.g. the Undying exemption — audit 2026-12-04 finding 1).
+    return (0, abilityExecutor_js_1.willDieToStartTick)(u);
+}
+/** Whether an ability's effects include damage at all — the only thing a
+ *  shield stops (DGE-5: "a purely non-damaging effect passes through"). */
+function defIsDamaging(def) {
+    return def.effects.some((e) => e.type === 'damage' || e.type === 'lifesteal');
 }
 function abilityReady(u, slug) {
     return (u.cooldowns[slug] ?? 0) <= 0;
@@ -353,11 +404,30 @@ function killValue(target, map) {
     return v;
 }
 /**
- * Highest execute threshold (e.g., Kill Shot's healthThreshold) available to
- * any living ally right now — used to reward chipping enemies into range.
+ * The REAL execute window for one effect against one target.
+ *
+ * ⚠ THIS MUST MIRROR abilityExecutor's threshold exactly. An execute may carry
+ * a flat cutoff, a PERCENT-OF-MAX cutoff, or both, and the engine takes the
+ * higher. The brain used to read only the flat field, which meant that in
+ * campaign — where `applyCampaignAbilityTuning` gives assassinate a 25%-of-max
+ * window — the brain believed it could only execute below 22 HP while the
+ * engine was happy to execute a 320 HP boss below 80. The brain therefore
+ * neither cashed the window in nor chipped toward it, and assassinate measured
+ * as the WORST special in every boss cell while actually being one of the most
+ * dangerous. Found because the owner said the numbers were not plausible.
+ */
+function executeWindow(eff, target) {
+    return Math.max(eff.healthThreshold ?? 0, Math.round((eff.healthThresholdPercent ?? 0) * target.maxHealth));
+}
+/**
+ * Highest execute threshold available to any living ally right now — used to
+ * reward chipping enemies into range. Returns BOTH parts because the percent
+ * part cannot be resolved without knowing the target; call `killWindowFor` to
+ * combine them against a specific enemy.
  */
 function bestKillThreshold(allies, map) {
-    let best = 0;
+    let flat = 0;
+    let percent = 0;
     for (const a of allies) {
         for (const slug of a.abilities) {
             if (!abilityReady(a, slug))
@@ -366,14 +436,18 @@ function bestKillThreshold(allies, map) {
             if (!def)
                 continue;
             for (const eff of def.effects) {
-                if (eff.type === 'damage' && eff.healthThreshold !== undefined) {
-                    best = Math.max(best, eff.healthThreshold);
+                if (eff.type === 'damage' && (eff.healthThreshold !== undefined || eff.healthThresholdPercent !== undefined)) {
+                    flat = Math.max(flat, eff.healthThreshold ?? 0);
+                    percent = Math.max(percent, eff.healthThresholdPercent ?? 0);
                 }
             }
         }
     }
-    return best;
+    return { flat, percent };
 }
+/** Resolve a KillWindow against a specific target, engine-identically. */
+const killWindowFor = (w, target) => Math.max(w.flat, Math.round(w.percent * target.maxHealth));
+exports.killWindowFor = killWindowFor;
 /** How many living-unit initiative slots until `targetId` acts (99 if unknown). */
 function slotsUntilUnitActs(state, targetId) {
     const { order, slot } = state.initiative;
@@ -469,8 +543,8 @@ function scoreEffectsOnTarget(ctx, def, target) {
                 // target (the negation gate above returned early otherwise), so
                 // damage is scored at full deterministic value — no probabilities.
                 // Execute effect (Kill Shot): only worth anything at/below threshold.
-                if (eff.healthThreshold !== undefined) {
-                    if (isEnemy && target.currentHealth <= eff.healthThreshold) {
+                if (eff.healthThreshold !== undefined || eff.healthThresholdPercent !== undefined) {
+                    if (isEnemy && target.currentHealth <= executeWindow(eff, target)) {
                         // Undying eats the execute (target survives at 1, flag consumed):
                         // still valuable — near-full damage + the safety net stripped —
                         // but NOT a kill.
@@ -508,6 +582,35 @@ function scoreEffectsOnTarget(ctx, def, target) {
                                 s += killValue(target, map) * 0.4;
                         }
                     }
+                    // CAMPAIGN objective (A3), DEFENDER side: the party unit nearest the
+                    // goal tiles is the one actually winning the encounter. Weight is
+                    // deliberately below the party's own kill-target bonus (0.5) — the
+                    // defender should lean toward the runner, not tunnel on it.
+                    if (objK && caster.ownerPlayerId !== objK.partyId) {
+                        const urgency = raceUrgency(ctx.state, target);
+                        if (urgency > 0) {
+                            s += effective * exports.WEIGHTS.damage * 0.45 * urgency;
+                            if (raw >= target.currentHealth && !targetUndying)
+                                s += killValue(target, map) * 0.45 * urgency;
+                        }
+                    }
+                    // CAMPAIGN protect instinct, HERO variant (BR1, the rider GAMEPLAN
+                    // attaches to any brain revision). `ally_dead` earns +40% protect
+                    // above; `main_dead` earned NOTHING, so the brain sheltered the hero
+                    // exactly as much as any other unit while a human shelters the hero
+                    // more — which made the sim UNDERESTIMATE the player's win rate on
+                    // every encounter that can be lost by losing the hero. Same shape
+                    // and weight as the escort instinct: enemies in striking range of
+                    // the main are priority kills for the party.
+                    if (objK && caster.ownerPlayerId === objK.partyId
+                        && objK.loss.some((l) => l.kind === 'main_dead')) {
+                        const hero = ctx.state.units.find((u) => u.isAlive && u.instanceId === objK.mainId);
+                        if (hero && (0, geometry_1.manhattanDistance)(target.position, hero.position) <= (target.movementRange ?? 3) + 1) {
+                            s += effective * exports.WEIGHTS.damage * 0.4;
+                            if (raw >= target.currentHealth && !targetUndying)
+                                s += killValue(target, map) * 0.4;
+                        }
+                    }
                     // CAMPAIGN aiHints (A5): a hunter prioritizes its quarry — the
                     // escort ('ally') or the main character ('main'). Strong bias, not
                     // absolute (free kills elsewhere still outscore chip damage here).
@@ -530,9 +633,9 @@ function scoreEffectsOnTarget(ctx, def, target) {
                     else if (raw >= target.currentHealth) {
                         s += killValue(target, map); // guaranteed kill this action
                     }
-                    else if (ctx.killThreshold > 0 &&
-                        target.currentHealth > ctx.killThreshold &&
-                        target.currentHealth - raw <= ctx.killThreshold) {
+                    else if ((0, exports.killWindowFor)(ctx.killThreshold, target) > 0 &&
+                        target.currentHealth > (0, exports.killWindowFor)(ctx.killThreshold, target) &&
+                        target.currentHealth - raw <= (0, exports.killWindowFor)(ctx.killThreshold, target)) {
                         s += exports.WEIGHTS.killShotSetup; // banks the execute window for real
                     }
                 }
@@ -568,9 +671,9 @@ function scoreEffectsOnTarget(ctx, def, target) {
                     else if (raw >= target.currentHealth) {
                         s += killValue(target, map);
                     }
-                    else if (ctx.killThreshold > 0 &&
-                        target.currentHealth > ctx.killThreshold &&
-                        target.currentHealth - raw <= ctx.killThreshold) {
+                    else if ((0, exports.killWindowFor)(ctx.killThreshold, target) > 0 &&
+                        target.currentHealth > (0, exports.killWindowFor)(ctx.killThreshold, target) &&
+                        target.currentHealth - raw <= (0, exports.killWindowFor)(ctx.killThreshold, target)) {
                         s += exports.WEIGHTS.killShotSetup;
                     }
                 }
@@ -660,8 +763,8 @@ function scoreEffectsOnTarget(ctx, def, target) {
                         }
                     }
                     s += Math.max(exports.WEIGHTS.shieldBaseValue, biggest);
-                    if (ctx.enemyKillThreshold > 0 &&
-                        target.currentHealth <= ctx.enemyKillThreshold) {
+                    if ((0, exports.killWindowFor)(ctx.enemyKillThreshold, target) > 0 &&
+                        target.currentHealth <= (0, exports.killWindowFor)(ctx.enemyKillThreshold, target)) {
                         s += exports.WEIGHTS.shieldExecuteDenial; // blocks a pending Kill Shot
                     }
                     break;
@@ -695,6 +798,20 @@ function scoreEffectsOnTarget(ctx, def, target) {
                     if (hasStatus(target, 'exposed'))
                         s *= exports.WEIGHTS.redundantStatusFactor;
                     break;
+                }
+                // CAMPAIGN objective (A3), DEFENDER side: against a RACE, denying
+                // movement is worth far more than chip damage — a frozen runner loses
+                // a whole turn of ground and a rooted one cannot close at all. Applied
+                // to the movement-denying statuses only, scaled by how close the
+                // target is to winning. This is what turns "scary-looking freeze
+                // casters that fight like brawlers" into a defence.
+                if (isEnemy && (eff.statusSlug === 'frozen' || eff.statusSlug === 'rooted')) {
+                    const urgency = raceUrgency(ctx.state, target);
+                    if (urgency > 0 && !hasStatus(target, eff.statusSlug)) {
+                        // Priced against the existing freeze value (stunFlat) rather
+                        // than a new constant, so it scales with the rest of the model.
+                        s += exports.WEIGHTS.stunFlat * eff.durationTurns * urgency;
+                    }
                 }
                 // Redundancy guards — don't waste debuffs on already-debuffed targets:
                 // a frozen unit can't move or act, so rooting it adds nothing.
@@ -873,8 +990,23 @@ function scoreEffectsOnTarget(ctx, def, target) {
                 }
                 break;
             }
+            case 'modify_cooldown': {
+                // Setting an ENEMY's specials back is worth a special's turn of value
+                // per ready special it delays (a special already on cooldown loses
+                // less). Built for the Sealed Deep's choir; nothing else uses it.
+                if (!isEnemy || eff.delta <= 0)
+                    break;
+                const slugs = eff.abilitySlug === '*' ? target.abilities.slice(1) : [eff.abilitySlug];
+                for (const slug of slugs) {
+                    if (!target.abilities.includes(slug))
+                        continue;
+                    const ready = (target.cooldowns[slug] ?? 0) === 0;
+                    s += exports.WEIGHTS.cooldownDenial * Math.min(eff.delta, 2) * (ready ? 1 : 0.4);
+                }
+                break;
+            }
             default:
-                // modify_cooldown / teleport: no current abilities use them.
+                // teleport: no current abilities use it.
                 // move_self scores 0 here BY DESIGN — a leap's value is already
                 // expressed in which tiles the blast can reach (the centre enumeration
                 // in the 'aoe' case), so paying for it per-target would double-count.
@@ -892,6 +1024,70 @@ function scoreEffectsOnTarget(ctx, def, target) {
  * special is simply a wasted special (V4 Bug 2 — specials were dying
  * unspent in 93% of long games). Linear fade between the decay rounds.
  */
+/**
+ * CAMPAIGN objective (A3), ENEMY side: how close this party unit is to WINNING
+ * a tile objective, as a 0..1 urgency.
+ *
+ * The three objective-aware scoring blocks all gate on `caster === party`, so
+ * the defending side was objective-BLIND: it picked targets purely on damage
+ * value while a hero walked past it to the goal. The owner played the Storm
+ * Door (a race to one door tile, defended by two freeze casters and two
+ * blizzard wisps) and reported: "looked really scary, lots of freeze effects,
+ * but didn't turn out hard, felt like the AI was playing it badly... a
+ * powerful opponent playing badly, not a well balanced opponent playing
+ * reasonably well." It had exactly the tools to stop a runner and no reason
+ * to aim them at one.
+ *
+ * Returns 0 when there is no tile objective (every arena match, and every
+ * kill-all encounter), so this is inert outside the case it is for.
+ */
+/**
+ * OBJ1: how hard the clock is pressing, as a multiplier on objective approach.
+ *
+ * A race with a `round_reached` LOSS condition is not the same board on round
+ * 1 and round 5, but the old gradient was a flat -1.2/step either way — so the
+ * brain ambled toward a deadline it could see. Ramps linearly from 1 (plenty
+ * of time) to objectiveUrgencyMax at the deadline, and returns 1 when there is
+ * no deadline at all, which keeps every non-timed encounter byte-identical.
+ */
+function objectiveUrgencyMult(state) {
+    const obj = state.objective;
+    if (!obj)
+        return 1;
+    const deadlines = obj.loss
+        .filter((l) => l.kind === 'round_reached')
+        .map((l) => l.round);
+    if (deadlines.length === 0)
+        return 1;
+    const deadline = Math.min(...deadlines);
+    const left = deadline - (state.roundNumber ?? 1);
+    if (left <= 0)
+        return exports.WEIGHTS.objectiveUrgencyMax;
+    // Pressure begins to bite inside the last 4 rounds.
+    const RAMP = 4;
+    if (left >= RAMP)
+        return 1;
+    return 1 + (exports.WEIGHTS.objectiveUrgencyMax - 1) * ((RAMP - left) / RAMP);
+}
+function raceUrgency(state, target) {
+    const obj = state.objective;
+    if (!obj || target.ownerPlayerId !== obj.partyId)
+        return 0;
+    let best = 0;
+    for (const w of obj.win) {
+        if (w.kind !== 'units_at_tiles')
+            continue;
+        const applies = w.scope === 'any' || w.scope === 'all'
+            || (w.scope === 'main' && target.instanceId === obj.mainId);
+        if (!applies)
+            continue;
+        const d = Math.min(...w.tiles.map((t) => (0, geometry_1.manhattanDistance)(target.position, t)));
+        // 0 tiles away = 1.0, 8+ away = 0. A racer two steps from the door is the
+        // whole encounter; one still crossing the board is just a unit.
+        best = Math.max(best, Math.max(0, 1 - d / 8));
+    }
+    return best;
+}
 function specialReserveFor(state) {
     const r = state.roundNumber;
     const start = exports.WEIGHTS.reserveDecayStartRound;
@@ -973,7 +1169,7 @@ function enumerateAbilityActions(ctx) {
                 break;
             }
             case 'single': {
-                const damaging = def.effects.some((e) => e.type === 'damage' || e.type === 'lifesteal');
+                const damaging = defIsDamaging(def);
                 for (const t of units) {
                     if (!t.isAlive)
                         continue;
@@ -1019,6 +1215,7 @@ function enumerateAbilityActions(ctx) {
                 break;
             }
             case 'aoe': {
+                const damagingAoe = defIsDamaging(def);
                 // A leap (move_self) relocates the caster to the blast centre, so the
                 // centre doubles as a landing tile: it must be unoccupied, and the
                 // caster must not be scored as a victim of its own blast at the tile it
@@ -1074,7 +1271,19 @@ function enumerateAbilityActions(ctx) {
                         // before any scoring, matching the engine's resolveTargets.
                         if (def.excludeAllies && t.ownerPlayerId === caster.ownerPlayerId)
                             continue;
-                        const hits = !hasStatus(t, 'shielded');
+                        // ⚠ A SHIELD ONLY STOPS A DAMAGING HIT (DGE-5). This read
+                        // `!hasStatus(t, 'shielded')` for EVERY aoe, damaging or not, so a
+                        // status-only blast believed a shielded target was untouchable —
+                        // and Ring of Frost is pure `apply_status`. Against a party
+                        // carrying the Keeper's Oilskins (every unit starts shielded) the
+                        // Blizzard Wisp counted zero enemies hit at every centre on the
+                        // board, the once-per-game gate skipped them all, and it NEVER
+                        // cast its signature ability: measured 0 casts in 2,500 boards
+                        // against 22% unshielded (owner repro 2026-08-31, e8 final room).
+                        // The engine has always applied the freeze — "a purely
+                        // non-damaging effect passes through" — so this was the brain
+                        // hallucinating an immunity the rules do not grant.
+                        const hits = !damagingAoe || !hasStatus(t, 'shielded');
                         // HARD VETO: never place an AOE where it could kill a teammate.
                         if (hits && wouldKillTeammate(def, caster, t)) {
                             vetoed = true;
@@ -1126,6 +1335,7 @@ function enumerateAbilityActions(ctx) {
                 break;
             }
             case 'line': {
+                const damagingLine = defIsDamaging(def);
                 for (const [dx, dy] of LINE_DIRECTIONS) {
                     let score = -reserve;
                     let hitAny = false;
@@ -1138,12 +1348,21 @@ function enumerateAbilityActions(ctx) {
                         // score hits the executor never delivers.
                         if (!(0, geometry_1.isInBounds)(p))
                             break;
+                        // CAMPAIGN terrain (A2): walls EAT the ray — getLineTiles is given
+                        // isTerrainBlocked as its stop predicate, so the executor's line
+                        // ends at the first wall. Without the same break here the brain
+                        // scored every unit BEHIND a wall and cast into stone: the owner
+                        // watched a Torchhand burn its once-per-battle Flame Jet on two
+                        // heroes it could not reach (2026-08-24, unlitbeacon e4). No-op in
+                        // arena, where state.terrain is undefined.
+                        if ((0, geometry_1.isTerrainBlocked)(ctx.state.terrain, p))
+                            break;
                         lastInBounds = p;
                         const t = units.find((u) => u.isAlive &&
                             u.instanceId !== caster.instanceId &&
                             (0, geometry_1.samePos)(effPos(ctx, u), p));
                         if (t) {
-                            const hits = !hasStatus(t, 'shielded');
+                            const hits = !damagingLine || !hasStatus(t, 'shielded');
                             if (hits && wouldKillTeammate(def, caster, t)) {
                                 vetoed = true;
                                 break;
@@ -1226,6 +1445,24 @@ function dangerAt(state, unit, pos, myPlayerId, map) {
     const mx = Math.max(...guaranteed);
     return mx + (guaranteed.reduce((s, v) => s + v, 0) - mx) * exports.WEIGHTS.dangerSecondary;
 }
+/**
+ * CAMPAIGN PRESS: danger multiplier for a campaign ENEMY unit, decaying from 1
+ * to pressDangerFloor as the room wears on. 1 (no effect) for the party side,
+ * for arena/PvP, and during the opening grace rounds. See the WEIGHTS note.
+ */
+function campaignPressMult(state, unit) {
+    const obj = state.objective;
+    if (!obj || unit.ownerPlayerId === obj.partyId)
+        return 1;
+    const entered = state.encounterProgress?.roomEnteredRound ?? 0;
+    const r = state.roundNumber - entered;
+    const { pressStartRound: start, pressEndRound: end, pressDangerFloor: floor } = exports.WEIGHTS;
+    if (r <= start)
+        return 1;
+    if (r >= end)
+        return floor;
+    return 1 - (1 - floor) * ((r - start) / (end - start));
+}
 /** First-strike danger multiplier, fading to 1 late-game (see WEIGHTS). */
 function firstStrikeMultFor(state) {
     const r = state.roundNumber;
@@ -1237,6 +1474,44 @@ function firstStrikeMultFor(state) {
     if (r >= end)
         return 1;
     return 1 + ((m - 1) * (end - r)) / (end - start);
+}
+/**
+ * Which exit door THIS unit should be heading for.
+ *
+ * The room ends when every living party member is standing on a door tile
+ * (DOOR1), so the party has to spread across the doors rather than race for the
+ * closest one. Greedy nearest-pair assignment over the real positions: repeatedly
+ * take the (unit, tile) pair with the smallest distance and fix it. Ties break on
+ * instanceId then tile order, so the whole thing is deterministic — two calls in
+ * the same turn must never hand a unit two different destinations.
+ *
+ * Returns undefined when there are more units than doors, which
+ * `buildEncounterState` now refuses to author, so the fallback is dead code kept
+ * only so a hand-built fixture cannot crash the brain.
+ */
+function assignedDoorTile(state, ep, unit) {
+    const party = ep.partyIds
+        .map((id) => state.units.find((u) => u.instanceId === id))
+        .filter((u) => !!u && u.isAlive)
+        .sort((a, b) => a.instanceId.localeCompare(b.instanceId));
+    if (party.length > ep.exitDoors.length)
+        return undefined;
+    const takenUnits = new Set();
+    const takenTiles = new Set();
+    const result = new Map();
+    const pairs = [];
+    party.forEach((u) => ep.exitDoors.forEach((t, ti) => {
+        pairs.push({ u, ti, d: (0, geometry_1.manhattanDistance)(u.position, t) });
+    }));
+    pairs.sort((a, b) => a.d - b.d || a.u.instanceId.localeCompare(b.u.instanceId) || a.ti - b.ti);
+    for (const { u, ti } of pairs) {
+        if (takenUnits.has(u.instanceId) || takenTiles.has(ti))
+            continue;
+        takenUnits.add(u.instanceId);
+        takenTiles.add(ti);
+        result.set(u.instanceId, ep.exitDoors[ti]);
+    }
+    return result.get(unit.instanceId);
 }
 function positionScore(state, unit, pos, myPlayerId, map, dangerScale = 1, 
 /** Does the plan being scored deal damage to an enemy this turn? Ending in
@@ -1263,9 +1538,26 @@ attacking = false) {
         const doorActive = ep.doorMode === 'always'
             || !state.units.some((u) => u.isAlive && !partySet.has(u.instanceId));
         if (doorActive) {
-            const onDoor = ep.exitDoors.some((d) => d.x === pos.x && d.y === pos.y);
-            const nearest = Math.min(...ep.exitDoors.map((d) => (0, geometry_1.manhattanDistance)(pos, d)));
-            s += onDoor ? 30 : -nearest * 1.5;
+            // ⚠ ONE DOOR TILE EACH (DOOR1, 2026-08-31). The room now ends only when
+            // EVERY living party member stands on a door, so a pull toward "the
+            // nearest door" is no longer a gradient — it is a pile-up. All four units
+            // converge on the same tile, one stands on it, the rest hover adjacent
+            // because they cannot enter an occupied square, and `onDoor` is never
+            // true for the party. e8 fell to 10% on medium after the rule landed,
+            // which was the brain queueing at one door, not the content.
+            //
+            // Each unit is given its OWN tile before the gradient is read. The
+            // assignment is computed from the units' REAL positions, never from the
+            // candidate `pos` being scored — otherwise a unit's target tile would
+            // change as it considered each square and the gradient would point in
+            // several directions at once.
+            const mine = assignedDoorTile(state, ep, unit);
+            const onDoor = mine ? (0, geometry_1.samePos)(pos, mine) : ep.exitDoors.some((d) => (0, geometry_1.samePos)(pos, d));
+            const gap = mine ? (0, geometry_1.manhattanDistance)(pos, mine)
+                : Math.min(...ep.exitDoors.map((d) => (0, geometry_1.manhattanDistance)(pos, d)));
+            // The crossing also bleeds 1 HP per turn once the door is open
+            // (applyRoomAttrition), so dawdling has a real price the brain must feel.
+            s += onDoor ? 30 : -gap * 1.5 - exports.WEIGHTS.doorAttritionTax;
         }
     }
     // CAMPAIGN aiHints (A5): a hunter drifts toward its quarry even when it
@@ -1279,16 +1571,43 @@ attacking = false) {
             s -= nearest * 0.8;
         }
     }
+    // ═══════════════════════════════════════════════════════════════════════
     // CAMPAIGN objective (A3): tile conditions shape positioning.
-    //  - Party side: units the condition covers are pulled to the marked tiles
-    //    (a big on-tile bonus + a distance gradient toward the nearest tile).
-    //  - Enemy side: standing ON a marked tile denies it (tiles are win
-    //    conditions for the party; a body on one blocks the landing).
+    //
+    // ⚠ OBJ1 (2026-08-31) — WHAT WAS TRIED HERE AND REVERTED, so nobody burns
+    // the same day twice. The brain plays objectives worse than a human (owner
+    // found e2, a fight, HARDER than e3, an objective, while the sim scored
+    // them 100% and 70%). Four fixes were implemented and A/B'd on a SEEDED
+    // harness (objectiveHarness.ts, 100 games x 36 cells):
+    //     (1) a win-completing tile paying 200 instead of a flat 25 — because
+    //         25 loses to killBase 55, i.e. winning was worth less than a kill;
+    //     (2) `simultaneous` support, so a tile an ally already holds stops
+    //         attracting a second body (e3 is "hold BOTH bridgeheads");
+    //     (3) clock urgency, sharpening the pull as a round_reached deadline
+    //         approaches;
+    //     (4) runner designation, so `scope: 'any'` pulls only the closest ally
+    //         instead of the whole party.
+    // NET RESULT: OBJ +1.1pts, and violently bimodal — e6/nightmare +67 and
+    // e10/nightmare +49, against e3/medium -55 and e7/medium -40. Not shippable:
+    // it moves cells more than it improves them.
+    //
+    // The diagnosed reason (4) backfired: on a ONE-TILE race like e7 the party
+    // advancing together is not redundancy, it is MUTUAL SUPPORT. Designating a
+    // lone runner sent it in unsupported, where unsupportedDangerMult says it
+    // dies — and a dead runner loses the race outright. Any future attempt must
+    // treat "who goes" as a COORDINATION problem (who goes, who screens, do
+    // they arrive together) rather than a per-unit position score. That is
+    // plan-level work, not a weight tweak.
+    //
+    // The ESCORT block below DID earn its place and stays — see it for why.
+    //  - Party side: units the condition covers are pulled to the marked tiles.
+    //  - Enemy side: standing ON a marked tile denies it.
     const objP = state.objective;
     if (objP) {
         const tileWins = objP.win.filter((w) => w.kind === 'units_at_tiles');
         if (tileWins.length > 0) {
             if (unit.ownerPlayerId === objP.partyId) {
+                // ⚠ TILE-OBJECTIVE SCORING IS DELIBERATELY UNCHANGED — see OBJ1 below.
                 for (const w of tileWins) {
                     if (w.kind !== 'units_at_tiles')
                         continue;
@@ -1310,6 +1629,29 @@ attacking = false) {
                 }
             }
         }
+        // ── ESCORT (ally_at_tiles): defect 3. The party does not stand on the
+        // goal itself — it clears the ROAD for an NPC and stays close enough to
+        // shield it. Pull toward the tile the escort must reach, but only enough
+        // to lead it there; the escort's own doctrine does the walking.
+        const escortWins = objP.win.filter((w) => w.kind === 'ally_at_tiles');
+        if (escortWins.length > 0 && unit.ownerPlayerId === objP.partyId) {
+            for (const w of escortWins) {
+                if (w.kind !== 'ally_at_tiles')
+                    continue;
+                const escort = state.units.find((u) => u.isAlive && w.unitIds.includes(u.instanceId));
+                if (!escort)
+                    continue;
+                // Lead, do not crowd: stand between the escort and its goal.
+                const goalGap = Math.min(...w.tiles.map((t) => (0, geometry_1.manhattanDistance)(pos, t)));
+                const escortGap = (0, geometry_1.manhattanDistance)(pos, escort.position);
+                s -= goalGap * exports.WEIGHTS.escortLead * objectiveUrgencyMult(state);
+                // Staying in support range of the charge — falling behind means the
+                // escort walks into the next enemy alone, which is how e10 is lost.
+                if (escortGap > exports.WEIGHTS.escortShieldRadius) {
+                    s -= (escortGap - exports.WEIGHTS.escortShieldRadius) * exports.WEIGHTS.escortShield;
+                }
+            }
+        }
     }
     const enemies = state.units.filter((u) => u.isAlive && u.ownerPlayerId !== myPlayerId);
     if (enemies.length === 0)
@@ -1320,7 +1662,7 @@ attacking = false) {
         const danger = dangerAt(state, unit, pos, myPlayerId, map);
         if (danger > 0) {
             const lethal = danger >= unit.currentHealth;
-            let mult = 1;
+            let mult = campaignPressMult(state, unit);
             // FIRST-STRIKE (v8): in reach without swinging = the enemy hits first.
             if (!attacking)
                 mult *= firstStrikeMultFor(state);
@@ -1453,6 +1795,12 @@ function planAllyTurn(state, unit, myPlayerId, map) {
                     && !def.effects.some((e) => e.type === 'push')
                     && !(0, geometry_1.hasLineOfSight)(pos, t.position, state.units, [unit.instanceId, t.instanceId], state.terrain))
                     continue;
+                // CAMPAIGN terrain (A2): a line ray stops at the first wall, so a
+                // wall-blocked enemy is not a threat from this tile and must not
+                // inflate the tile's score (same blindness as the scoring loop).
+                if (def.targetingType === 'line'
+                    && (0, geometry_1.wallsBlockLine)(pos, t.position, state.terrain))
+                    continue;
                 const score = Math.min(dmg, t.currentHealth) + (dmg >= t.currentHealth ? 20 : 0);
                 if (!best || score > best.score) {
                     best = { score, action: { type: 'USE_ABILITY', unitInstanceId: unit.instanceId, abilitySlug: slug, target: t.position } };
@@ -1461,12 +1809,70 @@ function planAllyTurn(state, unit, myPlayerId, map) {
         }
         return best?.action ?? null;
     };
+    // ⚠ ALLIES MUST BE ABLE TO USE SUPPORT ABILITIES, NOT ONLY DAMAGE.
+    // bestAttackFrom above filters to abilities with damage > 0, so a support
+    // kit is INERT: Tam Emberwright (unlitbeacon e10) is a cleric carrying
+    // ['mace','heal'] whose heal could never fire — every turn it was skipped by
+    // the damage filter. The owner played it and reported exactly that shape:
+    // "he doesn't use his special or attack... he isn't helping himself", and
+    // then the survivability consequence — "if they targeted him aggressively
+    // enough with him being useless enough, I don't think I could save him."
+    // He was right, and it was not a tuning problem: an armed escort's defining
+    // ability was dead code.
+    //
+    // Triage rule, deliberately simple because the owner's complaint was that
+    // Tam is UNPREDICTABLE: heal the lowest-health friendly in range, but only
+    // when at least half the heal would land. Heal is once-per-battle
+    // (cooldown 99), so burning it on a scratch is a real loss — and hoarding it
+    // forever, which is what the old behaviour amounted to, is a bigger one.
+    // Self is a legal target (the ability reads "yourself or an ally"), which is
+    // what lets Tam actually save himself.
+    const friendlies = state.units.filter((u) => u.isAlive && u.ownerPlayerId === myPlayerId);
+    const bestSupportFrom = (pos) => {
+        let best = null;
+        for (const slug of unit.abilities) {
+            if ((unit.cooldowns[slug] ?? 0) > 0)
+                continue;
+            const def = map.get(slug);
+            if (!def)
+                continue;
+            const healAmt = def.effects.reduce((acc, e) => acc + (e.type === 'heal' ? (e.value ?? 0) : 0), 0);
+            if (healAmt <= 0)
+                continue;
+            for (const f of friendlies) {
+                const missing = f.maxHealth - f.currentHealth;
+                if (missing * 2 < healAmt)
+                    continue; // don't burn it on a scratch
+                // ⚠ SELF-TARGET MUST USE THE POST-MOVE TILE. `pos` is where this unit
+                // will STAND after the move in this same plan, so f.position for self
+                // is the tile it is about to LEAVE — targeting it threw "No unit at
+                // target position" and the whole turn was rejected, which put the ally
+                // right back to doing nothing (217 validation errors on one e10 cell).
+                // Distance to self is 0 for the same reason: measuring from `pos` to
+                // the old tile could exceed range on a long move.
+                const self = f.instanceId === unit.instanceId;
+                const tgt = self ? pos : f.position;
+                if (!self && (0, geometry_1.manhattanDistance)(pos, f.position) > def.range)
+                    continue;
+                // Same LoS contract the damage path uses — proposing an illegal action
+                // would just get the turn rejected and Tam would do nothing at all.
+                if (def.targetingType === 'single' && geometry_1.LOS_ENFORCED && !self
+                    && !(0, geometry_1.hasLineOfSight)(pos, f.position, state.units, [unit.instanceId, f.instanceId], state.terrain))
+                    continue;
+                const score = 1000 - f.currentHealth; // lowest health first
+                if (!best || score > best.score) {
+                    best = { score, action: { type: 'USE_ABILITY', unitInstanceId: unit.instanceId, abilitySlug: slug, target: tgt } };
+                }
+            }
+        }
+        return best?.action ?? null;
+    };
     // Walk as far along the path to `goal` as this turn's movement allows;
     // falls back to the reachable tile that closes the most distance.
-    const stepToward = (goal) => {
+    const stepToward = (goal, maxSteps = unit.movementRange) => {
         if (isRooted(unit) || (0, geometry_1.samePos)(unit.position, goal))
             return null;
-        const tiles = (0, geometry_1.reachableTiles)(unit, state.units, unit.movementRange, state.terrain);
+        const tiles = (0, geometry_1.reachableTiles)(unit, state.units, Math.min(unit.movementRange, maxSteps), state.terrain);
         if (tiles.length === 0)
             return null;
         const path = (0, geometry_1.findPath)(unit.position, goal, unit, state.units, state.terrain);
@@ -1490,7 +1896,9 @@ function planAllyTurn(state, unit, myPlayerId, map) {
     };
     const finish = (move, fight) => {
         const pos = move ?? unit.position;
-        const attack = fight ? bestAttackFrom(pos) : null;
+        // Support outranks a swing: a 27-point heal is worth more than a mace hit,
+        // and an escort that heals is the difference between an asset and luggage.
+        const attack = fight ? (bestSupportFrom(pos) ?? bestAttackFrom(pos)) : null;
         const actions = [];
         if (move)
             actions.push({ type: 'MOVE', unitInstanceId: unit.instanceId, destination: move });
@@ -1515,12 +1923,72 @@ function planAllyTurn(state, unit, myPlayerId, map) {
         // Self-defense only: swing when something is in reach AFTER the march.
         return finish(stepToward(goal), true);
     }
-    // follow: shadow the main character at <=2 tiles; fight with the kit.
+    // follow: stay BESIDE the hero, and fight with the kit.
+    //
+    // ⚠ THE THRESHOLD WAS 2 AND THAT IS WHAT MADE HIM LOOK BROKEN. At >2 the
+    // ally does nothing until the hero has drifted three tiles away, then closes
+    // the whole gap at once — so he alternates standing-still turns with big
+    // catch-up lunges. The owner read that as malfunction, not doctrine: "It
+    // seems like he moves every other turn or something... He has moved once in
+    // the first four rounds... Round 5 he moved two spaces forward? Very
+    // confusing." At >1 he takes a short step whenever the hero moves, which is
+    // both smoother and STATABLE — the UI can promise "Tam stays beside your
+    // hero" and the player can watch him do exactly that.
+    //
+    // ⚠ AND THE STEP IS CAPPED (tester report, 2026-09-02: "sometimes he moves 3
+    // squares, sometimes 2, sometimes 1"). stepToward walked as far as the
+    // ally's whole movement allowed, so the length of Tam's step was whatever
+    // the hero's last move happened to be — correct, and unpredictable. The
+    // owner's rule: tell the player what to expect, and do exactly that. A
+    // follower now moves AT MOST FOLLOW_STEP tiles a turn toward the hero and
+    // stops beside them; the client states it in those words (campaign
+    // briefing + match screen), and the test walks a hero three tiles and
+    // asserts the follower takes two.
     const main = state.units.find((u) => u.isAlive && u.instanceId === state.objective?.mainId);
-    if (main && (0, geometry_1.manhattanDistance)(unit.position, main.position) > 2) {
-        return finish(stepToward(main.position), true);
+    if (main && (0, geometry_1.manhattanDistance)(unit.position, main.position) > 1) {
+        return finish(stepToward(main.position, exports.FOLLOW_STEP), true);
     }
     return finish(null, true);
+}
+/** A 'follow' ally's maximum step per turn (A5). Stated to the player verbatim. */
+exports.FOLLOW_STEP = 2;
+/**
+ * True when a planned turn casts an ability that would resolve to NO targets.
+ *
+ * Uses the engine's own `resolveTargets`, at the position the cast actually
+ * fires from (moves earlier in the same plan are applied first), so the brain's
+ * idea of "does this hit anything" is the engine's idea by construction.
+ *
+ * ⚠ A leap is exempt. `move_self` abilities relocate the caster whether or not
+ * they catch anybody, so an empty one is a positioning choice rather than a
+ * wasted turn, and refusing it would remove a real option.
+ */
+function planCastsIntoTheVoid(state, unit, actions, map) {
+    let from = unit.position;
+    for (const a of actions) {
+        if (a.type === 'MOVE' || a.type === 'CHARGE') {
+            from = a.destination;
+            continue;
+        }
+        if (a.type !== 'USE_ABILITY')
+            continue;
+        const def = map.get(a.abilitySlug);
+        if (!def)
+            continue;
+        if (def.effects.some((e) => e.type === 'move_self'))
+            continue; // leaps relocate regardless
+        const caster = from === unit.position ? unit : { ...unit, position: from };
+        const hits = (0, abilityExecutor_js_1.resolveTargets)({
+            state,
+            caster,
+            targetPosition: a.target,
+            ability: def,
+            events: [],
+        });
+        if (hits.length === 0)
+            return true;
+    }
+    return false;
 }
 function planBestTurn(state, unit, myPlayerId, map, mustAct = false) {
     // CAMPAIGN allies (A5): doctrine planning, not battle planning.
@@ -1554,6 +2022,51 @@ function planBestTurn(state, unit, myPlayerId, map, mustAct = false) {
         if (hi - lo < exports.WEIGHTS.corneredDangerSpread)
             dangerScale = 0;
     }
+    // LAST-PAIR STANDOFF (2026-08-20): the cornered fallback above only fires
+    // when danger is UNIFORM across every reachable tile — a unit with room to
+    // keep its distance is never "cornered", so two last survivors who cannot
+    // reach each other this turn both hold, forever. Measured: ~1.7% of
+    // brain-vs-brain games deadlock this way (rogue mirrors worst, highest
+    // movement = widest gap between reach and separation), running past turn
+    // 1500 with neither unit moving. The engine's Endgame drain (END-2) does
+    // not break it: it punishes RETREATING, and holding is explicitly safe.
+    //
+    // In a 1v1 where nobody can strike this turn, caution has no upside —
+    // there is no ally to wait for and no reinforcement coming, so waiting
+    // changes nothing except the turn counter. Zero the danger term and let
+    // the approach term close the gap; whoever the geometry favors still
+    // fights on action value once contact is made.
+    if (allies.length === 1 && enemies.length === 1 && moveTiles.length > 0 && dangerScale > 0) {
+        /** Longest range among a unit's READY damaging abilities (0 = none). */
+        const strikeRange = (u) => {
+            let best = -1;
+            for (const slug of u.abilities) {
+                if (!abilityReady(u, slug))
+                    continue;
+                const def = map.get(slug);
+                if (!def)
+                    continue;
+                if (!def.effects.some((e) => e.type === 'damage' || e.type === 'lifesteal'))
+                    continue;
+                if (def.range > best)
+                    best = def.range;
+            }
+            return best;
+        };
+        /** Could `a` land a damaging hit on `b` this turn (move included)? */
+        const canStrike = (a, b) => {
+            const r = strikeRange(a);
+            if (r < 0)
+                return false;
+            const from = willBlockOwnAction(a, 'rooted')
+                ? [a.position]
+                : [a.position, ...(0, geometry_1.reachableTiles)(a, state.units, a.movementRange, state.terrain)];
+            return from.some((pos) => (0, geometry_1.manhattanDistance)(pos, b.position) <= r);
+        };
+        const foe = enemies[0];
+        if (!canStrike(unit, foe) && !canStrike(foe, unit))
+            dangerScale = 0;
+    }
     // CAMPAIGN objective (A3): posture follows the objective.
     //  - Party surviving to a round: caution up (living IS winning).
     //  - Party racing a deadline: caution down (stalling IS losing).
@@ -1582,11 +2095,28 @@ function planBestTurn(state, unit, myPlayerId, map, mustAct = false) {
     };
     const END = { type: 'END_TURN' };
     let best = { score: -Infinity, actions: [END] };
-    // ENDGAME DRAIN (round 11+): engine applies it when the post-END_TURN round
-    // is >= 11 (roundFromTurn(turnNumber + 1) = floor(turnNumber / 8) + 1), so
-    // the last turn of round 10 already drains. Penalize any candidate whose
-    // FINAL position is farther (Manhattan) from the nearest enemy than start.
-    const drainApplies = Math.floor(state.turnNumber / 8) + 1 >= 11;
+    // ENDGAME DRAIN (round 11+). Read the round the engine is actually keeping,
+    // not a turnNumber/8 estimate of it: a round is one LAP of the initiative
+    // order, and since dead slots stopped consuming turn numbers (TRN-5) that
+    // estimate drifts by one turn per death — which by round 10 could leave the
+    // brain retreating into a drain it did not know had started. Penalize any
+    // candidate whose FINAL position is farther (Manhattan) from the nearest
+    // enemy than its start.
+    const roundNow = state.roundNumber ?? 1;
+    // The engine drains the acting unit when the round is 11+ AFTER this turn
+    // advances the order, so the LAST live slot of round 10 already drains. That
+    // used to fall out of the turnNumber/8 arithmetic for free; with wrap-based
+    // rounds it has to be asked directly — is there any living unit still to act
+    // this lap? Getting this wrong in either direction is a real cost: too early
+    // and the brain refuses good ground for seven turns, too late and it retreats
+    // into damage it could have seen coming.
+    const ord = state.initiative?.order ?? [];
+    const slotNow = state.initiative?.slot ?? 0;
+    const liveLater = ord.slice(slotNow + 1).some((uid) => {
+        const u = state.units.find((x) => x.instanceId === uid);
+        return !!u?.isAlive;
+    });
+    const drainApplies = roundNow >= 11 || (roundNow === 10 && !liveLater);
     const nearestEnemyDist = (pos) => enemies.length ? Math.min(...enemies.map((e) => (0, geometry_1.manhattanDistance)(pos, e.position))) : 0;
     const startEnemyDist = nearestEnemyDist(unit.position);
     const drainPenalty = (actions) => {
@@ -1600,6 +2130,21 @@ function planBestTurn(state, unit, myPlayerId, map, mustAct = false) {
         return nearestEnemyDist(finalPos) > startEnemyDist ? exports.WEIGHTS.endgameDrainPenalty : 0;
     };
     const consider = (score, actions) => {
+        // ⚠ NEVER SPEND A TURN ON NOTHING (owner ruling 2026-08-31: "if nothing's
+        // gonna happen, you should just use an attack anyway"). Every scoring path
+        // above already intends to hit something, but intent is not a guarantee —
+        // the owner watched a Blizzard Wisp cast Ring of Frost into empty air, and
+        // no amount of fuzzing the CENTRE-CHOOSING code reproduced it. So the
+        // guarantee is enforced here instead of argued for: a plan whose ability
+        // resolves to zero targets is discarded outright, and the runner-up — an
+        // ordinary attack, or a move — wins by default.
+        //
+        // The check runs through the ENGINE's own resolveTargets at the tile the
+        // cast will actually fire from, so it cannot disagree with what happens.
+        // That closes the whole family, not one ability: whatever produced the
+        // empty cast, an empty cast can no longer be chosen.
+        if (planCastsIntoTheVoid(state, unit, actions, map))
+            return;
         const adjusted = score - drainPenalty(actions);
         if (adjusted > best.score)
             best = { score: adjusted, actions };
@@ -2037,6 +2582,11 @@ class OptimalBrain {
                                 if (def.targetingType === 'aoe' && def.range > 0
                                     && ((0, geometry_1.isTerrainBlocked)(state.terrain, t.position) || (0, geometry_1.wallsBlockLine)(c.position, t.position, state.terrain)))
                                     continue;
+                                // ...and a line ray dies at the first wall, so a blocked enemy
+                                // is not a legal fallback aim either.
+                                if (def.targetingType === 'line'
+                                    && (0, geometry_1.wallsBlockLine)(c.position, t.position, state.terrain))
+                                    continue;
                                 target = t.position;
                                 break;
                             }
@@ -2047,39 +2597,12 @@ class OptimalBrain {
                         fcAction = { type: 'USE_ABILITY', unitInstanceId: c.instanceId, abilitySlug: slug, target };
                     }
                 }
-                // Last resort — BASIC attack on an own ally: the engine's
-                // single-target validation doesn't check ownership, so this is a
-                // legal commit when no enemy is reachable (e.g. a rooted unit whose
-                // only in-range neighbor is a teammate). Costs a few HP but keeps
-                // the turn legal; specials are never wasted this way. Prefer the
-                // healthiest ally.
-                if (!fcAction) {
-                    let bestAllyHp = -1;
-                    for (const c of usable) {
-                        for (const slug of c.abilities) {
-                            if (!abilityReady(c, slug))
-                                continue;
-                            const def = abilityMap.get(slug);
-                            if (!def || def.isSpecial || def.targetingType !== 'single')
-                                continue;
-                            if (def.effects.some((e) => e.type === 'push'))
-                                continue;
-                            for (const t of state.units) {
-                                if (!t.isAlive || t.ownerPlayerId !== myPlayerId || t.instanceId === c.instanceId)
-                                    continue;
-                                if ((0, geometry_1.manhattanDistance)(c.position, t.position) > def.range)
-                                    continue;
-                                if (geometry_1.LOS_ENFORCED &&
-                                    !(0, geometry_1.hasLineOfSight)(c.position, t.position, state.units, [c.instanceId, t.instanceId], state.terrain))
-                                    continue;
-                                if (t.currentHealth > bestAllyHp) {
-                                    bestAllyHp = t.currentHealth;
-                                    fcAction = { type: 'USE_ABILITY', unitInstanceId: c.instanceId, abilitySlug: slug, target: t.position };
-                                }
-                            }
-                        }
-                    }
-                }
+                // (An earlier build had a last-resort "basic attack your own ally to
+                // commit" fallback here. The engine now rejects a harmful single-target
+                // ability aimed at your own side — owner rule, 2026-08-23 — so that
+                // action is illegal and the fallback is gone. When no legal commit
+                // exists at all, the bare END_TURN below lets the server/harness
+                // force-commit, which is free and was always the better outcome.)
                 if (fcAction)
                     return [fcAction, { type: 'END_TURN' }];
             }
@@ -2088,6 +2611,15 @@ class OptimalBrain {
             // and dead units always, so the brain returns bare END_TURN and the
             // harness/server pre-flight appends the unit to initiative.order
             // directly. (V3 Bug A + v6 engine frozen-join rule.)
+            // Group 1d — hold-position commit for a usable unit that is not
+            // rooted but has nowhere to go and nothing to hit (audit 2026-12-04
+            // finding 2): a zero-distance MOVE is legal and commits it.
+            if (usable.length > 0) {
+                return [
+                    { type: 'MOVE', unitInstanceId: usable[0].instanceId, destination: usable[0].position },
+                    { type: 'END_TURN' },
+                ];
+            }
             if (uncommitted.length > 0) {
                 return [{ type: 'END_TURN' }];
             }
@@ -2101,6 +2633,272 @@ exports.OptimalBrain = OptimalBrain;
 // enemy and basic-attack when in range. Useful as a sanity-check opponent
 // and for measuring how much the OptimalBrain's heuristics matter.
 // ---------------------------------------------------------------------------
+/**
+ * Which of my units is taking this turn. Round 2+ the initiative names it;
+ * in round 1 any uncommitted, unfrozen unit may commit. Shared by the two
+ * scripted brains so a change to the turn rules cannot make them disagree.
+ */
+function resolveActingUnit(state, myPlayerId) {
+    const { initiative } = state;
+    if (initiative.activeUnitId) {
+        const u = state.units.find((x) => x.instanceId === initiative.activeUnitId);
+        return u && u.ownerPlayerId === myPlayerId && u.isAlive ? u : null;
+    }
+    if (initiative.isRound1) {
+        const committed = new Set(initiative.order);
+        return state.units.find((u) => u.ownerPlayerId === myPlayerId && u.isAlive
+            && !committed.has(u.instanceId) && !isFrozen(u)) ?? null;
+    }
+    return null;
+}
+/**
+ * CasualBrain — "pretty basic gameplay", the easy tier's yardstick.
+ *
+ * WHY A THIRD BRAIN. The sims had two speeds: OptimalBrain (plays every game
+ * near-perfectly) and BaselineBrain (walks at the nearest enemy and swings). The
+ * gap between them measures whether an encounter rewards skill — but it is far
+ * too wide to answer the question the EASY tier actually asks, which is "does a
+ * player who understands their kit but is not reading the board still get
+ * through?". BaselineBrain never casts a special or heals anybody, so it is a
+ * loose lower bound on a person, and the easy-tier numbers it produced could not
+ * be acted on (see SKILL2 in UNLITBEACON_BALANCE_NOTES.md).
+ *
+ * WHAT IT MODELS. Someone who knows what their buttons do and reads the unit in
+ * front of them, and nothing further:
+ *
+ *   DOES   use its special the moment it is off cooldown and something is in
+ *          range; heal a visibly hurt ally; take an obvious kill when one is
+ *          available; otherwise hit whatever is closest to dying.
+ *   DOES NOT  avoid hazards, dodge AoE and line attacks, retreat when hurt,
+ *          kite, focus fire as a team, play the objective, or think about
+ *          where it wants to be standing next turn.
+ *
+ * That second list is deliberately exactly the "complex tactics" the owner has
+ * said easy must not require (2026-08-31). So an easy tier this brain clears is
+ * an easy tier that delivers its promise, and one it fails names the specific
+ * tactic being demanded.
+ *
+ * ⚠ IT WALKS INTO HAZARDS AND STANDS IN LINE ATTACKS ON PURPOSE. That is not an
+ * omission to be fixed later — it is the modelled behaviour. e4's Flame Jet
+ * (16 unblockable, line, range 4) punishing a careless approach is the thing
+ * being measured; a brain that sidestepped it would report the trap as absent.
+ *
+ * ⚠ NOT A PREDICTION OF A PERSON. Like every brain here it is a fixed policy,
+ * so it has no bad days and never panics. Read it as a floor with a known shape,
+ * and anchor it against a real sloppy run before trusting an absolute number.
+ */
+class CasualBrain {
+    selectActions(state, myPlayerId, abilityMap) {
+        const unit = resolveActingUnit(state, myPlayerId);
+        if (!unit || isFrozen(unit))
+            return [{ type: 'END_TURN' }];
+        const enemies = state.units.filter((u) => u.isAlive && u.ownerPlayerId !== myPlayerId);
+        const allies = state.units.filter((u) => u.isAlive && u.ownerPlayerId === myPlayerId);
+        if (enemies.length === 0)
+            return [{ type: 'END_TURN' }];
+        const basic = basicDef(unit, abilityMap);
+        const specialSlug = specialSlugOf(unit, abilityMap);
+        const special = specialSlug && abilityReady(unit, specialSlug)
+            ? abilityMap.get(specialSlug) : undefined;
+        const sumEffect = (d, kind) => d.effects.reduce((t, e) => t + (e.type === kind ? (e.value ?? 0) : 0), 0);
+        // ── HEAL FIRST. A casual player notices a hurt friend, and does it before
+        // committing to a move, which is why this is checked before targeting.
+        // A 'self' heal (First Aid) can only ever mean the caster.
+        if (special && sumEffect(special, 'heal') > 0) {
+            const pool = special.targetingType === 'self' ? [unit] : allies;
+            const hurt = pool
+                .filter((a) => a.currentHealth < a.maxHealth * 0.6)
+                .sort((a, b) => a.currentHealth / a.maxHealth - b.currentHealth / b.maxHealth)[0];
+            if (hurt && (special.targetingType === 'self'
+                || (0, geometry_1.manhattanDistance)(unit.position, hurt.position) <= (special.range ?? 0))) {
+                return [
+                    { type: 'USE_ABILITY', unitInstanceId: unit.instanceId, abilitySlug: special.slug, target: hurt.position },
+                    { type: 'END_TURN' },
+                ];
+            }
+        }
+        // ── READ THE OBJECTIVE. A player who is told "get everyone across the ice"
+        // walks east; that is basic literacy, not tactics, and a brain that ignores
+        // it is not modelling a casual player, it is modelling an illiterate one.
+        // Found 2026-08-31: without this, e6 scored 6% on medium while the owner
+        // called the same encounter trivial ("I don't understand how anyone loses
+        // this"). The brain was fighting until the round-6 clock ran out. Its
+        // number was an artifact, not a difficulty.
+        //
+        // Deliberately shallow: walk at the nearest goal tile, swing at whatever is
+        // already in reach on the way. No route planning around threats, no picking
+        // WHICH tile to hold, no splitting the party across marks — those are the
+        // tactics the easy tier must not demand.
+        const objective = state.objective;
+        const goalWin = unit.ownerPlayerId === objective?.partyId
+            ? objective.win.find((w) => w.kind === 'units_at_tiles')
+            : undefined;
+        const goalTiles = goalWin?.tiles ?? [];
+        const nearestTile = (from) => goalTiles.length > 0
+            ? [...goalTiles].sort((a, b) => (0, geometry_1.manhattanDistance)(from, a) - (0, geometry_1.manhattanDistance)(from, b) || a.x - b.x || a.y - b.y)[0]
+            : null;
+        // "Every mark at once" needs a body on EACH tile, so everybody walking to
+        // the same nearest one wins nothing and stops the party fighting as well —
+        // e3 fell from 77% to 37% on medium before this. Claiming the mark you are
+        // closest to is the shallowest possible split and is what the objective
+        // text already says out loud; it is not a plan.
+        const myGoalTile = goalWin?.simultaneous
+            ? (goalTiles.find((t) => {
+                const closest = [...allies].sort((a, b) => (0, geometry_1.manhattanDistance)(a.position, t) - (0, geometry_1.manhattanDistance)(b.position, t)
+                    || a.instanceId.localeCompare(b.instanceId))[0];
+                return closest?.instanceId === unit.instanceId;
+            }) ?? nearestTile(unit.position))
+            : nearestTile(unit.position);
+        // ── PICK A TARGET. Something I can kill outright, else whatever is closest
+        // to dying, else whatever is closest. No threat assessment, no coordination.
+        const reachOf = (d) => d?.range ?? 1;
+        const bestReach = Math.max(reachOf(basic), special && sumEffect(special, 'damage') > 0 ? reachOf(special) : 0);
+        const canHit = (from, e, reach) => (0, geometry_1.manhattanDistance)(from, e.position) <= reach
+            && (0, geometry_1.hasLineOfSight)(from, e.position, state.units, [unit.instanceId, e.instanceId], state.terrain);
+        // Lifesteal (Essence Drain) is damage too — counting only 'damage' effects
+        // made the Warlock's entire special invisible to this brain.
+        const damageOf = (d) => (d ? sumEffect(d, 'damage') + sumEffect(d, 'lifesteal') : 0);
+        /**
+         * ⚠ LEGALITY IS NOT SKILL. A casual player is careless, not delusional —
+         * their client greys out an illegal target and never offers it. The first
+         * version of this brain fired Kill Shot on sight, the engine refused it as
+         * above the execute window, and the unit forfeited its whole turn: 5,326
+         * rejected actions across 36 cells, and a "casual" party that scored BELOW
+         * the walk-and-swing baseline. Modelled sloppiness must still produce legal
+         * moves, so the engine's own predicate gates the cast.
+         */
+        const castIsLegal = (d, from, at) => {
+            if ((0, abilityExecutor_js_1.executeWouldFail)(d, at))
+                return false;
+            // Leap specials (Leaping Slam) land the caster on the tile — it must be free.
+            if (d.effects.some((e) => e.type === 'move_self')) {
+                if (state.units.some((u) => u.isAlive && u.instanceId !== unit.instanceId && (0, geometry_1.samePos)(u.position, at.position)))
+                    return false;
+                if ((0, geometry_1.isTerrainBlocked)(state.terrain, at.position))
+                    return false;
+            }
+            // A placed AoE needs wall-clear sight to its centre.
+            if (d.targetingType === 'aoe' && (d.range ?? 0) > 0 && (0, geometry_1.wallsBlockLine)(from, at.position, state.terrain))
+                return false;
+            return true;
+        };
+        const inRangeNow = enemies.filter((e) => canHit(unit.position, e, bestReach));
+        const lethalNow = inRangeNow.filter((e) => e.currentHealth <= Math.max(damageOf(basic), damageOf(special)));
+        // ⚠ WEAKEST-IN-RANGE, NEAREST OTHERWISE. Picking the globally weakest enemy
+        // reads like smart focus fire but plays like nothing a person does: it sent
+        // units sprinting across the board past the enemy in front of them, and
+        // measured BELOW the mindless baseline on 6 cells. A player who is not
+        // reading the board engages what is next to them; the only discrimination
+        // they make is between things they can already reach.
+        const target = lethalNow.length > 0 || inRangeNow.length > 0
+            ? [...(lethalNow.length > 0 ? lethalNow : inRangeNow)].sort((a, b) => a.currentHealth - b.currentHealth
+                || (0, geometry_1.manhattanDistance)(unit.position, a.position) - (0, geometry_1.manhattanDistance)(unit.position, b.position)
+                || a.instanceId.localeCompare(b.instanceId))[0]
+            : [...enemies].sort((a, b) => (0, geometry_1.manhattanDistance)(unit.position, a.position) - (0, geometry_1.manhattanDistance)(unit.position, b.position)
+                || a.currentHealth - b.currentHealth
+                || a.instanceId.localeCompare(b.instanceId))[0];
+        const actions = [];
+        let pos = unit.position;
+        // ── MOVE. Toward the goal if there is one and I am not standing on it,
+        // otherwise at the target. No hazard check and no thought about what can
+        // reach me back — that is the point.
+        // ⚠ WHEN to go for the goal. Marching at the objective unconditionally made
+        // e6 exactly right (6% -> 100%, matching the owner's "I don't understand
+        // how anyone loses this") and e3 badly wrong (99% -> 60%, on an encounter
+        // he calls trivial). The difference between them is a CLOCK. e6 loses at
+        // round 6, so you go now; e3 has no deadline, so the natural unpractised
+        // play is to kill what is in front of you and stroll onto the mark
+        // afterwards. Fight first, travel when the fighting is out of reach —
+        // unless the round counter is the thing killing you.
+        const hasClock = [...(objective?.win ?? []), ...(objective?.loss ?? [])]
+            .some((c) => c.kind === 'round_reached');
+        /**
+         * ⚠ WALLS. Steering by Manhattan distance walks a party into a wall and
+         * holds it there — e7 is a race to ONE tile across nine walls, and the
+         * brain scored 0% at every tier while the owner said he could not imagine
+         * losing it. Not reading a maze is not "casual", it is broken: a person
+         * sees the gap. One wall-only BFS from the goal per decision, which is
+         * cheap and exact; units are ignored as obstacles on purpose, since a
+         * casual player routes around terrain and shoves through their own line.
+         */
+        const goalDist = (() => {
+            if (!myGoalTile)
+                return null;
+            const dist = new Map();
+            const key = (p) => p.x * geometry_1.BOARD_SIZE + p.y;
+            const queue = [myGoalTile];
+            dist.set(key(myGoalTile), 0);
+            for (let i = 0; i < queue.length; i++) {
+                const cur = queue[i];
+                const d = dist.get(key(cur));
+                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                    const n = { x: cur.x + dx, y: cur.y + dy };
+                    if (!(0, geometry_1.isInBounds)(n) || dist.has(key(n)) || (0, geometry_1.isTerrainBlocked)(state.terrain, n))
+                        continue;
+                    dist.set(key(n), d + 1);
+                    queue.push(n);
+                }
+            }
+            return (p) => dist.get(key(p)) ?? ((0, geometry_1.manhattanDistance)(p, myGoalTile) + geometry_1.BOARD_SIZE);
+        })();
+        const enemyIsReachable = (0, geometry_1.manhattanDistance)(pos, target.position) <= unit.movementRange + bestReach;
+        const goForGoal = myGoalTile !== null && (hasClock || !enemyIsReachable);
+        const onGoal = myGoalTile !== null && goalTiles.some((t) => (0, geometry_1.samePos)(pos, t));
+        const needMove = goForGoal ? !onGoal : !canHit(pos, target, bestReach);
+        if (needMove && !isRooted(unit)) {
+            const tiles = (0, geometry_1.reachableTiles)(unit, state.units, unit.movementRange, state.terrain);
+            // Simply: the tile that gets me closest, preferring one I can attack from.
+            // Distance only — no hazard check, no thought about what reaches me back.
+            let best = null;
+            let bestKey = goForGoal && myGoalTile && goalDist
+                ? [1, goalDist(pos)]
+                : [1, (0, geometry_1.manhattanDistance)(pos, target.position)];
+            for (const t of tiles) {
+                const key = goForGoal && myGoalTile && goalDist
+                    ? [goalTiles.some((g) => (0, geometry_1.samePos)(t, g)) ? 0 : 1, goalDist(t)]
+                    : [canHit(t, target, bestReach) ? 0 : 1, (0, geometry_1.manhattanDistance)(t, target.position)];
+                if (key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) {
+                    bestKey = key;
+                    best = t;
+                }
+            }
+            if (best) {
+                actions.push({ type: 'MOVE', unitInstanceId: unit.instanceId, destination: best });
+                pos = best;
+            }
+        }
+        // ── SWING. Special if it reaches and does damage, else the basic attack.
+        // Specials are spent on sight rather than saved for a better moment, which
+        // is one of the clearest tells of unpractised play.
+        //
+        // A range-0 AoE (Whirlwind, Ground Slam) is centred on the CASTER, so it is
+        // in range whenever anything stands inside its radius — checking it against
+        // the target's distance the way a ranged ability is checked would mean this
+        // brain never once used a Barbarian's special.
+        const selfAoe = special && (special.range ?? 0) === 0 && special.targetingType === 'aoe';
+        if (special && damageOf(special) > 0 && selfAoe
+            && enemies.some((e) => (0, boardUtils_js_1.isInAoe)(pos, e.position, special.areaRadius, special.areaShape))) {
+            actions.push({
+                type: 'USE_ABILITY', unitInstanceId: unit.instanceId,
+                abilitySlug: special.slug, target: pos,
+            });
+            actions.push({ type: 'END_TURN' });
+            return actions;
+        }
+        const useSpecial = !!special && !selfAoe && damageOf(special) > 0
+            && canHit(pos, target, reachOf(special)) && castIsLegal(special, pos, target);
+        const chosen = useSpecial ? special : basic;
+        if (chosen && canHit(pos, target, reachOf(chosen)) && castIsLegal(chosen, pos, target)) {
+            actions.push({
+                type: 'USE_ABILITY', unitInstanceId: unit.instanceId,
+                abilitySlug: chosen.slug, target: target.position,
+            });
+        }
+        actions.push({ type: 'END_TURN' });
+        return actions;
+    }
+}
+exports.CasualBrain = CasualBrain;
 class BaselineBrain {
     selectActions(state, myPlayerId, abilityMap) {
         const unit = this.resolveUnit(state, myPlayerId);
@@ -2160,19 +2958,7 @@ class BaselineBrain {
         return actions;
     }
     resolveUnit(state, myPlayerId) {
-        const { initiative } = state;
-        if (initiative.activeUnitId) {
-            const u = state.units.find((x) => x.instanceId === initiative.activeUnitId);
-            return u && u.ownerPlayerId === myPlayerId && u.isAlive ? u : null;
-        }
-        if (initiative.isRound1) {
-            const committed = new Set(initiative.order);
-            return (state.units.find((u) => u.ownerPlayerId === myPlayerId &&
-                u.isAlive &&
-                !committed.has(u.instanceId) &&
-                !isFrozen(u)) ?? null);
-        }
-        return null;
+        return resolveActingUnit(state, myPlayerId);
     }
 }
 exports.BaselineBrain = BaselineBrain;

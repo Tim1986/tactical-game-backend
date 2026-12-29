@@ -1,11 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.DEEP_GIFTS = exports.GIFT_ARMOR_BONUS = exports.GIFT_MOVEMENT_BONUS = exports.hasSecondSpecialChargeAtLevel = exports.MAX_CAMPAIGN_LEVEL = exports.PLAYER_HP_DELTA = exports.CAMPAIGN_HP_SCALE = void 0;
+exports.campaignGrowthFor = campaignGrowthFor;
+exports.campaignGrowthDelta = campaignGrowthDelta;
 exports.buildCampaignPlayerInstance = buildCampaignPlayerInstance;
 exports.buildCampaignEnemyInstance = buildCampaignEnemyInstance;
 exports.renderStoryText = renderStoryText;
 exports.assertEncounterSupported = assertEncounterSupported;
 exports.buildEncounterState = buildEncounterState;
+exports.stopLevelAtNode = stopLevelAtNode;
 /**
  * campaigns/runtime.ts — Pure campaign match construction, shared verbatim by
  * the backend sim harness (campaignSim.ts) and the mobile campaign runner
@@ -34,6 +37,81 @@ exports.PLAYER_HP_DELTA = { 1: -8, 2: -4, 3: -4, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9
 // The build path honors whatever specialSlug/passiveSlug/deepGiftSlug the party
 // has chosen; the only level gates here are the HP delta and the L10 perk.
 exports.MAX_CAMPAIGN_LEVEL = 10;
+const NO_GROWTH = { maxHp: 0, basicDamage: 0 };
+/** The field. Levels 1–5 are all zero: that is the anchor.
+ *
+ *  [B5, 2026-08-31] REDISTRIBUTED, same cap (+9 HP / +2 damage): the second
+ *  damage point moved L9 → L10, because the owner describes the LAST level-up
+ *  as the damage level ("at the very last level up [Rogue] gets +1 attack
+ *  damage when other classes get +2") and the old table gave L10 damage to
+ *  nobody — every class got +3 max HP at the cap. Deltas now read
+ *  HP / DMG / HP / HP / DMG. */
+const GROWTH_FIELD = {
+    6: { maxHp: 3, basicDamage: 0 },
+    7: { maxHp: 3, basicDamage: 1 },
+    8: { maxHp: 6, basicDamage: 1 },
+    9: { maxHp: 9, basicDamage: 1 },
+    10: { maxHp: 9, basicDamage: 2 },
+};
+/** Per-class overrides. Rogue: half damage rung (Twin pays it twice); its HP
+ *  row now MATCHES the field. Add a row here rather than bending the field. */
+const GROWTH_BY_CLASS = {
+    // ⚠ ROGUE'S HP MATCHES THE FIELD. It used to be a lighter row (2/3/4/5/6),
+    // reasoning that the glass cannon should not be blunted. The owner played
+    // it and overruled that outright (2026-08-27, medium run): "Rogue should be
+    // getting as much max HP as the others, for SURE, Rogue needs it more than
+    // anyone." At L8 the screen read "+3 max HP" for everyone and "+1" for
+    // Rogue — "completely shafted... not at all what I wanted."
+    //
+    // ⚠ BUT DO NOT SIMPLY COPY THE FIELD ROW (3/3/6/6/9). The field takes its
+    // L7 and L9 rungs as DAMAGE, and Rogue's damage is deliberately delayed to
+    // the cap, so a straight copy leaves Rogue with literally NOTHING at L7 —
+    // the level-up-screen design failure the old smoothing existed to prevent.
+    // Both constraints are satisfiable at once: 3/4/6/6/9 is field-equal at
+    // L6/L8/L9/L10 and one point AHEAD at L7, which is exactly the level the
+    // field spends on damage that Rogue does not get. Every level grants
+    // something visible and the cap is identical.
+    //
+    // The DAMAGE row is unchanged and is NOT a defect — the owner confirmed it
+    // as intended in the same pass: "+1 attack at the end when other classes
+    // get +2 attack." Twin Strike pays the rung twice, so +1/effect ≈ the
+    // field's +2/turn.
+    // [B5, 2026-08-31] Rogue's REPEAT report resolved. Same caps (+9 HP, +1 per
+    // effect = the field's +2/turn through Twin Strike), but the shape honours
+    // both of the owner's asks at once: the damage point lands at L10 — the
+    // level he calls the damage level — and no level-up is ever a bare "+1 max
+    // HP" again (3/2/2/2 spreads the HP so every rung is visible progress).
+    // Four HP-first levels is the arithmetic consequence of ONE damage point
+    // that must land last; the old failure was invisibility, not order.
+    rogue: {
+        6: { maxHp: 3, basicDamage: 0 },
+        7: { maxHp: 5, basicDamage: 0 },
+        8: { maxHp: 7, basicDamage: 0 },
+        9: { maxHp: 9, basicDamage: 0 },
+        10: { maxHp: 9, basicDamage: 1 },
+    },
+};
+/** The growth a class has accrued by `level`. Below L6 this is always zero —
+ *  the anchor. Unknown classes take the field row. */
+function campaignGrowthFor(classSlug, level) {
+    if (level <= 5)
+        return NO_GROWTH;
+    const table = GROWTH_BY_CLASS[classSlug] ?? GROWTH_FIELD;
+    return table[Math.min(level, exports.MAX_CAMPAIGN_LEVEL)] ?? NO_GROWTH;
+}
+/** Player-facing summary for the level-up screen — BUILT from the constants
+ *  above so the screen and the engine cannot drift (the DEEP_GIFTS pattern).
+ *  Returns the DELTA gained on reaching `level`, or null if nothing changed. */
+function campaignGrowthDelta(classSlug, level) {
+    const now = campaignGrowthFor(classSlug, level);
+    const prev = campaignGrowthFor(classSlug, level - 1);
+    const parts = [];
+    if (now.maxHp > prev.maxHp)
+        parts.push(`+${now.maxHp - prev.maxHp} max HP`);
+    if (now.basicDamage > prev.basicDamage)
+        parts.push(`+${now.basicDamage - prev.basicDamage} basic-attack damage`);
+    return parts.length ? parts.join(' · ') : null;
+}
 /** L10 perk: every party special gets a second charge — usable twice per
  *  encounter, back to back if the player likes (owner call 2026-08-17: charges,
  *  NOT a recharge cooldown — a cooldown forces burning the first use early to
@@ -48,7 +126,14 @@ exports.hasSecondSpecialChargeAtLevel = hasSecondSpecialChargeAtLevel;
  *  whole AC spread). Damage is a flag consumed by abilityExecutor's giftBonus
  *  (+GIFT_DAMAGE_BONUS per damage effect); movement/armor are build-time stat
  *  deltas. ONE source of truth — sim, UI copy, and build all read this. */
-exports.GIFT_MOVEMENT_BONUS = 1;
+// [B6, 2026-08-31] 1 → 2. Measured per class (GIFT1): at +1, movement was
+// NEGATIVE for barbarian and ranger, ≤+3.4 for four more, and won nowhere —
+// one dead option on six of eight classes. +2 movement is a different plan
+// (reach the objective, kite, flank), priced to compete with +2 damage/+2 AC.
+// The owner's +1-range idea stays on the table as a possible REPLACEMENT if
+// the battery still shows movement dominated — it needs engine-wide reach
+// support and deserves its own pass, not a smuggle.
+exports.GIFT_MOVEMENT_BONUS = 2;
 exports.GIFT_ARMOR_BONUS = 3;
 exports.DEEP_GIFTS = {
     // Descriptions are BUILT from the constants, not typed alongside them — the
@@ -76,7 +161,9 @@ function buildCampaignPlayerInstance(def, ownerId, position, level, choice) {
     if (choice?.deepGiftSlug !== undefined && !gift) {
         throw new Error(`Unknown Deep Gift "${choice.deepGiftSlug}" for ${def.slug}`);
     }
-    const maxHealth = Math.max(1, def.maxHealth + (exports.PLAYER_HP_DELTA[level] ?? 0) + (passive?.stat === 'maxHealth' ? (passive.value ?? 0) : 0));
+    const growth = campaignGrowthFor(def.slug, level);
+    const maxHealth = Math.max(1, def.maxHealth + (exports.PLAYER_HP_DELTA[level] ?? 0) + growth.maxHp
+        + (passive?.stat === 'maxHealth' ? (passive.value ?? 0) : 0));
     const armorClass = def.armorClass + (passive?.stat === 'armorClass' ? (passive.value ?? 0) : 0)
         + (gift?.armorClass ?? 0);
     const movementRange = def.movementRange + (passive?.stat === 'movementRange' ? (passive.value ?? 0) : 0)
@@ -84,6 +171,10 @@ function buildCampaignPlayerInstance(def, ownerId, position, level, choice) {
     const passives = passive?.passiveFlag ? [...def.passives, passive.passiveFlag] : [...def.passives];
     if (choice?.deepGiftSlug === 'damage')
         passives.push('gift_damage');
+    // CAMPAIGN_GROWTH's damage rung rides the UNIT (not a passive flag) because
+    // it is a per-class NUMBER, not a boolean — abilityExecutor reads it when
+    // the ability being resolved is this unit's basic attack.
+    const basicDamageBonus = growth.basicDamage > 0 ? growth.basicDamage : undefined;
     const cooldowns = {};
     for (const s of abilities)
         cooldowns[s] = 0;
@@ -99,10 +190,57 @@ function buildCampaignPlayerInstance(def, ownerId, position, level, choice) {
         instanceId, definitionSlug: def.slug, ownerPlayerId: ownerId,
         position, currentHealth: maxHealth, maxHealth,
         armorClass, movementRange, abilities, passives,
+        ...(basicDamageBonus ? { basicDamageBonus, basicAbilitySlug: basicSlug } : {}),
         isAlive: true, hasMovedThisTurn: false, hasActedThisTurn: false,
         cooldowns, statusEffects: initialStatuses,
         ...(extraCharges ? { extraCharges } : {}),
     };
+}
+/** Opening chill (owner 2026-09-02): on EASY and MEDIUM, at most ONE player
+ *  unit can be frozen in round 1. A frozen unit skips its round-1 commit, so
+ *  an opening multi-freeze (a tester ate 2-3) locks the player out of picking
+ *  their own initiative order before the game has begun. Concretely, across
+ *  the STARTING enemy roster:
+ *   - every AoE frozen-applier (blizzard) starts on cooldown 1 — an area
+ *     freeze can catch 2-3 units by itself;
+ *   - the FIRST single-target frozen-applier (freeze, cold_snap) keeps its
+ *     round-1 opener — one frozen unit is pressure, not a lockout — and every
+ *     single-target freezer after it starts on cooldown 1.
+ *  Hard and nightmare keep the cold fully open. Wave/room spawns are exempt:
+ *  they arrive after the order is set, and a spawn-time cooldown would
+ *  silently nerf them a full turn beyond this rule's intent.
+ *  Lookup is against DEFAULT_ABILITIES: every frozen-applier in the registry
+ *  today (freeze, blizzard, cold_snap) is a base ability; a campaign-scoped
+ *  freezer would need this check extended to campaignAbilities.
+ *  `state` is per-encounter: pass a fresh { singleKept: false } for each
+ *  starting roster. */
+function applyOpeningChill(inst, difficulty, state) {
+    for (const slug of inst.abilities) {
+        const def = defaultData_js_1.DEFAULT_ABILITIES.find((a) => a.slug === slug);
+        const freezes = def?.effects?.some((e) => e.type === 'apply_status' && e.statusSlug === 'frozen');
+        if (!freezes)
+            continue;
+        const isAoe = (def.areaRadius ?? 0) > 0;
+        // [CHILL-v3, owner 2026-09-03] AoE freezers are chilled at EVERY tier now,
+        // nightmare included: "A blizzard wisp ring of frosted three of my guys on
+        // the first round. Completely unacceptable encounter design, even for
+        // nightmare." A round-1 area freeze is a lockout with no counterplay; a
+        // round-2 one is a threat the player got one turn to answer (pin it, kill
+        // it, spread out). Single-target freezes: easy/medium keep at most ONE
+        // round-1-ready freezer (v2 rule); hard/nightmare keep them all live —
+        // one frozen unit is pressure, not a lockout.
+        if (isAoe) {
+            inst.cooldowns[slug] = Math.max(inst.cooldowns[slug] ?? 0, 1);
+            continue;
+        }
+        if (difficulty !== 'easy' && difficulty !== 'medium')
+            continue;
+        if (!state.singleKept) {
+            state.singleKept = true;
+            continue;
+        }
+        inst.cooldowns[slug] = Math.max(inst.cooldowns[slug] ?? 0, 1);
+    }
 }
 /** Builds a campaign enemy: base-class def + overrides + difficulty scaling. */
 function buildCampaignEnemyInstance(enemy, ownerId, position, difficulty, hpScale, noSpecials = false) {
@@ -119,7 +257,13 @@ function buildCampaignEnemyInstance(enemy, ownerId, position, difficulty, hpScal
     else {
         const basicSlug = def.abilities.find((s) => !def.specialOptions.includes(s)) ?? def.abilities[0];
         const rawSpecialSlug = enemy.specialSlug ?? def.specialOptions[0];
-        const specialSlug = (noSpecials || BANNED_ENEMY_SPECIALS.has(rawSpecialSlug)) ? undefined : rawSpecialSlug;
+        // Audit 2026-12-04 P3-6: a banned special used to be dropped silently,
+        // leaving the enemy basic-only with no warning. Fail loudly instead; a
+        // deliberately basic-only enemy says so with `abilities: [basic]`.
+        if (BANNED_ENEMY_SPECIALS.has(rawSpecialSlug)) {
+            throw new Error(`Campaign enemy "${enemy.name ?? enemy.baseClass}" resolves to banned special "${rawSpecialSlug}"; set specialSlug or abilities`);
+        }
+        const specialSlug = noSpecials ? undefined : rawSpecialSlug;
         abilities = specialSlug ? [basicSlug, specialSlug] : [basicSlug];
     }
     const isNightmare = difficulty === 'nightmare';
@@ -148,6 +292,12 @@ function buildCampaignEnemyInstance(enemy, ownerId, position, difficulty, hpScal
         ...(enemy.moveFlags?.length ? { moveFlags: [...enemy.moveFlags] } : {}),
         ...(enemy.aiHints ? { aiHints: { ...enemy.aiHints } } : {}),
         ...(enemy.artKey ? { artKey: enemy.artKey } : {}),
+        // Explicit, so PLAYER-class thorns tuning cannot leak in through the shared
+        // chassis slug (see THORNS_DAMAGE_BY_CLASS in abilityExecutor).
+        ...(passives.includes('thorns') && enemy.thornsDamage != null
+            ? { thornsDamage: enemy.thornsDamage } : {}),
+        ...(enemy.damagePercentOfTargetMax != null
+            ? { damagePercentOfTargetMax: enemy.damagePercentOfTargetMax } : {}),
     };
 }
 /** Interpolates {mainName} and flag conditionals {if flag}...{else}...{/if} (no nesting). */
@@ -219,6 +369,19 @@ function validateGoalsAndBoons(campaign, enc, encounterId) {
         seen.add(g.slug);
         if (g.check.kind === 'win_by_round' && g.check.round < 1)
             throw new Error(`Encounter ${encounterId}: goal "${g.slug}" round must be >= 1`);
+        // Audit 2026-12-04 P2-4: the loss fires when round > deadline, so a goal
+        // round >= any tier's deadline is earned by every win on that tier.
+        if (g.check.kind === 'win_by_round') {
+            for (const l of enc.objective?.loss ?? []) {
+                if (l.kind !== 'round_reached')
+                    continue;
+                for (const d of ['easy', 'medium', 'hard', 'nightmare']) {
+                    const deadline = l.roundByDifficulty?.[d] ?? l.round;
+                    if (g.check.round >= deadline)
+                        throw new Error(`Encounter ${encounterId}: goal "${g.slug}" round ${g.check.round} cannot fail on ${d} (deadline ${deadline})`);
+                }
+            }
+        }
     }
     for (const [key, b] of Object.entries(campaign.boons ?? {})) {
         if (b.slug !== key)
@@ -285,7 +448,20 @@ boonKeys,
  *  (buildBattery --scale) can probe a dozen rungs per minute instead of
  *  editing the campaign file and re-verifying contentHash per probe.
  *  Never set by live play — the mobile runner does not pass it. */
-hpScaleOverride) {
+hpScaleOverride, 
+/** [PLACE1] Which placement tile each party slot takes: `placementOrder[i]`
+ *  is the INDEX into `enc.playerPlacement` for party slot `i`. Undefined =
+ *  identity (slot i -> tile i), which is exactly the historical behaviour,
+ *  so every existing caller and every sim is byte-identical without it.
+ *
+ *  ⚠ WHY THIS EXISTS. The default is not merely arbitrary, it is INVERTED:
+ *  in every Unlit Beacon encounter tiles 0-1 are the BACK rank and 2-3 the
+ *  FRONT, while party order is hero -> companions. A Fighter hero therefore
+ *  starts at the back and whatever was picked fourth (often the caster) is
+ *  shoved to the front (owner repro 2026-08-31). The fix is player agency,
+ *  not a new default — the player picks on the encounter board, seeing the
+ *  enemies and terrain. */
+placementOrder) {
     const enc = campaign.encounters[encounterId];
     if (!enc)
         throw new Error(`Unknown encounter: ${encounterId}`);
@@ -323,7 +499,13 @@ hpScaleOverride) {
     if (!room0 && !enc.enemies) {
         throw new Error(`Encounter ${encounterId}: needs either enemies+enemyPlacement or rooms`);
     }
-    const effEnemies = room0 ? room0.enemies : enc.enemies;
+    // [B4] Per-tier roster: a 1:1 variant swap, validated to the same length so
+    // the shared enemyPlacement stays correct by construction.
+    const tierEnemies = !room0 ? enc.enemiesByDifficulty?.[difficulty] : undefined;
+    if (tierEnemies && tierEnemies.length !== enc.enemies.length) {
+        throw new Error(`Encounter ${encounterId}: enemiesByDifficulty.${difficulty} has ${tierEnemies.length} entries but enemies has ${enc.enemies.length} — per-tier rosters are 1:1 swaps`);
+    }
+    const effEnemies = room0 ? room0.enemies : (tierEnemies ?? enc.enemies);
     const effEnemyPlacement = room0 ? room0.enemyPlacement : enc.enemyPlacement;
     const effNoSpecials = room0 ? !!room0.noSpecials : !!enc.noSpecials;
     // The four extreme corners are removed from the board (60-tile cross) —
@@ -358,12 +540,26 @@ hpScaleOverride) {
             throw new Error(`Encounter ${encounterId}: placement (${p.x},${p.y}) is on a hazard`);
         }
     }
+    // A malformed order must fail LOUD here, not silently stack two units on one
+    // tile (which the engine would then treat as an occupied-tile bug far away).
+    if (placementOrder) {
+        const n = partySlugs.length;
+        const ok = placementOrder.length === n
+            && new Set(placementOrder).size === n
+            && placementOrder.every((t) => Number.isInteger(t) && t >= 0 && t < enc.playerPlacement.length);
+        if (!ok) {
+            throw new Error(`Encounter ${encounterId}: placementOrder must be a permutation of ${n} distinct tile indices within 0..${enc.playerPlacement.length - 1}, got [${placementOrder.join(',')}]`);
+        }
+    }
     const unitNames = {};
     const playerUnits = partySlugs.map((slug, i) => {
         const def = defaultData_js_1.DEFAULT_UNITS[slug];
         if (!def)
             throw new Error(`Unknown party slug: ${slug}`);
-        const inst = buildCampaignPlayerInstance(def, humanId, enc.playerPlacement[i], level, partyChoices[i]);
+        // placementOrder[i] = which placement tile slot i occupies (identity default).
+        const tileIdx = placementOrder?.[i] ?? i;
+        const tile = enc.playerPlacement[tileIdx] ?? enc.playerPlacement[i];
+        const inst = buildCampaignPlayerInstance(def, humanId, tile, level, partyChoices[i]);
         if (i === 0 && mainName)
             unitNames[inst.instanceId] = mainName;
         return inst;
@@ -416,11 +612,13 @@ hpScaleOverride) {
     });
     const allyIds = allyUnits.map((u) => u.instanceId);
     const enemyIdsByKey = new Map();
+    const openingChillState = { singleKept: false };
     const enemyUnits = effEnemies.map((key, i) => {
         const enemy = campaign.enemies[key];
         if (!enemy)
             throw new Error(`Unknown enemy key: ${key}`);
         const inst = buildCampaignEnemyInstance(enemy, enemyOwnerId, effEnemyPlacement[i], difficulty, hpScale, effNoSpecials);
+        applyOpeningChill(inst, difficulty, openingChillState);
         unitNames[inst.instanceId] = enemy.name;
         enemyIdsByKey.set(key, [...(enemyIdsByKey.get(key) ?? []), inst.instanceId]);
         return inst;
@@ -434,11 +632,51 @@ hpScaleOverride) {
         if (!enemy)
             throw new Error(`Encounter ${encounterId}: unknown enemy key "${key}" in wave/room`);
         const inst = buildCampaignEnemyInstance(enemy, enemyOwnerId, { x: 0, y: 0 }, difficulty, hpScale, noSpec);
+        // [CHILL-v3] The AoE-freeze half of the chill applies to SPAWNS too: a
+        // wave wisp that rings the round it arrives is the same zero-counterplay
+        // ambush as a round-1 opener (owner 2026-09-03, e6: "New guys come in too
+        // fast, and a ton of them have Ring of Frost"). One visible turn before
+        // the ring, wherever the wisp comes from. Single-target freezes on spawns
+        // stay live — the every-tier rule is only about area lockouts.
+        for (const slug of inst.abilities) {
+            const def = defaultData_js_1.DEFAULT_ABILITIES.find((a) => a.slug === slug);
+            const aoeFreeze = (def?.areaRadius ?? 0) > 0 && def?.effects?.some((e) => e.type === 'apply_status' && e.statusSlug === 'frozen');
+            if (aoeFreeze)
+                inst.cooldowns[slug] = Math.max(inst.cooldowns[slug] ?? 0, 1);
+        }
         unitNames[inst.instanceId] = enemy.name;
         enemyIdsByKey.set(key, [...(enemyIdsByKey.get(key) ?? []), inst.instanceId]);
         return inst;
     });
-    const resolveWaves = (waves, roomTerrain, noSpec, where) => (waves ?? []).map((w, wi) => {
+    /** [WAVE-R1, owner 2026-09-03] A wave triggered on round 1 is not a wave —
+     *  it is a starting enemy the player was never shown. It appeared after the
+     *  first attack, was invisible on the placement page, and could not be
+     *  targeted on the player's first turn ("absolutely no chance for counter
+     *  play… very bad look for the app"). Any top-level wave with
+     *  trigger {on:'round', round:1} is folded into the starting roster: it
+     *  stands on its spawn tile from placement onward, is targetable turn one,
+     *  and counts as a STARTING unit for the opening-chill rule. Later rooms
+     *  keep their waves untouched (their spawns arrive with the room). */
+    const foldRoundOneWave = (w) => {
+        if (!(w.trigger.on === 'round' && w.trigger.round <= 1))
+            return false;
+        w.units.forEach((u, i) => {
+            const tile = w.placement[Math.min(i, w.placement.length - 1)];
+            const occupied = [...effEnemyPlacement, ...enc.playerPlacement, ...enemyUnits.map((e) => e.position)]
+                .some((t) => t.x === tile.x && t.y === tile.y);
+            if (occupied)
+                throw new Error(`Encounter ${encounterId}: round-1 wave spawn (${tile.x},${tile.y}) collides with a starting unit — round-1 waves fold into the start and need a free tile`);
+            u.position = { x: tile.x, y: tile.y };
+            applyOpeningChill(u, difficulty, openingChillState);
+            enemyUnits.push(u);
+        });
+        return true;
+    };
+    const resolveWaves = (waves, roomTerrain, noSpec, where) => 
+    // Difficulty-scoped waves (types.ts): filtered BEFORE any instance is
+    // built, so on the other difficulties the wave has no runtime footprint —
+    // no units, no pending trigger, nothing for the mercy rule to count.
+    (waves ?? []).filter((w) => !w.difficulties || w.difficulties.includes(difficulty)).map((w, wi) => {
         if (w.enemies.length === 0)
             throw new Error(`Encounter ${encounterId}: ${where} wave ${wi} has no enemies`);
         for (const pl of w.placement) {
@@ -487,6 +725,13 @@ hpScaleOverride) {
             const isLast = idx === enc.rooms.length - 1;
             if (!isLast && !(r.exitDoors?.length))
                 throw new Error(`Encounter ${encounterId}: room ${idx} needs exitDoors (not the last room)`);
+            // ⚠ THE WHOLE PARTY HAS TO FIT. Since 2026-08-31 a room ends when EVERY
+            // living party member stands on an exit door, so a room with fewer doors
+            // than party members can never be left — a silent softlock that would only
+            // show up in play. Every shipped door room had 1-2 tiles for a party of 4.
+            if (!isLast && (r.exitDoors?.length ?? 0) < enc.playerPlacement.length) {
+                throw new Error(`Encounter ${encounterId}: room ${idx} has ${r.exitDoors?.length ?? 0} exit doors for a party of ${enc.playerPlacement.length} — the whole party must fit`);
+            }
             return {
                 ...(r.terrain ? { terrain: { blocked: r.terrain.blocked ?? [], hazards: r.terrain.hazards ?? [] } } : {}),
                 units: buildSpawnGroup(r.enemies, !!r.noSpecials),
@@ -500,24 +745,33 @@ hpScaleOverride) {
         });
         if (!(room0.exitDoors?.length))
             throw new Error(`Encounter ${encounterId}: room 0 needs exitDoors`);
+        if (room0.exitDoors.length < enc.playerPlacement.length) {
+            throw new Error(`Encounter ${encounterId}: room 0 has ${room0.exitDoors.length} exit doors for a party of ${enc.playerPlacement.length} — the whole party must fit`);
+        }
         for (const d of room0.exitDoors) {
             if (!(0, boardUtils_js_1.isInBounds)(d) || terrainBlocked.some((b) => b.x === d.x && b.y === d.y)) {
                 throw new Error(`Encounter ${encounterId}: room 0 exit door (${d.x},${d.y}) is invalid`);
             }
         }
         encounterProgress = {
-            waves: resolveWaves(room0.waves, room0.terrain, effNoSpecials, 'room 0'),
+            waves: resolveWaves(room0.waves, room0.terrain, effNoSpecials, 'room 0').filter((w) => !foldRoundOneWave(w)),
             rooms: later,
             exitDoors: room0.exitDoors,
             doorMode: room0.doorMode ?? 'on_clear',
-            partyIds, roomIndex: 0,
+            partyIds, roomIndex: 0, roomEnteredRound: 0,
+            ...(placementOrder ? { placementOrder } : {}),
         };
     }
     else if (enc.waves?.length) {
-        encounterProgress = {
-            waves: resolveWaves(enc.waves, enc.terrain, effNoSpecials, 'encounter'),
-            rooms: [], exitDoors: [], doorMode: 'on_clear', partyIds, roomIndex: 0,
-        };
+        const pending = resolveWaves(enc.waves, enc.terrain, effNoSpecials, 'encounter').filter((w) => !foldRoundOneWave(w));
+        // A round-1-only wave list can fold away entirely; an empty
+        // encounterProgress would then just suppress the mercy rule for nothing.
+        if (pending.length > 0 || enc.waves.some((w) => w.difficulties && !w.difficulties.includes(difficulty))) {
+            encounterProgress = {
+                waves: pending,
+                rooms: [], exitDoors: [], doorMode: 'on_clear', partyIds, roomIndex: 0, roomEnteredRound: 0,
+            };
+        }
     }
     // Resolve the authored objective (A3): enemy keys -> instance ids, main ->
     // party slot 0; tiles validated against bounds and walls. Ally-referencing
@@ -545,9 +799,13 @@ hpScaleOverride) {
                     });
                     return { kind: 'units_dead', unitIds };
                 }
-                case 'units_at_tiles':
-                    checkTiles(w.tiles, 'objective');
-                    return { kind: 'units_at_tiles', scope: w.scope, tiles: w.tiles, ...(w.simultaneous ? { simultaneous: true } : {}) };
+                case 'units_at_tiles': {
+                    // [B4] Per-tier goal tiles, resolved HERE so the engine, the brain
+                    // and the client's highlight all see a single list.
+                    const tiles = w.tilesByDifficulty?.[difficulty] ?? w.tiles;
+                    checkTiles(tiles, 'objective');
+                    return { kind: 'units_at_tiles', scope: w.scope, tiles, ...(w.simultaneous ? { simultaneous: true } : {}) };
+                }
                 case 'ally_at_tiles': {
                     const id = allyIdsByKey.get(w.allyKey);
                     if (!id)
@@ -555,6 +813,10 @@ hpScaleOverride) {
                     checkTiles(w.tiles, 'objective');
                     return { kind: 'ally_at_tiles', unitIds: [id], tiles: w.tiles };
                 }
+                case 'round_reached':
+                    // Resolved to a plain number here, so nothing downstream — engine,
+                    // client, win checker — ever knows this was per-difficulty.
+                    return { kind: 'round_reached', round: w.roundByDifficulty?.[difficulty] ?? w.round };
                 default:
                     return w;
             }
@@ -566,13 +828,26 @@ hpScaleOverride) {
                     throw new Error(`Encounter ${encounterId}: objective names unknown ally "${l.allyKey}"`);
                 return { kind: 'ally_dead', unitIds: [id] };
             }
+            if (l.kind === 'round_reached') {
+                return { kind: 'round_reached', round: l.roundByDifficulty?.[difficulty] ?? l.round };
+            }
             return l;
         });
+        // [OBJ-0902] Objective text must be PRECISE in game (owner: "IN GAME IT
+        // MUST BE PRECISE" — flavor lives in preText, the banner states mechanics).
+        // '{rounds}' resolves to the encounter's round condition at THIS
+        // difficulty — the win-side clock (a survive) if there is one, else the
+        // loss-side deadline — so "Survive {rounds} rounds" is always the number
+        // the engine will actually enforce.
+        const winRound = win.find((w) => w.kind === 'round_reached');
+        const lossRound = loss.find((l) => l.kind === 'round_reached');
+        const rounds = winRound?.round ?? lossRound?.round;
+        const text = rounds != null ? spec.text.replace(/\{rounds\}/g, String(rounds)) : spec.text;
         objective = {
             partyId: humanId, enemyId: enemyOwnerId,
             mainId: playerUnits[0].instanceId,
             ...(allyIds.length ? { allyIds } : {}),
-            text: spec.text, win, loss,
+            text, win, loss,
         };
     }
     else if (encounterProgress || allyUnits.length > 0 || enc.goals?.length) {
@@ -584,7 +859,10 @@ hpScaleOverride) {
             partyId: humanId, enemyId: enemyOwnerId,
             mainId: playerUnits[0].instanceId,
             ...(allyIds.length ? { allyIds } : {}),
-            text: 'Defeat every enemy', win: [{ kind: 'all_enemies_dead' }], loss: [],
+            // [OBJ-0902] Precise default: name the room count when there are rooms,
+            // so room one and room three read the same objective the same way.
+            text: (enc.rooms?.length ?? 0) > 0 ? 'Kill every enemy, room by room' : 'Kill every enemy',
+            win: [{ kind: 'all_enemies_dead' }], loss: [],
         };
     }
     // E0: the L10 "second charge" perk replaced the old cooldown-7 override —
@@ -617,5 +895,39 @@ hpScaleOverride) {
     const campaignAbilities = campaign.abilities && Object.keys(campaign.abilities).length > 0
         ? campaign.abilities : null;
     return { state, unitNames, cooldownOverrides, campaignAbilities, ...(effTerrainSpec?.theme ? { theme: effTerrainSpec.theme } : {}) };
+}
+/**
+ * [Owner 12-04] The party level on ARRIVAL at `nodeId`, as the `levelup`
+ * stops give it — the stops are the only source of the run level. On a
+ * levelup node this is the level BEFORE that stop. Walks every path from the
+ * start; if paths disagree the highest wins (the level-parity test keeps them
+ * equal). Used to repair runs saved under older stop layouts. undefined for
+ * an unknown node.
+ */
+function stopLevelAtNode(campaign, nodeId) {
+    let found;
+    const seen = new Set();
+    const go = (id, level) => {
+        const key = `${id}@${level}`;
+        if (seen.has(key))
+            return;
+        seen.add(key);
+        const n = campaign.nodes[id];
+        if (!n)
+            return;
+        if (id === nodeId)
+            found = Math.max(found ?? 0, level);
+        if (n.kind === 'levelup')
+            return go(n.next, n.level);
+        if (n.kind === 'choice') {
+            for (const ch of n.choices)
+                go(ch.next, level);
+            return;
+        }
+        if (n.kind !== 'end')
+            go(n.next, level);
+    };
+    go(campaign.startNode, 1);
+    return found;
 }
 //# sourceMappingURL=runtime.js.map

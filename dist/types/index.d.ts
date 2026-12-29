@@ -34,6 +34,13 @@ export interface DamageEffect {
     formula: 'flat';
     value: number;
     healthThreshold?: number;
+    /** [Gate 1] Campaign-only execute floor: the effective threshold becomes
+     *  max(healthThreshold, healthThresholdPercent x target.maxHealth). A FLAT
+     *  execute threshold anti-scales against campaign HP — Kill Shot's 22 is
+     *  44% of an arena pool but 29% at hpScale 1.5 — so above the anchor it
+     *  gains a percentage floor. Absent in arena, where the flat number is the
+     *  balanced one. */
+    healthThresholdPercent?: number;
 }
 export interface HealEffect {
     type: 'heal';
@@ -89,6 +96,9 @@ export interface MoveSelfEffect {
 }
 export interface ModifyCooldownEffect {
     type: 'modify_cooldown';
+    /** A specific ability slug, or `'*'` for EVERY ability the target has except
+     *  its basic attack (`abilities[0]`) — "your specials are set back", whatever
+     *  class you are. Built for the Sealed Deep's choir (2026-09-01). */
     abilitySlug: string;
     delta: number;
 }
@@ -161,13 +171,18 @@ export interface UnitDefinition {
     passives: string[];
     specialOptions: string[];
     passiveOptions: PassiveOption[];
-    unlockLevel: number;
     assetKey: string;
     isActive: boolean;
 }
 export interface UnitCustomization {
     specialSlug: string;
     passiveSlug: string | null;
+    /** COSMETIC ONLY (Phase B, SKIN_SELECTION_PLAN.md): which skin set this unit
+     *  wears. The server stores and echoes it and NEVER interprets it — no stat,
+     *  ability or balance surface reads this field. It exists so an OPPONENT can
+     *  see the skin you picked; before it, a skin was local-only and every
+     *  opponent saw Set 1. Absent means the default set. */
+    skinSetNum?: number;
 }
 export interface Team {
     id: UUID;

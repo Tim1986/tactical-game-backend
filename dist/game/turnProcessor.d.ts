@@ -3,7 +3,10 @@ import { AbilityDefinition } from '../types/index.js';
 export declare class TurnValidationError extends Error {
     constructor(message: string);
 }
-/** Round 1 = turns 1–8, round 2 = turns 9–16, etc. (dead-unit skips still count). */
+/** LEGACY ONLY — matches created before the initiative system, which have no
+ *  order to lap. Live matches count a round as one wrap of the initiative
+ *  order (see the note at the round-2 transition); do not reintroduce this
+ *  derivation there, because a dead slot no longer consumes a turn number. */
 export declare function roundFromTurn(turnNumber: number): number;
 export declare function processTurn(state: MatchState, submittedActions: TurnAction[], submittingPlayerId: string, playerOneId: string, playerTwoId: string, abilityMap: Map<string, AbilityDefinition>): TurnResult;
 /** Open a turn: establish the acting unit + run start-of-turn effects ONCE.

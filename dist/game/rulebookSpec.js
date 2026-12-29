@@ -24,10 +24,15 @@ const winCondition_js_1 = require("./winCondition.js");
 const boardUtils_js_1 = require("./boardUtils.js");
 const geometry_js_1 = require("../ai/geometry.js");
 const initialState_js_1 = require("./initialState.js");
+const teamLoadout_js_1 = require("./teamLoadout.js");
+const gameData_js_1 = require("../config/gameData.js");
 const runtime_js_1 = require("../campaigns/runtime.js");
+const sealeddeep_js_1 = require("../campaigns/sealeddeep.js");
+const abilityOverrides_js_1 = require("./abilityOverrides.js");
 const abilityExecutor_js_3 = require("./abilityExecutor.js");
 const defaultData_js_1 = require("../ai/defaultData.js");
 const boardUtils_js_2 = require("./boardUtils.js");
+const encounterFlow_js_1 = require("./encounterFlow.js");
 // defaultData's UnitDefinition is the slim AI-facing shape; buildUnitInstance
 // wants the full one. The fields it reads all exist on both.
 const defOf = (slug) => defaultData_js_1.DEFAULT_UNITS[slug];
@@ -154,6 +159,35 @@ exports.RULE_CHECKS = [
         },
     },
     {
+        rule: 'TRN-2', name: 'round 1: an all-frozen player is auto-skipped inside the previous submit',
+        run: () => {
+            // P2's whole side is frozen before round 1 begins. P1 commits normally;
+            // the engine must skip P2's commit turns automatically — activePlayerId
+            // returns to P1 after every P1 submit, P2 never receives a turn, and the
+            // frozen units still land in the initiative order with ticked durations
+            // (TRN-6: the skipped turn is not free).
+            let state = mkRound1State();
+            for (const u of state.units) {
+                if (u.ownerPlayerId === P2)
+                    u.statusEffects.push({ slug: 'frozen', turnsRemaining: 9, stacks: 1, sourceUnitInstanceId: u.instanceId });
+            }
+            let skips = 0;
+            for (let i = 0; i < 4; i++) {
+                assert(state.activePlayerId === P1, `P1 must hold every round-1 commit turn (iteration ${i})`);
+                const committed = new Set(state.initiative.order);
+                const unit = state.units.find((u) => u.ownerPlayerId === P1 && !committed.has(u.instanceId));
+                const r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'MOVE', unitInstanceId: unit.instanceId, destination: unit.position }, { type: 'END_TURN' }], P1, P1, P2, new Map());
+                skips += r.events.filter((e) => e.type === 'TURN_SKIPPED').length;
+                state = r.updatedState;
+            }
+            assert(skips >= 4, `every P2 commit must appear as a TURN_SKIPPED event (saw ${skips})`);
+            assert(!state.initiative.isRound1, 'round 1 must complete without P2 ever acting');
+            assert(state.initiative.order.length === 8, 'all 8 units (4 frozen) must be in the final order');
+            const p2Frozen = state.units.filter((u) => u.ownerPlayerId === P2);
+            assert(p2Frozen.every((u) => u.statusEffects.some((se) => se.slug === 'frozen' && se.turnsRemaining < 9)), 'skipped frozen units must have TICKED durations — the skip is not free');
+        },
+    },
+    {
         rule: 'TRN-3', name: 'after round 1 the order interleaves first player at 1,3,5,7 and stays fixed',
         run: () => {
             let state = mkRound1State();
@@ -191,15 +225,21 @@ exports.RULE_CHECKS = [
         },
     },
     {
-        rule: 'TRN-5', name: 'dead units are skipped in the initiative order',
+        rule: 'TRN-5', name: 'a dead unit has NO turn: silently passed over, costing no turn number and no log line',
         run: () => {
             const a = mkUnit(P1, 1, 1);
             const dead = mkUnit(P2, 2, 1, { isAlive: false, currentHealth: 0 });
             const c = mkUnit(P1, 3, 1);
             const d = mkUnit(P2, 4, 1);
             const state = mkInitiativeState([a, dead, c, d], [a.instanceId, dead.instanceId, c.instanceId, d.instanceId]);
+            const before = state.turnNumber;
             const r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'END_TURN' }], P1, P1, P2, new Map());
             assert(r.updatedState.initiative.activeUnitId === c.instanceId, 'dead unit slot must be skipped');
+            // Owner ruling 2026-08-28. The dead slot used to emit TURN_SKIPPED and
+            // consume a turn number; by late game, and in campaigns where whole waves
+            // lie dead, the log was mostly "defeated, turn skipped".
+            assert(!r.events.some((e) => e.type === 'TURN_SKIPPED' && e.sourceUnitInstanceId === dead.instanceId), 'a dead unit must produce NO combat-log entry');
+            assert(r.updatedState.turnNumber === before + 1, 'passing over a dead unit must cost no turn number — only the acting unit advances it');
         },
     },
     {
@@ -341,6 +381,25 @@ exports.RULE_CHECKS = [
     },
     // ── DGE ────────────────────────────────────────────────────────────────────
     {
+        rule: 'DGE-1', name: 'the stated AC range 8-12 matches the actual roster',
+        run: () => {
+            // DGE-1 tells the player "Each unit has an Armor Class (AC) between 8 and
+            // 12". That is a claim about the CHASSIS TABLE, not about engine
+            // behaviour, and until 2026-08-23 nothing checked it — the rule text
+            // could quietly become a lie the next time a class was tuned.
+            //
+            // This is not hypothetical. The unit-info pip scale carried the same kind
+            // of hardcoded bound (AC_MIN 13 / AC_MAX 17, left over from an older stat
+            // table) and rotted silently: every class in the game displayed a single
+            // armour pip because the real range had moved entirely below the constant.
+            // A number shown to players must be derived from the data or asserted
+            // against it. This asserts.
+            const acs = Object.values(defaultData_js_1.DEFAULT_UNITS).map((d) => d.armorClass);
+            const lo = Math.min(...acs), hi = Math.max(...acs);
+            assert(lo === 8 && hi === 12, `DGE-1 says AC runs 8-12 but the roster spans ${lo}-${hi} — update the rule TEXT and any UI that hardcodes the range (see src/components/statPips.ts in mobile)`);
+        },
+    },
+    {
         rule: 'DGE-1', name: 'AC-based hit chance: d20+5 vs AC; each attack rolls fresh',
         run: () => {
             // AC 6 → 0% dodge: must always hit
@@ -439,6 +498,62 @@ exports.RULE_CHECKS = [
                 ],
             }), caster, t);
             assert(t.currentHealth === 100 && !has(t, 'rooted') && !has(t, 'shielded'), 'a status on an absorbed damaging hit must be negated with it (no damage, no root, shield spent)');
+            // ⚠ THE ATTACK MUST LAND FIRST (owner ruling 2026-08-28). A shielded unit
+            // dodges like any other, so a MISS never touches the shield. Before this,
+            // the shield resolved ahead of the roll — which made any attack on a
+            // shielded unit functionally unblockable and let a player strip a Warded
+            // target with their cheapest attack at no risk.
+            // armorClass 26 = 100% dodge, so this is deterministic, not a 70% flake.
+            const dodgy = mkUnit(P2, 2, 1, {
+                armorClass: 26,
+                statusEffects: [{ slug: 'shielded', turnsRemaining: 99, stacks: 1, sourceUnitInstanceId: 'x' }],
+            });
+            const evMiss = cast(mkAbility({}), caster, dodgy);
+            assert(has(dodgy, 'shielded'), 'a DODGED attack must leave the shield standing');
+            assert(dodgy.currentHealth === 100, 'a dodged attack deals no damage');
+            assert(evMiss.some((e) => e.type === 'DODGED'), 'the dodge must be reported as a dodge, not an absorption');
+            assert(!evMiss.some((e) => e.type === 'SHIELD_ABSORBED'), 'a dodged attack must not spend the shield');
+        },
+    },
+    {
+        rule: 'DGE-7', name: 'luck scores each roll by how unlikely it was, cancels between the sides, and never feeds back',
+        run: () => {
+            // 100% dodge and 0% dodge give deterministic outcomes, so the two ends of
+            // the formula can be checked without touching Math.random.
+            const caster = mkUnit(P1, 1, 1);
+            const near = (a, b) => Math.abs(a - b) < 1e-9;
+            // A CERTAIN miss (dodge 1.0): the attacker forfeits the 0% it was owed,
+            // so nothing is lost — expected and actual agree exactly.
+            const dodger = mkUnit(P2, 2, 1, { armorClass: 26 });
+            const s1 = mkLegacyState([caster, dodger]);
+            (0, abilityExecutor_js_1.executeAbility)({ state: s1, caster, targetPosition: dodger.position, ability: mkAbility({}), events: [] });
+            assert(near(s1.luck?.[P1] ?? 0, 0), 'a miss that was certain to miss costs the attacker nothing');
+            assert(near(s1.luck?.[P2] ?? 0, 0), 'and gains the target nothing');
+            // Dodge 30% (AC 12): a landed hit is worth exactly the 0.30 it beat.
+            const ac12 = mkUnit(P2, 2, 1, { armorClass: 12 });
+            const s2 = mkLegacyState([caster, ac12]);
+            const realRandom = Math.random;
+            Math.random = () => 0.999; // above the miss chance -> hit
+            try {
+                (0, abilityExecutor_js_1.executeAbility)({ state: s2, caster, targetPosition: ac12.position, ability: mkAbility({}), events: [] });
+            }
+            finally {
+                Math.random = realRandom;
+            }
+            assert(near(s2.luck?.[P1] ?? 0, (0, abilityExecutor_js_1.missChanceOf)(12)), 'a hit is worth the dodge chance it beat');
+            assert(near((s2.luck?.[P1] ?? 0) + (s2.luck?.[P2] ?? 0), 0), 'the two sides must always cancel');
+            assert(s2.luckRolls === 1, 'the roll count must track the rolls scored');
+            // No roll, no luck: an unblockable hit involves no chance at all.
+            const s3 = mkLegacyState([caster, mkUnit(P2, 2, 1, { armorClass: 12 })]);
+            (0, abilityExecutor_js_1.executeAbility)({ state: s3, caster, targetPosition: { x: 2, y: 1 },
+                ability: mkAbility({ isUnblockable: true }), events: [] });
+            assert(s3.luck === undefined, 'an unblockable attack rolls nothing and scores nothing');
+            // A record, not a correction: a lopsided score must not alter an outcome.
+            const loaded = mkLegacyState([caster, mkUnit(P2, 2, 1, { armorClass: 26 })]);
+            loaded.luck = { [P1]: -99, [P2]: 99 };
+            const evLoaded = [];
+            (0, abilityExecutor_js_1.executeAbility)({ state: loaded, caster, targetPosition: { x: 2, y: 1 }, ability: mkAbility({}), events: evLoaded });
+            assert(evLoaded.some((e) => e.type === 'DODGED'), 'a 100% dodge must still dodge no matter how unlucky the attacker has been — luck never smooths');
         },
     },
     {
@@ -497,6 +612,17 @@ exports.RULE_CHECKS = [
                 { type: 'END_TURN' },
             ], P1, P1, P2, map);
             assert(ok.updatedState.units[1].currentHealth === 90, 'orthogonal neighbor must be in range 1');
+            // Line abilities are the exception: range runs in TILES along the ray
+            // (Chebyshev), so a diagonal aim at full printed range is legal where
+            // Manhattan counting would reject it.
+            const shooter = mkUnit(P1, 1, 1, { abilities: ['test_line'] });
+            const farDiag = mkUnit(P2, 4, 4); // chebyshev 3, manhattan 6
+            const lineMap = new Map([['test_line', mkAbility({ slug: 'test_line', targetingType: 'line', range: 3, isUnblockable: true })]]);
+            const lr = (0, turnProcessor_js_1.processTurn)(mkLegacyState([shooter, farDiag]), [
+                { type: 'USE_ABILITY', unitInstanceId: shooter.instanceId, abilitySlug: 'test_line', target: farDiag.position },
+                { type: 'END_TURN' },
+            ], P1, P1, P2, lineMap);
+            assert(lr.updatedState.units[1].currentHealth === 90, 'diagonal line target at chebyshev range must be legal and hit');
         },
     },
     {
@@ -567,6 +693,41 @@ exports.RULE_CHECKS = [
             const low = mkUnit(P2, 2, 1, { currentHealth: 15 });
             cast(exec, caster, low);
             assert(low.currentHealth === 0 && !low.isAlive, 'execute must kill at/below the threshold');
+            // The window is TARGET LEGALITY, not just a fizzle: processTurn must
+            // refuse the cast so the once-per-battle special is never spent for
+            // nothing (owner 2026-08-28). The executor guard above stays as a
+            // backstop; this is the gate the player actually meets.
+            const exSlug = 'spec_execute';
+            const exAb = mkAbility({ slug: exSlug, range: 1, isUnblockable: true,
+                effects: [{ type: 'damage', formula: 'flat', value: 99, healthThreshold: 15 }] });
+            const amap = new Map([[exSlug, exAb]]);
+            const shooter = mkUnit(P1, 1, 1, { abilities: [exSlug], cooldowns: { [exSlug]: 0 } });
+            const tooHealthy = mkUnit(P2, 2, 1, { currentHealth: 16, maxHealth: 40 });
+            assertThrows(() => (0, turnProcessor_js_1.processTurn)(mkLegacyState([shooter, tooHealthy]), [
+                { type: 'USE_ABILITY', unitInstanceId: shooter.instanceId, abilitySlug: exSlug, target: tooHealthy.position },
+                { type: 'END_TURN' }
+            ], P1, P1, P2, amap), 'execute threshold', 'an execute must be REFUSED against a target above the window');
+            // In the window it is a legal cast.
+            const killable = mkUnit(P2, 2, 1, { currentHealth: 15, maxHealth: 40 });
+            const okShooter = mkUnit(P1, 1, 1, { abilities: [exSlug], cooldowns: { [exSlug]: 0 } });
+            const okRes = (0, turnProcessor_js_1.processTurn)(mkLegacyState([okShooter, killable]), [
+                { type: 'USE_ABILITY', unitInstanceId: okShooter.instanceId, abilitySlug: exSlug, target: killable.position },
+                { type: 'END_TURN' }
+            ], P1, P1, P2, amap);
+            assert(!okRes.updatedState.units.find((u) => u.instanceId === killable.instanceId).isAlive, 'an execute inside the window must still be legal and lethal');
+            // CAMPAIGN L6+: the 25%-of-max floor widens the window, so a target the
+            // flat number would reject is legal when it is under a quarter of a big
+            // pool (100 max, 24 current: above the flat 15, below the 25 floor).
+            const pctAb = mkAbility({ slug: 'spec_execute_pct', range: 1, isUnblockable: true,
+                effects: [{ type: 'damage', formula: 'flat', value: 99, healthThreshold: 15, healthThresholdPercent: 0.25 }] });
+            const pctMap = new Map([['spec_execute_pct', pctAb]]);
+            const bigTarget = mkUnit(P2, 2, 1, { currentHealth: 24, maxHealth: 100 });
+            const pctShooter = mkUnit(P1, 1, 1, { abilities: ['spec_execute_pct'], cooldowns: { spec_execute_pct: 0 } });
+            const pctRes = (0, turnProcessor_js_1.processTurn)(mkLegacyState([pctShooter, bigTarget]), [
+                { type: 'USE_ABILITY', unitInstanceId: pctShooter.instanceId, abilitySlug: 'spec_execute_pct', target: bigTarget.position },
+                { type: 'END_TURN' }
+            ], P1, P1, P2, pctMap);
+            assert(!pctRes.updatedState.units.find((u) => u.instanceId === bigTarget.instanceId).isAlive, 'the campaign 25% floor must widen the execute window, not narrow it');
         },
     },
     {
@@ -583,6 +744,22 @@ exports.RULE_CHECKS = [
             dp = mkUnit(P2, 4, 4);
             cast(pushAb, diagPusher, dp, [diagPusher, dp], { x: 4, y: 7 });
             assert(dp.position.x === 4 && dp.position.y === 7, `caster's chosen cardinal must be honoured (got ${dp.position.x},${dp.position.y})`);
+        },
+    },
+    {
+        rule: 'ABL-16', name: 'a cooldown-setback hits every special but never the basic, and never goes below zero',
+        run: () => {
+            const singer = mkUnit(P1, 1, 1);
+            const t = mkUnit(P2, 2, 1, { abilities: ['test_hit', 'spec_a', 'spec_b'], cooldowns: { test_hit: 0, spec_a: 0, spec_b: 3 } });
+            const song = mkAbility({ slug: 'test_song', isUnblockable: true, effects: [{ type: 'modify_cooldown', abilitySlug: '*', delta: 2 }] });
+            cast(song, singer, t, [singer, t]);
+            assert(t.cooldowns.test_hit === 0, 'the basic attack is never set back');
+            assert(t.cooldowns.spec_a === 2, 'a ready special becomes unready for the stated turns');
+            assert(t.cooldowns.spec_b === 5, 'a special already cooling is set back further');
+            const t2 = mkUnit(P2, 2, 1, { abilities: ['test_hit', 'spec_a'], cooldowns: { test_hit: 0, spec_a: 1 } });
+            const hasten = mkAbility({ slug: 'test_hasten', isUnblockable: true, effects: [{ type: 'modify_cooldown', abilitySlug: '*', delta: -3 }] });
+            cast(hasten, singer, t2, [singer, t2]);
+            assert(t2.cooldowns.spec_a === 0, 'a cooldown never drops below zero');
         },
     },
     {
@@ -645,7 +822,7 @@ exports.RULE_CHECKS = [
         },
     },
     {
-        rule: 'ABL-8', name: 'AOE shape: default blasts include diagonals; orthogonal blasts never do (parity sweep over all real AOE abilities)',
+        rule: 'ABL-8', name: 'AOE shape: blasts include diagonals; every arena AoE is a ring (parity sweep over all real AOE abilities)',
         run: () => {
             // Generic behavior: orthogonal hits the cardinal neighbor, never the diagonal.
             const orthoAb = mkAbility({ slug: 'test_ortho', targetingType: 'aoe', range: 0, areaRadius: 1, areaShape: 'orthogonal', isUnblockable: true });
@@ -662,10 +839,11 @@ exports.RULE_CHECKS = [
             const ev2 = cast(chebAb, c2, c2, [c2, card2, diag2]);
             assert(ev2.some((e) => e.targetUnitInstanceId === card2.instanceId), 'default (chebyshev) AOE must hit the cardinal neighbor');
             assert(ev2.some((e) => e.targetUnitInstanceId === diag2.instanceId), 'default (chebyshev) AOE must hit the diagonal neighbor');
-            // Data-level guard: the two orthogonal-by-design abilities must stay orthogonal.
-            for (const slug of ['whirlwind', 'shockwave']) {
-                const def = defaultData_js_1.DEFAULT_ABILITIES.find((a) => a.slug === slug);
-                assert(def?.areaShape === 'orthogonal', `${slug} must have areaShape 'orthogonal' in game data`);
+            // Data-level guard: EVERY arena AoE is a ring (owner ruling 2026-08-22 —
+            // Whirlwind and Ground Slam joined the rings; 'orthogonal' and default
+            // chebyshev survive in the engine only for campaign enemy content).
+            for (const def of defaultData_js_1.DEFAULT_ABILITIES.filter((a) => a.targetingType === 'aoe')) {
+                assert(def.areaShape === 'ring', `${def.slug} must have areaShape 'ring' — every arena AoE is a ring`);
             }
             // PARITY SWEEP: for EVERY real AOE ability, the engine's resolved hit set
             // must match the shared isInAoe predicate — this is the guard against the
@@ -685,6 +863,43 @@ exports.RULE_CHECKS = [
                     assert(predicted === actual, `${def.slug}: engine hit=${actual} but isInAoe predicts ${predicted} for enemy at (${pos.x},${pos.y})`);
                 }
             }
+        },
+    },
+    {
+        rule: 'ABL-15', name: 'single-target attacks are enemies-only; heals are allies-only',
+        run: () => {
+            // Owner report 2026-08-23: the Ranger could aim its Arrow at a teammate.
+            // Nothing checked ownership — not the engine, not the targeting UI — so
+            // "valid target" meant "any unit in range with line of sight".
+            // Layout matters: an ally on the line between caster and enemy blocks
+            // LOS, so the ally sits OFF the caster->enemy row.
+            const caster = mkUnit(P1, 1, 1, { abilities: ['test_hit', 'test_heal'], cooldowns: { test_hit: 0, test_heal: 0 } });
+            const ally = mkUnit(P1, 1, 2);
+            const enemy = mkUnit(P2, 3, 1);
+            const abilityMap = new Map([
+                ['test_hit', mkAbility({ isUnblockable: true })],
+                ['test_heal', mkAbility({ isUnblockable: true, effects: [{ type: 'heal', formula: 'flat', value: 5 }] })],
+            ]);
+            const state = mkInitiativeState([caster, ally, enemy], [caster.instanceId, enemy.instanceId, ally.instanceId]);
+            assertThrows(() => (0, turnProcessor_js_1.processTurn)(state, [
+                { type: 'USE_ABILITY', unitInstanceId: caster.instanceId, abilitySlug: 'test_hit', target: ally.position },
+                { type: 'END_TURN' },
+            ], P1, P1, P2, abilityMap), 'enemies', 'a harmful single-target ability must not be aimable at an ally');
+            assertThrows(() => (0, turnProcessor_js_1.processTurn)(state, [
+                { type: 'USE_ABILITY', unitInstanceId: caster.instanceId, abilitySlug: 'test_hit', target: caster.position },
+                { type: 'END_TURN' },
+            ], P1, P1, P2, abilityMap), 'enemies', 'a harmful single-target ability must not be aimable at YOURSELF');
+            // The enemy remains a legal target — the rule narrows aiming, not the ability.
+            const ok = (0, turnProcessor_js_1.processTurn)(state, [
+                { type: 'USE_ABILITY', unitInstanceId: caster.instanceId, abilitySlug: 'test_hit', target: enemy.position },
+                { type: 'END_TURN' },
+            ], P1, P1, P2, abilityMap);
+            assert(ok.success, 'an enemy must still be a legal single-target');
+            // And the mirror: a heal may not be aimed at the other team.
+            assertThrows(() => (0, turnProcessor_js_1.processTurn)(state, [
+                { type: 'USE_ABILITY', unitInstanceId: caster.instanceId, abilitySlug: 'test_heal', target: enemy.position },
+                { type: 'END_TURN' },
+            ], P1, P1, P2, abilityMap), 'own units', 'a beneficial single-target ability must not be aimable at an enemy');
         },
     },
     {
@@ -789,6 +1004,9 @@ exports.RULE_CHECKS = [
             const anchored = mkUnit(P1, 5, 5, { passives: ['immovable'] });
             castAt(leap, anchored, { x: 5, y: 3 }, [anchored]);
             assert(anchored.position.y === 3, 'Anchor must not prevent a unit leaping under its own power');
+            const stalwart = mkUnit(P1, 5, 5, { passives: ['stalwart'] });
+            castAt(leap, stalwart, { x: 5, y: 3 }, [stalwart]);
+            assert(stalwart.position.y === 3, 'Stalwart must not prevent a unit leaping under its own power');
         },
     },
     // ── STA ────────────────────────────────────────────────────────────────────
@@ -827,6 +1045,30 @@ exports.RULE_CHECKS = [
             const ev = [];
             (0, abilityExecutor_js_2.applyStartOfTurnStatusDamage)(dying, ev);
             assert(!dying.isAlive && ev.some((e) => e.type === 'UNIT_DIED'), 'a unit can die to its own burn before acting');
+        },
+    },
+    {
+        rule: 'STA-2', name: 'round 1: burn ticks only on the committed unit, once (an undone tentative pick never burns)',
+        run: () => {
+            // A tentative move of the burning unit that the player undoes never reaches
+            // the engine; the turn that IS submitted commits a different unit. The
+            // burning unit must be untouched by that turn, then burn exactly once when
+            // it is itself committed.
+            let state = mkRound1State();
+            const mine = state.units.filter((u) => u.ownerPlayerId === P1);
+            const burner = mine[0], other = mine[1];
+            burner.statusEffects.push({ slug: 'burning', turnsRemaining: 3, stacks: 1, sourceUnitInstanceId: 'x' });
+            const hp0 = burner.currentHealth;
+            let r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'MOVE', unitInstanceId: other.instanceId, destination: other.position }, { type: 'END_TURN' }], P1, P1, P2, new Map());
+            assert(r.updatedState.units.find((u) => u.instanceId === burner.instanceId).currentHealth === hp0, 'an uncommitted burning unit must not burn');
+            state = r.updatedState;
+            const foe = state.units.find((u) => u.ownerPlayerId === P2 && !state.initiative.order.includes(u.instanceId));
+            r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'MOVE', unitInstanceId: foe.instanceId, destination: foe.position }, { type: 'END_TURN' }], P2, P1, P2, new Map());
+            state = r.updatedState;
+            const b = state.units.find((u) => u.instanceId === burner.instanceId);
+            r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'MOVE', unitInstanceId: b.instanceId, destination: b.position }, { type: 'END_TURN' }], P1, P1, P2, new Map());
+            const after = r.updatedState.units.find((u) => u.instanceId === burner.instanceId);
+            assert(after.currentHealth === hp0 - 7, `committing the burning unit must burn it exactly once (got ${hp0 - after.currentHealth})`);
         },
     },
     {
@@ -931,13 +1173,20 @@ exports.RULE_CHECKS = [
     {
         rule: 'PAS-4', name: 'Thorns deals 3 to adjacent attackers whose hit lands; never to ranged, allies, or missed hits',
         run: () => {
-            const mkThorns = (x, y) => mkUnit(P2, x, y, { passives: ['thorns'] });
+            // mkUnit defaults to definitionSlug 'fighter', and Fighter's Thorns is 5
+            // (THORNS_DAMAGE_BY_CLASS) — so spell the class out in both directions.
+            const mkThorns = (x, y, slug = 'barbarian') => mkUnit(P2, x, y, { passives: ['thorns'], definitionSlug: slug });
             const hit = mkAbility({ isUnblockable: true }); // 10 damage
-            // adjacent attacker takes 3 back
+            // adjacent attacker takes the base 3 back off a non-Fighter
             let attacker = mkUnit(P1, 3, 2);
             let thorny = mkThorns(3, 3);
             const ev = cast(hit, attacker, thorny, [attacker, thorny]);
             assert(attacker.currentHealth === attacker.maxHealth - 3, 'adjacent attacker must take 3 thorns damage');
+            // ...and 5 off a Fighter (per-class override, shipped 2026-08-22)
+            const fAtk = mkUnit(P1, 3, 2);
+            const fThorny = mkThorns(3, 3, 'fighter');
+            cast(hit, fAtk, fThorny, [fAtk, fThorny]);
+            assert(fAtk.currentHealth === fAtk.maxHealth - 5, "Fighter's thorns must deal 5");
             assert(ev.some((e) => e.message === 'Thorns'), 'thorns retaliation must be a visible event');
             // ranged (non-adjacent) attacker is safe
             attacker = mkUnit(P1, 3, 0);
@@ -949,6 +1198,15 @@ exports.RULE_CHECKS = [
             thorny = mkThorns(3, 3);
             cast(hit, attacker, thorny, [attacker, thorny]);
             assert(attacker.currentHealth === attacker.maxHealth, 'diagonal attacker must not take thorns damage');
+            // ring blast from a diagonal: HITS the thorny unit but never triggers
+            // thorns (owner ruling 2026-08-22 — Thorns is reach, reach is adjacent).
+            // Possible since Whirlwind/Ground Slam became rings.
+            const ringer = mkUnit(P1, 2, 2);
+            thorny = mkThorns(3, 3);
+            const ringAb = mkAbility({ slug: 'test_ring', targetingType: 'aoe', range: 0, areaRadius: 1, areaShape: 'ring', isUnblockable: true });
+            const rev = cast(ringAb, ringer, ringer, [ringer, thorny]);
+            assert(rev.some((e) => e.targetUnitInstanceId === thorny.instanceId), 'ring from diagonal must hit the thorny unit');
+            assert(ringer.currentHealth === ringer.maxHealth, 'a ring hit from a diagonal tile must NOT trigger thorns');
             // a dodged hit deals no thorns (shielded absorb: no damage landed either)
             attacker = mkUnit(P1, 3, 2);
             thorny = mkThorns(3, 3);
@@ -1064,6 +1322,16 @@ exports.RULE_CHECKS = [
     {
         rule: 'PAS-9', name: 'Channeler deals +2 with abilities only on a turn the caster did not move',
         run: () => {
+            // Roster guard, mirroring PAS-1: the rule text says "Offered to the
+            // Wizard", which is a claim about the DATA. Unasserted numbers and
+            // roster claims in player-facing text rot silently — see the DGE-1 AC-range
+            // check for what that looks like when it happens.
+            {
+                const offering = Object.entries(defaultData_js_1.DEFAULT_UNITS)
+                    .filter(([, d]) => d.passiveOptions.some((x) => x.slug === 'channeler'))
+                    .map(([sl]) => sl);
+                assert(offering.length === 1 && offering[0] === 'wizard', `PAS-9 says Channeler is offered to the Wizard, but the roster offers it to: ${offering.join(', ') || 'nobody'}`);
+            }
             const still = mkUnit(P1, 3, 2, { passives: ['channeler'], hasMovedThisTurn: false });
             let t = mkUnit(P2, 3, 3);
             cast(mkAbility({ isUnblockable: true }), still, t, [still, t]);
@@ -1077,6 +1345,16 @@ exports.RULE_CHECKS = [
     {
         rule: 'PAS-10', name: 'Siphon heals the caster 1 when its ability damages an enemy, capped at max',
         run: () => {
+            // Roster guard, mirroring PAS-1: the rule text says "Offered to the
+            // Warlock", which is a claim about the DATA. Unasserted numbers and
+            // roster claims in player-facing text rot silently — see the DGE-1 AC-range
+            // check for what that looks like when it happens.
+            {
+                const offering = Object.entries(defaultData_js_1.DEFAULT_UNITS)
+                    .filter(([, d]) => d.passiveOptions.some((x) => x.slug === 'siphon'))
+                    .map(([sl]) => sl);
+                assert(offering.length === 1 && offering[0] === 'warlock', `PAS-10 says Siphon is offered to the Warlock, but the roster offers it to: ${offering.join(', ') || 'nobody'}`);
+            }
             const siph = mkUnit(P1, 3, 2, { passives: ['siphon'] });
             siph.currentHealth = 50;
             const t = mkUnit(P2, 3, 3);
@@ -1087,6 +1365,12 @@ exports.RULE_CHECKS = [
             const t2 = mkUnit(P2, 3, 3);
             cast(mkAbility({ isUnblockable: true }), full, t2, [full, t2]);
             assert(full.currentHealth === full.maxHealth, 'siphon must not heal above maximum');
+            // Ruling 2026-12-04: Essence Drain (lifesteal) is ability damage too, so Siphon procs on it.
+            const drainer = mkUnit(P1, 3, 2, { passives: ['siphon'] });
+            drainer.currentHealth = 50;
+            const t3 = mkUnit(P2, 3, 3);
+            cast(mkAbility({ isUnblockable: true, effects: [{ type: 'lifesteal', formula: 'flat', value: 10, healValue: 8 }] }), drainer, t3, [drainer, t3]);
+            assert(drainer.currentHealth === 50 + 8 + 1, 'siphon must heal 1 on top of lifesteal healing');
         },
     },
     // ── GFT (campaign Deep Gifts + Second Charge, E0) ─────────────────────────
@@ -1116,7 +1400,7 @@ exports.RULE_CHECKS = [
         },
     },
     {
-        rule: 'GFT-2', name: 'Gift of Stride grants +1 movement at campaign build',
+        rule: 'GFT-2', name: 'Gift of Stride grants +2 movement at campaign build',
         run: () => {
             const def = defaultData_js_1.DEFAULT_UNITS['fighter'];
             const base = (0, runtime_js_1.buildCampaignPlayerInstance)(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
@@ -1125,12 +1409,72 @@ exports.RULE_CHECKS = [
         },
     },
     {
-        rule: 'GFT-3', name: 'Gift of Stone grants +2 armor class at campaign build',
+        rule: 'GFT-3', name: 'Gift of Stone grants +3 armor class at campaign build',
         run: () => {
             const def = defaultData_js_1.DEFAULT_UNITS['fighter'];
             const base = (0, runtime_js_1.buildCampaignPlayerInstance)(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash' });
             const gifted = (0, runtime_js_1.buildCampaignPlayerInstance)(def, P1, { x: 1, y: 1 }, 8, { specialSlug: 'shield_bash', deepGiftSlug: 'armor' });
             assert(gifted.armorClass === base.armorClass + runtime_js_1.GIFT_ARMOR_BONUS, 'Stone must add its bonus over the ungifted build');
+        },
+    },
+    {
+        rule: 'GFT-6', name: 'campaign growth: field and Rogue rows exactly as the rule states; nothing below L6',
+        run: () => {
+            const row = (c) => [5, 6, 7, 8, 9, 10].map((l) => (0, runtime_js_1.campaignGrowthFor)(c, l)).map((g) => `${g.maxHp}/${g.basicDamage}`).join(' ');
+            assert(row('fighter') === '0/0 3/0 3/1 6/1 9/1 9/2', `field row was ${row('fighter')}`);
+            assert(row('rogue') === '0/0 3/0 5/0 7/0 9/0 9/1', `rogue row was ${row('rogue')}`);
+            const def = defaultData_js_1.DEFAULT_UNITS['fighter'];
+            const l5 = (0, runtime_js_1.buildCampaignPlayerInstance)(def, P1, { x: 1, y: 1 }, 5, { specialSlug: 'shield_bash' });
+            const l10 = (0, runtime_js_1.buildCampaignPlayerInstance)(def, P1, { x: 1, y: 1 }, 10, { specialSlug: 'shield_bash' });
+            assert(l10.maxHealth === l5.maxHealth + 9, 'L10 must carry +9 max HP over L5');
+        },
+    },
+    {
+        rule: 'GFT-7', name: 'campaign special damage starts at level 6 and covers damaging specials only',
+        run: () => {
+            assert(abilityOverrides_js_1.CAMPAIGN_TUNING_MIN_LEVEL === 6, 'tuning must start at level 6');
+            for (const s of ['heal', 'fear', 'freeze', 'purify'])
+                assert(!(s in abilityOverrides_js_1.CAMPAIGN_SPECIAL_DAMAGE), `${s} must not be tuned`);
+            assert('whirlwind' in abilityOverrides_js_1.CAMPAIGN_SPECIAL_DAMAGE, 'damaging specials are tuned');
+        },
+    },
+    {
+        rule: 'GFT-8', name: 'boons apply to the whole party for the encounter: HP, movement, armor, shield',
+        run: () => {
+            const c = sealeddeep_js_1.sealedDeepCampaign;
+            const enc = Object.keys(c.encounters)[0];
+            const party = ['fighter', 'cleric'];
+            const build = (boons) => (0, runtime_js_1.buildEncounterState)(c, enc, party, [undefined, undefined], 6, 'medium', P1, P2, undefined, boons).state.units.filter((u) => u.ownerPlayerId === P1);
+            const base = build([]);
+            assert(base.length === 2, 'party of two expected');
+            const boosted = build(['seal_her_out', 'swift_footing', 'iron_resolve', 'stand_with_vessa']);
+            base.forEach((b, i) => {
+                const u = boosted[i];
+                assert(u.maxHealth === b.maxHealth + (c.boons.seal_her_out.effects.partyMaxHp ?? 0), 'partyMaxHp must add to every unit');
+                assert(u.movementRange === b.movementRange + 1, 'partyMovement must add to every unit');
+                assert(u.armorClass === b.armorClass + 3, 'partyArmorClass must add to every unit');
+                assert(has(u, 'shielded'), 'startShielded all must shield every unit');
+            });
+        },
+    },
+    {
+        rule: 'GFT-5', name: 'room attrition: 1 damage per party turn once the door is open; on_clear rooms wait for the clear; enemies never tick',
+        run: () => {
+            const party = mkUnit(P1, 1, 1, { currentHealth: 40 });
+            const foe = mkUnit(P2, 6, 6, { currentHealth: 40 });
+            const mkSt = (mode, units) => ({
+                board: { width: 8, height: 8 }, units, roundNumber: 1,
+                encounterProgress: {
+                    waves: [], rooms: [{}], exitDoors: [{ x: 7, y: 3 }], doorMode: mode,
+                    partyIds: [party.instanceId], roomIndex: 0, roomEnteredRound: 0,
+                },
+            });
+            (0, encounterFlow_js_1.applyRoomAttrition)(mkSt('on_clear', [party, foe]), party, []);
+            assert(party.currentHealth === 40, 'a locked on_clear door must not tick');
+            (0, encounterFlow_js_1.applyRoomAttrition)(mkSt('always', [party, foe]), party, []);
+            assert(party.currentHealth === 40 - encounterFlow_js_1.ROOM_ATTRITION_DAMAGE && encounterFlow_js_1.ROOM_ATTRITION_DAMAGE === 1, 'an open door ticks 1');
+            (0, encounterFlow_js_1.applyRoomAttrition)(mkSt('always', [party, foe]), foe, []);
+            assert(foe.currentHealth === 40, 'enemies never take attrition');
         },
     },
     {
@@ -1179,15 +1523,18 @@ exports.RULE_CHECKS = [
         run: () => {
             const a = mkUnit(P1, 1, 1);
             const b = mkUnit(P2, 7, 6);
-            // Set to last turn of round 10 so next END_TURN crosses into round 11
-            const state = mkInitiativeState([a, b], [a.instanceId, b.instanceId], 0);
+            // A round is one LAP of the initiative order (owner ruling 2026-08-28 —
+            // dead slots no longer consume a turn number, so turnNumber/8 would
+            // drift). Start on the LAST slot of round 10, so ending this turn wraps
+            // the order and crosses into round 11.
+            const state = mkInitiativeState([a, b], [a.instanceId, b.instanceId], 1);
             state.roundNumber = 10;
             state.turnNumber = 80;
-            const r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'END_TURN' }], P1, P1, P2, new Map());
+            const r = (0, turnProcessor_js_1.processTurn)(state, [{ type: 'END_TURN' }], P2, P1, P2, new Map());
             const announced = r.events.some((e) => e.type === 'ENDGAME_STARTED');
-            assert(announced, 'ENDGAME_STARTED must be emitted when round transitions to 11');
-            // Must not emit again on subsequent round-11 turns
-            const r2 = (0, turnProcessor_js_1.processTurn)(r.updatedState, [{ type: 'END_TURN' }], P2, P1, P2, new Map());
+            assert(announced, 'ENDGAME_STARTED must be emitted when the order wraps into round 11');
+            // Must not emit again mid-round (this turn does not wrap).
+            const r2 = (0, turnProcessor_js_1.processTurn)(r.updatedState, [{ type: 'END_TURN' }], P1, P1, P2, new Map());
             assert(!r2.events.some((e) => e.type === 'ENDGAME_STARTED'), 'ENDGAME_STARTED must not repeat on subsequent turns');
         },
     },
@@ -1250,6 +1597,24 @@ exports.RULE_CHECKS = [
             assert(over.isOver && over.winnerId === P1 && over.loserId === P2, 'wiping a team must end the match');
             const ongoing = (0, winCondition_js_1.checkWinCondition)(mkLegacyState([mkUnit(P1, 1, 1), mkUnit(P2, 2, 1)]), P1, P2);
             assert(!ongoing.isOver, 'match must continue while both sides have units');
+        },
+    },
+    {
+        rule: 'PAS-11', name: 'two units of the same class keep different specials and passives',
+        run: () => {
+            assert(gameData_js_1.PER_UNIT_LOADOUTS === true, 'PAS-11 text says each unit chooses its own loadout, but PER_UNIT_LOADOUTS is off');
+            const f = defOf('fighter');
+            const [s1, s2] = f.specialOptions;
+            const [p1, p2] = f.passiveOptions.map((p) => p.slug);
+            assert(!!s1 && !!s2 && !!p1 && !!p2, 'fighter needs two specials and two passives for this check');
+            const st = (0, initialState_js_1.buildInitialState)('pA', 'pB', [f, f], [f, f], [{ x: 1, y: 2 }, { x: 1, y: 4 }], [{ x: 1, y: 2 }, { x: 1, y: 4 }], 'pA', [{ specialSlug: s1, passiveSlug: p1 }, { specialSlug: s2, passiveSlug: p2 }]);
+            const mine = st.units.filter((u) => u.ownerPlayerId === 'pA');
+            assert(mine[0].abilities.includes(s1) && !mine[0].abilities.includes(s2), 'twin 1 lost its own special');
+            assert(mine[1].abilities.includes(s2) && !mine[1].abilities.includes(s1), 'twin 2 did not keep its different special');
+            assert(mine[0].passiveSlug === p1 && mine[1].passiveSlug === p2, 'twins did not keep different passives');
+            // The switch back to "shared" still works: the second twin copies the first.
+            const shared = (0, teamLoadout_js_1.applyLoadoutRule)(['fighter', 'fighter'], [{ specialSlug: s1, passiveSlug: p1 }, { specialSlug: s2, passiveSlug: p2 }], false);
+            assert(shared[1].specialSlug === s1 && shared[1].passiveSlug === p1, 'shared mode did not mirror the first twin');
         },
     },
 ];

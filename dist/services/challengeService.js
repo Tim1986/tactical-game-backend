@@ -3,10 +3,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.InviteError = exports.InviteNotFoundError = exports.ChallengeError = exports.ChallengeAccessError = exports.ChallengeNotFoundError = void 0;
+exports.InviteError = exports.InviteNotFoundError = exports.ChallengeError = exports.ChallengeAccessError = exports.ChallengeNotFoundError = exports.NOT_ACCEPTING_CHALLENGES = void 0;
 exports.issueChallenge = issueChallenge;
 exports.acceptChallenge = acceptChallenge;
 exports.declineChallenge = declineChallenge;
+exports.cancelChallenge = cancelChallenge;
 exports.createInvite = createInvite;
 exports.getInviteInfo = getInviteInfo;
 exports.claimInvite = claimInvite;
@@ -14,10 +15,14 @@ exports.getChallenges = getChallenges;
 const uuid_1 = require("uuid");
 const node_crypto_1 = __importDefault(require("node:crypto"));
 const pool_js_1 = require("../db/pool.js");
+const afterCommit_js_1 = require("../db/afterCommit.js");
 const matchService_js_1 = require("./matchService.js");
 const notificationService_js_1 = require("./notificationService.js");
 const index_js_1 = require("../config/index.js");
 const logger_js_1 = require("../utils/logger.js");
+const initialState_js_1 = require("../game/initialState.js");
+const friendService_js_1 = require("./friendService.js");
+exports.NOT_ACCEPTING_CHALLENGES = "This player isn't accepting challenges right now.";
 class ChallengeNotFoundError extends Error {
     constructor() { super('Challenge not found'); this.name = 'ChallengeNotFoundError'; }
 }
@@ -30,17 +35,27 @@ class ChallengeError extends Error {
     constructor(message) { super(message); this.name = 'ChallengeError'; }
 }
 exports.ChallengeError = ChallengeError;
-// Issue a challenge to an opponent by their username
-async function issueChallenge(challengerId, challengerTeamId, opponentUsername) {
-    if (!opponentUsername?.trim())
+// Issue a challenge to an opponent by username, or by user id (friends list).
+async function issueChallenge(challengerId, challengerTeamId, opponentUsername, opponentId) {
+    if (!opponentId && !opponentUsername?.trim())
         throw new ChallengeError('Opponent username is required');
-    // Look up opponent by username
-    const opponentResult = await (0, pool_js_1.query)('SELECT id, username FROM users WHERE LOWER(username) = LOWER($1)', [opponentUsername.trim()]);
+    // Gap 1: deleted accounts and the Fable bot are "not found".
+    const opponentResult = opponentId
+        ? await (0, pool_js_1.query)('SELECT id, username, challenge_policy FROM users WHERE id = $1 AND deleted_at IS NULL', [opponentId])
+        : await (0, pool_js_1.query)('SELECT id, username, challenge_policy FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL', [opponentUsername.trim()]);
     const opponent = opponentResult.rows[0];
-    if (!opponent)
-        throw new ChallengeError('Player "' + opponentUsername + '" not found');
+    if (!opponent || opponent.id === initialState_js_1.FABLE_PLAYER_ID) {
+        throw new ChallengeError(opponentId ? 'Player not found' : 'Player "' + opponentUsername + '" not found');
+    }
     if (opponent.id === challengerId)
         throw new ChallengeError('You cannot challenge yourself');
+    // Friends: blocks either way, and the opponent's "who can challenge me" policy.
+    const db = { query: pool_js_1.query };
+    if (await (0, friendService_js_1.blockedEitherWay)(db, challengerId, opponent.id))
+        throw new ChallengeError(exports.NOT_ACCEPTING_CHALLENGES);
+    if (opponent.challenge_policy === 'friends' && !(await (0, friendService_js_1.areFriends)(db, opponent.id, challengerId))) {
+        throw new ChallengeError(exports.NOT_ACCEPTING_CHALLENGES);
+    }
     // Verify challenger owns the team
     const teamResult = await (0, pool_js_1.query)('SELECT id FROM teams WHERE id = $1 AND user_id = $2 AND is_active = TRUE', [challengerTeamId, challengerId]);
     if (!teamResult.rows[0])
@@ -54,7 +69,13 @@ async function issueChallenge(challengerId, challengerTeamId, opponentUsername) 
     const challengeId = (0, uuid_1.v4)();
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + 48); // 48-hour expiry
-    await (0, pool_js_1.query)('INSERT INTO challenges (id, challenger_id, challenger_username, opponent_id, opponent_username, challenger_team_id, status, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [challengeId, challengerId, challengerUsername, opponent.id, opponent.username, challengerTeamId, 'pending', expiresAt.toISOString()]);
+    // Review 126 #12: recheck blocks and insert under the pair lock block() takes.
+    await (0, pool_js_1.withTransaction)(async (client) => {
+        await (0, friendService_js_1.lockPair)(client, challengerId, opponent.id);
+        if (await (0, friendService_js_1.blockedEitherWay)(client, challengerId, opponent.id))
+            throw new ChallengeError(exports.NOT_ACCEPTING_CHALLENGES);
+        await client.query('INSERT INTO challenges (id, challenger_id, challenger_username, opponent_id, opponent_username, challenger_team_id, status, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [challengeId, challengerId, challengerUsername, opponent.id, opponent.username, challengerTeamId, 'pending', expiresAt.toISOString()]);
+    });
     // Notify opponent
     setImmediate(() => {
         void (0, notificationService_js_1.notifyUser)(opponent.id, 'CHALLENGE_RECEIVED', {
@@ -65,9 +86,19 @@ async function issueChallenge(challengerId, challengerTeamId, opponentUsername) 
     logger_js_1.logger.info({ challengeId, challengerId, opponentId: opponent.id }, 'Challenge issued');
     return { challengeId, opponentUsername: opponent.username, status: 'pending' };
 }
+async function challengerStillValid(client, challengerId, teamId) {
+    const r = await client.query(`SELECT 1 FROM teams t JOIN users u ON u.id = t.user_id
+     WHERE t.id = $1 AND t.user_id = $2 AND t.is_active = TRUE AND u.deleted_at IS NULL`, [teamId, challengerId]);
+    return r.rows.length > 0;
+}
 // Accept a challenge — opponent picks their team and the match is created
 async function acceptChallenge(challengeId, acceptingUserId, acceptingTeamId) {
     return (0, pool_js_1.withTransaction)(async (client) => {
+        // Review 126 #12: take the pair lock BEFORE the row lock, the same order
+        // block() uses (pair lock, then UPDATE challenges), so the two cannot deadlock.
+        const peek = await client.query('SELECT * FROM challenges WHERE id = $1', [challengeId]);
+        if (peek.rows[0])
+            await (0, friendService_js_1.lockPair)(client, peek.rows[0].challenger_id, peek.rows[0].opponent_id);
         const result = await client.query('SELECT * FROM challenges WHERE id = $1 FOR UPDATE', [challengeId]);
         const challenge = result.rows[0];
         if (!challenge)
@@ -76,6 +107,10 @@ async function acceptChallenge(challengeId, acceptingUserId, acceptingTeamId) {
             throw new ChallengeAccessError();
         if (challenge.status !== 'pending')
             throw new ChallengeError('This challenge is no longer pending');
+        // Review 126 #12: a block landing after the challenge was issued cancels it.
+        if (await (0, friendService_js_1.blockedEitherWay)(client, challenge.challenger_id, acceptingUserId)) {
+            throw new ChallengeError('This challenge is no longer pending');
+        }
         if (new Date(challenge.expires_at) < new Date()) {
             await client.query('UPDATE challenges SET status = $1 WHERE id = $2', ['expired', challengeId]);
             throw new ChallengeError('This challenge has expired');
@@ -84,10 +119,14 @@ async function acceptChallenge(challengeId, acceptingUserId, acceptingTeamId) {
         const teamResult = await client.query('SELECT id FROM teams WHERE id = $1 AND user_id = $2 AND is_active = TRUE', [acceptingTeamId, acceptingUserId]);
         if (!teamResult.rows[0])
             throw new ChallengeError('Team not found');
-        const { matchId } = await (0, matchService_js_1.createMatch)(challenge.challenger_id, challenge.opponent_id, challenge.challenger_team_id, acceptingTeamId, index_js_1.config.game.turnDeadlineHours);
+        // Audit 7: the challenger must still exist and still own an active team.
+        if (!(await challengerStillValid(client, challenge.challenger_id, challenge.challenger_team_id))) {
+            throw new ChallengeError('This challenge is no longer available');
+        }
+        const { matchId } = await (0, matchService_js_1.createMatch)(challenge.challenger_id, challenge.opponent_id, challenge.challenger_team_id, acceptingTeamId, index_js_1.config.game.turnDeadlineHours, false, client);
         await client.query('UPDATE challenges SET status = $1, match_id = $2 WHERE id = $3', ['accepted', matchId, challengeId]);
         // Notify challenger their challenge was accepted
-        setImmediate(() => {
+        (0, afterCommit_js_1.onCommit)(client, () => {
             void (0, notificationService_js_1.notifyUser)(challenge.challenger_id, 'CHALLENGE_ACCEPTED', {
                 matchId,
                 opponentUsername: challenge.opponent_username,
@@ -110,6 +149,19 @@ async function declineChallenge(challengeId, decliningUserId) {
     await (0, pool_js_1.query)('UPDATE challenges SET status = $1 WHERE id = $2', ['declined', challengeId]);
     logger_js_1.logger.info({ challengeId }, 'Challenge declined');
 }
+// Cancel a pending challenge (challenger only). Gap 2.
+async function cancelChallenge(challengeId, userId) {
+    const result = await (0, pool_js_1.query)('SELECT * FROM challenges WHERE id = $1', [challengeId]);
+    const challenge = result.rows[0];
+    if (!challenge || challenge.challenger_id !== userId)
+        throw new ChallengeNotFoundError();
+    if (challenge.status !== 'pending')
+        throw new ChallengeError('This challenge is no longer pending');
+    const upd = await (0, pool_js_1.query)("UPDATE challenges SET status = 'cancelled' WHERE id = $1 AND challenger_id = $2 AND status = 'pending'", [challengeId, userId]);
+    if (!upd.rowCount)
+        throw new ChallengeError('This challenge is no longer pending');
+    logger_js_1.logger.info({ challengeId }, 'Challenge cancelled');
+}
 // ── Challenge invites (open-token flow) ──────────────────────────────────────
 class InviteNotFoundError extends Error {
     constructor() { super('Invite not found or expired'); this.name = 'InviteNotFoundError'; }
@@ -130,7 +182,7 @@ async function createInvite(challengerId, teamId) {
     const token = generateToken();
     await (0, pool_js_1.query)(`INSERT INTO challenge_invites (token, challenger_id, challenger_team_id)
      VALUES ($1, $2, $3)`, [token, challengerId, teamId]);
-    const webBase = (process.env['WEB_BASE_URL'] ?? 'https://dungeoncombat.app');
+    const webBase = (process.env['WEB_BASE_URL'] ?? process.env['WEB_ORIGIN'] ?? 'https://edenmargame.com');
     const shareUrl = `${webBase}/l/i/${token}`;
     logger_js_1.logger.info({ challengerId, token }, 'Challenge invite created');
     return { token, shareUrl };
@@ -163,13 +215,20 @@ async function claimInvite(token, claimerId, claimerTeamId) {
         }
         if (inv.challenger_id === claimerId)
             throw new InviteError('You cannot accept your own challenge');
+        // Friends: a blocked player cannot claim your invite link (either way).
+        if (await (0, friendService_js_1.blockedEitherWay)(client, inv.challenger_id, claimerId))
+            throw new InviteError(exports.NOT_ACCEPTING_CHALLENGES);
         // Verify claimer team ownership
         const teamResult = await client.query('SELECT id FROM teams WHERE id = $1 AND user_id = $2 AND is_active = TRUE', [claimerTeamId, claimerId]);
         if (!teamResult.rows[0])
             throw new InviteError('Team not found');
-        const { matchId } = await (0, matchService_js_1.createMatch)(inv.challenger_id, claimerId, inv.challenger_team_id, claimerTeamId, index_js_1.config.game.turnDeadlineHours);
+        // Audit 7: the inviter must still exist and still own an active team.
+        if (!(await challengerStillValid(client, inv.challenger_id, inv.challenger_team_id))) {
+            throw new InviteError('This invite is no longer available');
+        }
+        const { matchId } = await (0, matchService_js_1.createMatch)(inv.challenger_id, claimerId, inv.challenger_team_id, claimerTeamId, index_js_1.config.game.turnDeadlineHours, false, client);
         await client.query(`UPDATE challenge_invites SET status = 'claimed', claimed_by = $1, match_id = $2 WHERE id = $3`, [claimerId, matchId, inv.id]);
-        setImmediate(() => {
+        (0, afterCommit_js_1.onCommit)(client, () => {
             void (0, notificationService_js_1.notifyUser)(inv.challenger_id, 'CHALLENGE_ACCEPTED', { matchId, opponentUsername: '' });
         });
         logger_js_1.logger.info({ token, claimerId, matchId }, 'Challenge invite claimed');

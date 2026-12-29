@@ -41,8 +41,9 @@ const auth_js_1 = require("../middleware/auth.js");
 const response_js_1 = require("../utils/response.js");
 exports.matchmakingRouter = (0, express_1.Router)();
 exports.matchmakingRouter.use(auth_js_1.requireAuth);
+// M9: the queue's app_version comes from the X-App-Version header (what the
+// gate sees); the body field is a fallback for clients that do not send it.
 const EnterQueueSchema = zod_1.z.object({ teamId: zod_1.z.string().uuid('Invalid team ID'), appVersion: zod_1.z.string().optional() });
-const ChallengeSchema = zod_1.z.object({ teamId: zod_1.z.string().uuid('Invalid team ID'), opponentId: zod_1.z.string().uuid('Invalid opponent ID') });
 exports.matchmakingRouter.post('/queue', async (req, res) => {
     const parsed = EnterQueueSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -50,7 +51,7 @@ exports.matchmakingRouter.post('/queue', async (req, res) => {
         return;
     }
     try {
-        const result = await matchmakingService.enterQueue(req.user.id, parsed.data.teamId, parsed.data.appVersion);
+        const result = await matchmakingService.enterQueue(req.user.id, parsed.data.teamId, req.get('X-App-Version') ?? parsed.data.appVersion);
         (0, response_js_1.sendSuccess)(res, { message: 'Entered matchmaking queue', position: result.position }, 201);
     }
     catch (err) {
@@ -82,26 +83,5 @@ exports.matchmakingRouter.get('/queue', async (req, res) => {
     const status = await matchmakingService.getQueueStatus(req.user.id);
     (0, response_js_1.sendSuccess)(res, status);
 });
-exports.matchmakingRouter.post('/challenge', async (req, res) => {
-    const parsed = ChallengeSchema.safeParse(req.body);
-    if (!parsed.success) {
-        response_js_1.Errors.validation(res, 'Invalid challenge data', parsed.error.flatten());
-        return;
-    }
-    try {
-        await matchmakingService.sendChallenge(req.user.id, parsed.data.teamId, parsed.data.opponentId);
-        (0, response_js_1.sendSuccess)(res, { message: 'Challenge sent' }, 201);
-    }
-    catch (err) {
-        if (err instanceof matchmakingService.ChallengeError) {
-            response_js_1.Errors.validation(res, err.message);
-            return;
-        }
-        if (err instanceof matchmakingService.TeamNotFoundError) {
-            response_js_1.Errors.notFound(res, 'Team');
-            return;
-        }
-        throw err;
-    }
-});
+// M4: POST /challenge removed — the app uses /challenges (consent flow).
 //# sourceMappingURL=matchmaking.js.map

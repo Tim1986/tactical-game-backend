@@ -1,10 +1,3 @@
-/**
- * initialState.ts — Pure engine helpers for building a fresh MatchState.
- *
- * Extracted from matchService.ts so the mobile app can import this without
- * pulling in any server dependencies (Postgres, auth, etc.).
- * No external dependencies — works in both Node.js and React Native.
- */
 import { MatchState, UnitInstance, BoardPosition } from '../types/matchState.js';
 import { UnitDefinition, UnitCustomization } from '../types/index.js';
 export declare const FABLE_PLAYER_ID = "00000000-0000-0000-0000-000000000001";

@@ -10,9 +10,10 @@ export declare class ActiveMatchExistsError extends Error {
 export declare class TeamNotFoundError extends Error {
     constructor();
 }
-export declare class ChallengeError extends Error {
-    constructor(message: string);
-}
+/** M9: queue rows older than this are dropped by the job (stale installs, closed apps). */
+export declare const QUEUE_MAX_AGE_HOURS = 48;
+/** M9: the Elo search window stops widening here. */
+export declare const MAX_ELO_SEARCH_RANGE = 400;
 export declare function enterQueue(userId: string, teamId: string, appVersion?: string): Promise<{
     position: number;
 }>;
@@ -24,7 +25,10 @@ export declare function getQueueStatus(userId: string): Promise<{
     searchRange?: number;
     waitSeconds?: number;
 }>;
-export declare function sendChallenge(challengerId: string, challengerTeamId: string, opponentId: string): Promise<void>;
 export declare function runMatchmakingJob(): Promise<void>;
+/**
+ * M2/M3: lists expired matches only; each is completed by matchService.timeoutMatch
+ * under the row lock, re-checked, through finalizeMatch (Elo/XP/analytics).
+ */
 export declare function runDeadlineEnforcer(): Promise<void>;
 //# sourceMappingURL=matchmakingService.d.ts.map

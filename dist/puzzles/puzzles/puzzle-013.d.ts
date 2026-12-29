@@ -1,12 +1,38 @@
 import type { PuzzleDefinition } from '../types.js';
 /**
- * Puzzle #13 — "Hook and Finish" (PULL COMBO).
+ * Puzzle #13 — "The Right Axe" (THREE TURNS: cooldown economy as ALLOCATION —
+ * the special is not a bigger attack, it is the only key to one of the doors).
  *
- * The target Wizard (15 HP) hangs back out of reach. Shadow Grasp yanks it in
- * (4 + pull + root), and the Fighter steps up to finish. The wounded Sorcerer
- * is the AI's free kill, so greedy fails.
+ * Whirlwind is 16 and once per battle. The Cur is on 23 — which is a swing and
+ * an Ice Blast, 13 + 10, exactly. The Warden is on 16 — which is Whirlwind, and
+ * nothing else on this board reaches 16 in one turn.
  *
- * Tier-0 fate. Vocabulary 2. Solver: 1 winning idea, greedy fails, random 2.7%.
+ * So the puzzle is not "when do I use my special", it is "which enemy is it
+ * FOR". Spend it on the Cur, where it is merely the biggest number available,
+ * and the Warden survives on 3 with the last swing already spent.
+ *
+ * Cost channel (trap #15 / #22 / #24): the trap is Whirlwind's 16 against the
+ * ordinary swing's 13, on the same target, on turn one — strictly more damage,
+ * strictly visible, and goal-greedy takes it every time. Under `eliminate_all`
+ * every point of damage scores, so the bait needs no kill to be tempting.
+ *
+ * ⚠ THE WARDEN IS SIX TILES AWAY AND BOTH ENEMIES ARE ROOTED. Three things
+ * were measured wrong before that: free to move, the Cur strolled into the
+ * middle so ONE Whirlwind caught both (twenty winning first moves); rooted but
+ * close, the axe could be spent on the Warden on turn one just as well as turn
+ * three (six); and only at six tiles — one further than a Barbarian's move plus
+ * reach — does the order stop being interchangeable. The advance has to be paid
+ * for out of turn one, alongside the swing.
+ *
+ * ⚠ 23 = 13 + 10 and 16 = Whirlwind, both exact (trap #23's corollary — slack
+ * multiplies winning ideas). The Wizard is deliberately out of range of the
+ * Warden, so its 10 cannot be redirected to paper over a wasted special.
+ *
+ * ⚠ THE CUR DIES ON TURN TWO in the intended line, which is what keeps the
+ * three-turn search cheap (trap #23).
+ *
+ * Vocabulary 2 (a once-per-battle special; two enemies with different locks).
+ * Tier-0 fate.
  */
 export declare const PUZZLE_013: PuzzleDefinition;
 //# sourceMappingURL=puzzle-013.d.ts.map

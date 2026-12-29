@@ -33,4 +33,9 @@ export interface UpdateTeamInput {
 }
 export declare function updateTeam(input: UpdateTeamInput): Promise<Team>;
 export declare function deleteTeam(teamId: string, userId: string): Promise<void>;
+/** Audit 1: MAX_DUPLICATES_PER_CLASS per slot (matches the app's MAX_PER_CLASS = 2). */
+export declare function assertClassCap(unitIds: string[], units: Array<{
+    id: string;
+    slug: string;
+}>): void;
 //# sourceMappingURL=teamService.d.ts.map

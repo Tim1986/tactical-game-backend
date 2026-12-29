@@ -12,9 +12,5 @@ exports.leaderboardRouter.get('/', async (_req, res) => {
     const entries = await (0, leaderboardService_js_1.getLeaderboard)();
     (0, response_js_1.sendSuccess)(res, { leaderboard: entries });
 });
-// POST /leaderboard/refresh — trigger manual snapshot (admin use / cron)
-exports.leaderboardRouter.post('/refresh', async (_req, res) => {
-    await (0, leaderboardService_js_1.refreshLeaderboardSnapshot)();
-    (0, response_js_1.sendSuccess)(res, { refreshed: true });
-});
+// POST /leaderboard/refresh removed (audit S6): the daily cron calls refreshLeaderboardSnapshot.
 //# sourceMappingURL=leaderboard.js.map

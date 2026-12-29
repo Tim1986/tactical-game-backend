@@ -1,3 +1,4 @@
+export declare const NOT_ACCEPTING_CHALLENGES = "This player isn't accepting challenges right now.";
 export declare class ChallengeNotFoundError extends Error {
     constructor();
 }
@@ -14,12 +15,12 @@ interface ChallengeRow {
     opponent_id: string;
     opponent_username: string;
     challenger_team_id: string;
-    status: 'pending' | 'accepted' | 'declined' | 'expired';
+    status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled';
     match_id: string | null;
     created_at: string;
     expires_at: string;
 }
-export declare function issueChallenge(challengerId: string, challengerTeamId: string, opponentUsername: string): Promise<{
+export declare function issueChallenge(challengerId: string, challengerTeamId: string, opponentUsername: string | undefined, opponentId?: string): Promise<{
     challengeId: string;
     opponentUsername: string;
     status: string;
@@ -28,6 +29,7 @@ export declare function acceptChallenge(challengeId: string, acceptingUserId: st
     matchId: string;
 }>;
 export declare function declineChallenge(challengeId: string, decliningUserId: string): Promise<void>;
+export declare function cancelChallenge(challengeId: string, userId: string): Promise<void>;
 export declare class InviteNotFoundError extends Error {
     constructor();
 }

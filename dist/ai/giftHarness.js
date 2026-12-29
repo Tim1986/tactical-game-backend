@@ -37,7 +37,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
  * giftHarness.ts — [E0.4] Measures what a Deep Gift is actually WORTH.
  *
  * WHY THIS EXISTS
- * The Deep Gift menu (+1 damage / +1 movement / +2 AC, DEEP_GIFTS in
+ * The Deep Gift menu (+2 damage / +2 movement / +3 AC, DEEP_GIFTS in
  * campaigns/runtime.ts) is a CHOICE, and a choice is only real if different
  * parties want different things. A gift every party always takes, or one no
  * party ever takes, is a non-choice — the exact failure that killed the boon
@@ -102,6 +102,8 @@ if (process.platform === 'darwin') {
 }
 // ── PILOT: which cells can actually show a delta? ────────────────────────────
 console.log(`PILOT (${pilotGames} games/cell, L${LEVEL}, giftless) — finding cells with a visible band\n`);
+const PER_CLASS = process.argv.includes('--per-class');
+const perClassRows = [];
 const usable = [];
 for (const cell of allCells()) {
     for (const [party, slugs] of Object.entries(campaignSim_js_1.REPRESENTATIVE_PARTIES)) {
@@ -132,6 +134,28 @@ for (const u of usable) {
         deltas[g] = wr - baseline;
     }
     rows.push({ cell: u.cell, party: u.party, baseline, deltas });
+    // ── PER-CLASS (--per-class). Owner, twice: "these need to be balanced
+    // against each other by their relative VALUE FOR EACH CLASS."
+    //
+    // ⚠ THE WHOLE-PARTY MEASUREMENT ABOVE CANNOT ANSWER THAT, and reading it as
+    // if it could is the reason the request has gone unmet. Handing the same
+    // gift to all four units measures "is Fangs good for a PARTY"; the choice a
+    // player actually makes is per unit, and +1 damage means something entirely
+    // different to a Rogue paying it twice through Twin Strike than to a Cleric.
+    // Giving the gift to ONE unit and leaving the other three giftless isolates
+    // exactly the quantity the menu is asking about.
+    if (PER_CLASS) {
+        for (let i = 0; i < u.slugs.length; i++) {
+            const cls = u.slugs[i];
+            const per = {};
+            for (const g of GIFTS) {
+                const gifts = u.slugs.map((_, j) => (j === i ? g : 'none'));
+                per[g] = (0, campaignSim_js_1.simEncounterCell)(u.cell.campaign, u.cell.encounter, u.cell.difficulty, u.party, u.slugs, { games, level: LEVEL, gifts }).winRate - baseline;
+            }
+            perClassRows.push({ cls, deltas: per });
+            console.log(`      └ ${cls.padEnd(10)} ${GIFTS.map((g) => `${g} ${(per[g] * 100 >= 0 ? '+' : '')}${(per[g] * 100).toFixed(1)}`).join('  ')}`);
+        }
+    }
     const d = GIFTS.map((g) => `${g} ${(deltas[g] * 100 >= 0 ? '+' : '')}${(deltas[g] * 100).toFixed(1)}`).join('  ');
     console.log(`  ${u.cell.campaign.padEnd(13)} ${u.cell.encounter} ${u.cell.difficulty.padEnd(10)} ${u.party.padEnd(9)} base ${(baseline * 100).toFixed(0).padStart(3)}%  ${d}`);
 }
@@ -251,5 +275,25 @@ const jsonPath = getArg('--json');
 if (jsonPath) {
     fs.writeFileSync(jsonPath, JSON.stringify({ level: LEVEL, games, rows, winners, overallMeans }, null, 2));
     console.log(`\nJSON written: ${jsonPath}`);
+}
+// ── PER-CLASS VERDICT ───────────────────────────────────────────────────────
+if (PER_CLASS && perClassRows.length > 0) {
+    console.log('\n══ PER-CLASS GIFT VALUE (one gifted unit, three giftless) ══');
+    const byClass = new Map();
+    for (const r of perClassRows) {
+        const acc = byClass.get(r.cls) ?? {};
+        for (const g of GIFTS)
+            (acc[g] ??= []).push(r.deltas[g]);
+        byClass.set(r.cls, acc);
+    }
+    console.log('class        ' + GIFTS.map((g) => g.padEnd(9)).join('') + ' best');
+    for (const [cls, acc] of [...byClass.entries()].sort()) {
+        const mean = (g) => acc[g].reduce((t, v) => t + v, 0) / acc[g].length;
+        const best = GIFTS.slice().sort((a, b) => mean(b) - mean(a))[0];
+        console.log(`${cls.padEnd(12)} ` + GIFTS.map((g) => `${(mean(g) * 100 >= 0 ? '+' : '')}${(mean(g) * 100).toFixed(1)}`.padEnd(9)).join('') + ` ${best}`);
+    }
+    console.log('\n⚠ A gift no class ever wants, or one every class wants, is a non-choice.');
+    console.log('  Read the SPREAD within each row: a class whose three numbers are equal');
+    console.log('  has no decision to make at its Deep Gift.');
 }
 //# sourceMappingURL=giftHarness.js.map

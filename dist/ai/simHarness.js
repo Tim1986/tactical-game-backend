@@ -1,6 +1,6 @@
 "use strict";
 /**
- * simHarness.ts — In-memory match simulator for DungeonCombat. (v2)
+ * simHarness.ts — In-memory match simulator for Edenmar. (v2)
  *
  * Runs N full matches between two AIBrain instances using the real game engine
  * (processTurn). No database required — unit/ability data comes from defaultData.ts.
@@ -43,6 +43,7 @@ exports.runMatch = runMatch;
 exports.runSim = runSim;
 const uuid_1 = require("uuid");
 const turnProcessor_js_1 = require("../game/turnProcessor.js");
+const abilityExecutor_js_1 = require("../game/abilityExecutor.js");
 const aiBrain_js_1 = require("./aiBrain.js");
 const defaultData_js_1 = require("./defaultData.js");
 const placement_js_1 = require("./placement.js");
@@ -328,9 +329,28 @@ function runMatch(p1Slugs, p2Slugs, abilityMap, brain1, brain2, options = {}) {
             };
             const usable = uncommitted.filter(canLegallyCommit);
             if (uncommitted.length > 0 && usable.length === 0) {
+                // ⚠ MOSTLY SHADOWED since the engine's round-1 frozen auto-skip
+                // (2026-08-23): an ALL-frozen player never receives the turn any
+                // more — the engine consumes the skip inside the previous submit.
+                // This branch still fires for the mixed case the engine deliberately
+                // leaves manual (e.g. one frozen + one doomed-to-its-own-burn), so it
+                // must match the engine's forced-commit semantics EXACTLY.
+                //
+                // It used to append the unit WITHOUT ticking its statuses. That one
+                // missing tick made every 2-turn freeze on a fully-frozen team last
+                // an effective 3 turns in the sim and nowhere else — the sim
+                // overvalued mass-freeze relative to the live game, every battery
+                // measured it, and the divergence only surfaced when the engine
+                // auto-skip started shadowing this path and 20-point swings appeared
+                // on identical content (e5/hard, 2026-08-23). A harness shortcut
+                // that re-implements an engine rule MUST tick like the engine.
                 const stateCopy = JSON.parse(JSON.stringify(state));
                 const frozen = uncommitted.filter((u) => u.isAlive);
                 const pick = frozen.length > 0 ? frozen[0] : uncommitted[0];
+                const pickCopy = stateCopy.units.find((u) => u.instanceId === pick.instanceId);
+                if (pickCopy?.statusEffects.some((e) => e.slug === 'frozen')) {
+                    (0, abilityExecutor_js_1.tickUnitStatusEffects)(pickCopy, []);
+                }
                 stateCopy.initiative.order.push(pick.instanceId);
                 advanceAfterRound1Commit(stateCopy, p1Id, p2Id, activeId);
                 state = stateCopy;
@@ -367,8 +387,13 @@ function runMatch(p1Slugs, p2Slugs, abilityMap, brain1, brain2, options = {}) {
                     u.isAlive &&
                     !committed.has(u.instanceId));
                 const stuckUnit = stuckCandidates.find((u) => u.statusEffects.some((e) => e.slug === 'frozen')) ?? stuckCandidates[0];
-                if (stuckUnit)
+                if (stuckUnit) {
+                    // Same rule as the pre-flight above: a frozen forced commit TICKS.
+                    if (stuckUnit.statusEffects.some((e) => e.slug === 'frozen')) {
+                        (0, abilityExecutor_js_1.tickUnitStatusEffects)(stuckUnit, []);
+                    }
                     stateCopy.initiative.order.push(stuckUnit.instanceId);
+                }
                 advanceAfterRound1Commit(stateCopy, p1Id, p2Id, activeId);
                 state = stateCopy;
                 turns++;

@@ -104,6 +104,9 @@ async function seed() {
     const client = await pool_js_1.pool.connect();
     try {
         await client.query('BEGIN');
+        // R5: same key as migrate.ts (MIGRATION_LOCK_KEY), transaction-scoped:
+        // two booting containers seed one after the other, never interleaved.
+        await client.query('SELECT pg_advisory_xact_lock(815204001)');
         // Status effects
         logger_js_1.logger.info('Seeding status effects...');
         for (const se of STATUS_EFFECTS) {
@@ -150,8 +153,8 @@ async function seed() {
         for (const unit of UNITS) {
             await client.query(`INSERT INTO unit_definitions
            (slug, name, max_health, armor_class, movement_range, abilities, passives,
-            special_options, passive_options, unlock_level, asset_key, is_active)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            special_options, passive_options, asset_key, is_active)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (slug) DO UPDATE SET
            name            = EXCLUDED.name,
            max_health      = EXCLUDED.max_health,
@@ -161,12 +164,11 @@ async function seed() {
            passives        = EXCLUDED.passives,
            special_options = EXCLUDED.special_options,
            passive_options = EXCLUDED.passive_options,
-           unlock_level    = EXCLUDED.unlock_level,
            asset_key       = EXCLUDED.asset_key,
            is_active       = EXCLUDED.is_active`, [unit.slug, unit.name, unit.max_health, unit.armor_class, unit.movement_range,
                 JSON.stringify(unit.abilities), JSON.stringify(unit.passives),
                 JSON.stringify(unit.special_options), JSON.stringify(unit.passive_options),
-                unit.unlock_level, unit.asset_key, unit.is_active]);
+                unit.asset_key, unit.is_active]);
         }
         logger_js_1.logger.info(`Seeded ${UNITS.length} units`);
         // Achievements

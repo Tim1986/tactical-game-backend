@@ -7,6 +7,7 @@ exports.requireAuth = requireAuth;
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const index_js_1 = require("../config/index.js");
 const response_js_1 = require("../utils/response.js");
+const presence_js_1 = require("../services/presence.js");
 /**
  * requireAuth middleware
  *
@@ -27,6 +28,10 @@ function requireAuth(req, res, next) {
             id: payload.sub,
             username: payload.username,
         };
+        // Friends presence heartbeat: throttled to one write a minute, unawaited.
+        // N4: never on logout, or the player shows online for 3 min after leaving.
+        if (!/^\/auth\/logout/.test(req.originalUrl ?? ''))
+            (0, presence_js_1.touchPresence)(payload.sub);
         next();
     }
     catch (err) {

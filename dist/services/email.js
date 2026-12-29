@@ -5,12 +5,18 @@ exports.sendEmail = sendEmail;
 exports.sendSupportMessage = sendSupportMessage;
 const index_js_1 = require("../config/index.js");
 const logger_js_1 = require("../utils/logger.js");
+const sentry_js_1 = require("../observability/sentry.js");
 /**
  * Minimal Resend integration over its REST API (no SDK dependency — Node's global
  * fetch is used). If no RESEND_API_KEY is configured, sending is treated as disabled
  * and callers get `{ ok: false, disabled: true }` so they can degrade gracefully.
  */
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
+// The app aborts its own HTTP requests at 15s (mobile src/api/client.ts). An
+// unbounded call to Resend can therefore outlive the request that is waiting on
+// it, and the user sees a connection error for a request that actually arrived.
+// Stay comfortably under that ceiling and fail as a normal error result.
+const RESEND_TIMEOUT_MS = 8_000;
 function isEmailEnabled() {
     return index_js_1.config.email.resendApiKey.length > 0;
 }
@@ -22,6 +28,7 @@ async function sendEmail(input) {
     try {
         const res = await fetch(RESEND_ENDPOINT, {
             method: 'POST',
+            signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
             headers: {
                 Authorization: `Bearer ${index_js_1.config.email.resendApiKey}`,
                 'Content-Type': 'application/json',
@@ -38,6 +45,7 @@ async function sendEmail(input) {
         if (!res.ok) {
             const body = await res.text().catch(() => '');
             logger_js_1.logger.error({ status: res.status, body }, 'Resend API returned an error');
+            (0, sentry_js_1.captureError)(new Error(`Resend responded ${res.status}`), { status: res.status });
             return { ok: false, error: `Resend responded ${res.status}` };
         }
         const data = (await res.json().catch(() => ({})));
@@ -45,6 +53,7 @@ async function sendEmail(input) {
     }
     catch (err) {
         logger_js_1.logger.error({ err }, 'Failed to reach Resend API');
+        (0, sentry_js_1.captureError)(err, { msg: 'Failed to reach Resend API' });
         return { ok: false, error: 'network_error' };
     }
 }

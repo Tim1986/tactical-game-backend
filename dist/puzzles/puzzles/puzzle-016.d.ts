@@ -1,28 +1,23 @@
 import type { PuzzleDefinition } from '../types.js';
 /**
- * Puzzle #16 — "Break the Bindings" (v2 texture: FREE THE FINISHER).
+ * Puzzle #16 — "Cut the Lifeline" (v2 texture: TEMPO).
  *
- * Your Barbarian is the only unit whose axe reaches 12 — and it is ROOTED two
- * tiles short of the Sorcerer, so it cannot close. Your Cleric is standing
- * right next to the target with a mace in its hand, and swinging it is the
- * obvious play: 11 damage, one hp short, and the Barbarian still cannot move.
- * Purify is the answer — spend the Cleric's turn dealing no damage at all.
+ * The enemy Cleric acts BETWEEN your two units and will heal the wounded
+ * Ranger out of reach of your Barbarian's axe. Chipping the Ranger — the play
+ * everyone tries — is exactly what triggers the heal and wastes the puzzle.
+ * Freeze the Cleric instead: a frozen unit's initiative slot is skipped
+ * entirely (rulebook TRN-6), so the heal never comes and the axe finishes.
  *
- * v2 shape: the winning first move deals ZERO damage to the goal target while
- * a legal 11-damage attack is available and in range, so a goal-aware greedy
- * player swings and finishes one HP short. That last point is the retry hook —
- * the failing line ends with the Sorcerer on 1.
+ * Why it clears the v2 bar where batch puzzle-901 did not: the Wizard CAN hit the goal
+ * target from where it stands, so "damage the goal" is the highest-scoring
+ * first move and a goal-aware greedy player takes it — and loses. The winning
+ * first move deals ZERO damage to the goal target.
  *
- * Narrow by construction (the lesson from the rejected #16 displacement draft):
- * exactly one action wins — Purify on the Barbarian. There is no direction to
- * get right and no second target worth cleansing, so flailing does not land it.
+ * Note the Cleric is at FULL health on purpose: a wounded Cleric heals ITSELF
+ * (the brain's triage bonus outbids helping an ally), which quietly breaks the
+ * whole tempo premise. Verified by tracing the brain, not assumed.
  *
- * The Barbarian's special is Ground Slam (range 0) on purpose: Leaping Slam
- * explicitly leaps "even if rooted" (ABL-12), which hands a rooted unit a
- * 2-tile escape hatch and breaks the whole premise. The solver caught exactly
- * that on the first draft.
- *
- * Vocabulary 2 (rooted stops movement; Purify removes it). Tier-0 fate. 2v1.
+ * Vocabulary 2 (an enemy can heal; frozen skips a turn). Tier-0 fate. 2v2.
  */
 export declare const PUZZLE_016: PuzzleDefinition;
 //# sourceMappingURL=puzzle-016.d.ts.map

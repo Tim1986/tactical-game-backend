@@ -41,10 +41,12 @@ exports.getMe = getMe;
 exports.getPublicProfile = getPublicProfile;
 exports.updateUsername = updateUsername;
 exports.deleteAccount = deleteAccount;
+exports.deleteAccountVerified = deleteAccountVerified;
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const crypto_1 = __importDefault(require("crypto"));
 const pool_js_1 = require("../db/pool.js");
 const matchService = __importStar(require("./matchService.js"));
+const friendService_js_1 = require("./friendService.js");
 // ---------------------------------------------------------------
 // Get current user's full profile (private — for /users/me)
 // ---------------------------------------------------------------
@@ -92,6 +94,9 @@ class UsernameConflictError extends Error {
 }
 exports.UsernameConflictError = UsernameConflictError;
 async function updateUsername(userId, newUsername) {
+    const clash = await (0, pool_js_1.query)('SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) AND id <> $2 LIMIT 1', [newUsername, userId]);
+    if (clash.rowCount)
+        throw new UsernameConflictError();
     try {
         await (0, pool_js_1.query)('UPDATE users SET username = $1, last_active_at = NOW() WHERE id = $2', [newUsername, userId]);
     }
@@ -131,6 +136,19 @@ async function deleteAccount(userId, password) {
     const passwordMatch = await bcryptjs_1.default.compare(password, row.password_hash);
     if (!passwordMatch)
         throw new AccountDeletionAuthError();
+    await removeAccount(userId);
+}
+/**
+ * Deletes an account whose owner has ALREADY been re-verified (password above, or a fresh Steam ticket for a
+ * Steam-only account: routes/users.ts). Never call it without one of those checks.
+ */
+async function deleteAccountVerified(userId) {
+    const live = await (0, pool_js_1.query)('SELECT deleted_at FROM users WHERE id = $1', [userId]);
+    if (!live.rows[0] || live.rows[0].deleted_at)
+        throw new AccountDeletionAuthError();
+    await removeAccount(userId);
+}
+async function removeAccount(userId) {
     // Forfeit active matches first — each runs in its own transaction and awards
     // the opponent the win. Ignore races where a match already ended.
     const active = await (0, pool_js_1.query)("SELECT id FROM matches WHERE (player_one_id = $1 OR player_two_id = $1) AND status = 'active'", [userId]);
@@ -147,7 +165,8 @@ async function deleteAccount(userId, password) {
     // rejects deleted accounts, so the app logs out on its next call).
     await (0, pool_js_1.withTransaction)(async (client) => {
         const anonSuffix = userId.replace(/-/g, '').slice(0, 12);
-        const anonUsername = `deleted_${anonSuffix}`;
+        // '-' is outside the username regex, so nobody can squat the tombstone (audit S5).
+        const anonUsername = `deleted-${anonSuffix}`;
         const anonEmail = `deleted+${userId}@deleted.invalid`;
         const deadHash = await bcryptjs_1.default.hash(crypto_1.default.randomUUID(), 12);
         await client.query(`UPDATE users
@@ -160,6 +179,16 @@ async function deleteAccount(userId, password) {
         await client.query('DELETE FROM push_tokens WHERE user_id = $1', [userId]);
         await client.query('DELETE FROM leaderboard_snapshots WHERE user_id = $1', [userId]);
         await client.query('DELETE FROM password_reset_codes WHERE user_id = $1', [userId]);
+        // AUD-A22: soft delete never cascades; campaign progress goes with the account.
+        await client.query('DELETE FROM campaign_progress WHERE user_id = $1', [userId]);
+        // P1-5: free the steamid so the same Steam account can start fresh (0033_steam_accounts).
+        await client.query('DELETE FROM steam_accounts WHERE user_id = $1', [userId]);
+        // Audit 7: nothing pending may turn into a match against a tombstone.
+        await client.query(`UPDATE challenges SET status = 'expired'
+       WHERE status = 'pending' AND (challenger_id = $1 OR opponent_id = $1)`, [userId]);
+        await client.query(`UPDATE challenge_invites SET status = 'expired' WHERE status = 'open' AND challenger_id = $1`, [userId]);
+        // Friends (FRIENDS_DESIGN.md section 10): soft delete never cascades, so delete explicitly.
+        await (0, friendService_js_1.deleteFriendDataTx)(client, userId);
     });
 }
 //# sourceMappingURL=userService.js.map

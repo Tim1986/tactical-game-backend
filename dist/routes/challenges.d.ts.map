@@ -1,1 +1,1 @@
-{"version":3,"file":"challenges.d.ts","sourceRoot":"","sources":["../../src/routes/challenges.ts"],"names":[],"mappings":"AAOA,eAAO,MAAM,eAAe,4CAAW,CAAC"}
+{"version":3,"file":"challenges.d.ts","sourceRoot":"","sources":["../../src/routes/challenges.ts"],"names":[],"mappings":"AAAA,OAAO,EAA6B,cAAc,EAAE,MAAM,SAAS,CAAC;AAQpE,eAAO,MAAM,eAAe,4CAAW,CAAC;AAkDxC;;;;GAIG;AACH,wBAAgB,2BAA2B,IAAI,cAAc,CAO5D"}

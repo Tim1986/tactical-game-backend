@@ -48,6 +48,7 @@ export declare const config: {
         readonly iosAppId: string;
         readonly androidPackage: string;
         readonly androidSha256: string;
+        readonly launchNewsEnabled: boolean;
     };
     readonly email: {
         readonly resendApiKey: string;

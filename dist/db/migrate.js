@@ -20,10 +20,19 @@ const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const pool_js_1 = require("./pool.js");
 const logger_js_1 = require("../utils/logger.js");
+/** R5: advisory lock key shared by migrate and seed (arbitrary constant). */
+const MIGRATION_LOCK_KEY = 815_204_001;
+// R6: the runner keys on the FULL filename. Two files share the 0011 prefix
+// (0011_cleanup_damage_types_status_effects / 0011_queue_app_version); both
+// are recorded as applied. NEVER rename an applied migration — the runner
+// would see a new name and re-run it. tests/migrationsFilenames.test.ts guards this.
 async function runMigrations() {
     await (0, pool_js_1.checkDatabaseConnection)();
     const client = await pool_js_1.pool.connect();
     try {
+        // R5: serialize concurrent boots (replicas, restart overlapping a deploy).
+        // Session-level lock, released explicitly below and by disconnect.
+        await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
         // Ensure the migrations tracking table exists
         await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -72,6 +81,7 @@ async function runMigrations() {
         }
     }
     finally {
+        await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]).catch(() => { });
         client.release();
         await pool_js_1.pool.end();
     }

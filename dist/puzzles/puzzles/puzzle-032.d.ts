@@ -1,0 +1,25 @@
+import type { PuzzleDefinition } from '../types.js';
+/**
+ * Puzzle #32 — "Pay the Fate" (THREE TURNS, Tier-1).
+ *
+ * ⚠ DELIBERATE SPACED NEAR-CLONE of #48 (re-dressing licence, recorded with
+ * #25). Same bones — one wide roll at the head of the queue, and an unblockable
+ * attack that cannot pay it — on a different chassis: a Fighter's sword and
+ * Concussive Blow instead of an Axeman's swing and Ground Slam.
+ *
+ * The Bulwark is on 21: the Wizard's 10 and the Fighter's 11, both blockable,
+ * so whichever lands first goes wide unless the fate is already spent.
+ *
+ * Concussive Blow is 7 and UNBLOCKABLE — real, visible damage that rolls no die
+ * and pays nothing. Open with it and the blast goes wide instead: 7 + 11 is 18
+ * against 21.
+ *
+ * Swing first. It misses, it accomplishes nothing, and the queue is clean.
+ *
+ * ⚠ THE BULWARK'S OWN ATTACK MUST BE UNBLOCKABLE or its slot eats a roll for
+ * free and the arithmetic collapses — the #38 lesson, from the enemy's side.
+ *
+ * Vocabulary 2. Tier-1 fate.
+ */
+export declare const PUZZLE_032: PuzzleDefinition;
+//# sourceMappingURL=puzzle-032.d.ts.map

@@ -9,7 +9,7 @@
  * Slug conventions: use the real in-game slugs (not namespaced).
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UNIT_DEFS = exports.ABILITY_DEFS = void 0;
+exports.PER_UNIT_LOADOUTS = exports.UNIT_DEFS = exports.ABILITY_DEFS = void 0;
 // ---------------------------------------------------------------------------
 // Ability definitions
 // ---------------------------------------------------------------------------
@@ -30,30 +30,30 @@ exports.ABILITY_DEFS = [
     {
         slug: 'whirlwind',
         name: 'Whirlwind',
-        description: 'Deals 20 blockable damage to all units directly adjacent, including allies.',
+        description: 'Deals 16 blockable damage to every unit around you — all 8 surrounding tiles, allies included.',
         targeting_type: 'aoe',
         range: 0,
         area_radius: 1,
-        area_shape: 'orthogonal',
+        area_shape: 'ring',
         cooldown_turns: 99,
         is_special: true,
         is_unblockable: false,
-        effects: [{ type: 'damage', formula: 'flat', value: 20 }],
+        effects: [{ type: 'damage', formula: 'flat', value: 16 }],
     },
     {
         slug: 'shockwave',
         name: 'Ground Slam',
-        description: 'Deals 13 unblockable damage to all units directly adjacent, including allies, and roots them for 2 turns.',
+        description: 'Deals 9 unblockable damage to every unit around you — all 8 surrounding tiles, allies included — and roots them for 1 turn.',
         targeting_type: 'aoe',
         range: 0,
         area_radius: 1,
-        area_shape: 'orthogonal',
+        area_shape: 'ring',
         cooldown_turns: 99,
         is_special: true,
         is_unblockable: true,
         effects: [
-            { type: 'damage', formula: 'flat', value: 13 },
-            { type: 'apply_status', statusSlug: 'rooted', stacks: 1, durationTurns: 2 },
+            { type: 'damage', formula: 'flat', value: 9 },
+            { type: 'apply_status', statusSlug: 'rooted', stacks: 1, durationTurns: 1 },
         ],
     },
     {
@@ -66,7 +66,7 @@ exports.ABILITY_DEFS = [
         // discovers the interaction (see AC_REWORK.md).
         slug: 'roar',
         name: 'Leaping Slam',
-        description: 'Leap to a tile up to 2 away (even if rooted, and straight over anything in the way), then deal 3 unblockable damage to every unit around where you land, allies included, and weaken them for 2 turns. You land unharmed in the centre.',
+        description: 'Leap to a tile up to 2 steps away (even if rooted, and straight over anything in the way), then deal 3 unblockable damage to every unit around where you land, allies included, and weaken them for 2 turns. You land unharmed in the centre.',
         targeting_type: 'aoe',
         range: 2,
         area_radius: 1,
@@ -96,7 +96,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'heal',
         name: 'Heal',
-        description: 'Restores 27 health to yourself or an ally within 2 tiles.',
+        description: 'Restores 27 health to yourself or an ally within 2 steps.',
         targeting_type: 'single',
         range: 2,
         area_radius: 0,
@@ -112,7 +112,7 @@ exports.ABILITY_DEFS = [
         // the ally wades in — Heal and Purify already do reactive repair better.
         slug: 'ward',
         name: 'Ward',
-        description: 'Grants an ally within 3 tiles +16 maximum health for the rest of the match, and a shield that fully negates the next hit against them (even an unblockable one).',
+        description: 'Grants yourself or an ally within 3 steps +16 maximum health for the rest of the match, and a shield that fully negates the next hit against them (even an unblockable one). The shield wears off after 3 of their turns if nothing hits it.',
         targeting_type: 'single',
         range: 3,
         area_radius: 0,
@@ -127,7 +127,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'purify',
         name: 'Purify',
-        description: 'Removes Frozen, Rooted and Burning from yourself or an ally within 3 tiles, and restores 19 health.',
+        description: 'Removes Frozen, Rooted and Burning from yourself or an ally within 3 steps, and restores 19 health.',
         targeting_type: 'single',
         range: 3,
         area_radius: 0,
@@ -169,7 +169,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'concussive',
         name: 'Concussive Blow',
-        description: 'Deals 6 unblockable damage to an adjacent enemy and freezes them for 1 turn.',
+        description: 'Deals 7 unblockable damage to an adjacent enemy and freezes them for 1 turn.',
         targeting_type: 'single',
         range: 1,
         area_radius: 0,
@@ -177,14 +177,14 @@ exports.ABILITY_DEFS = [
         is_special: true,
         is_unblockable: true,
         effects: [
-            { type: 'damage', formula: 'flat', value: 6 },
+            { type: 'damage', formula: 'flat', value: 7 },
             { type: 'apply_status', statusSlug: 'frozen', stacks: 1, durationTurns: 1 },
         ],
     },
     {
         slug: 'shield_bash',
         name: 'Shield Bash',
-        description: 'Deals 16 unblockable damage to an adjacent enemy and knocks them 2 tiles back.',
+        description: 'Deals 17 unblockable damage to an adjacent enemy and knocks them 2 tiles back.',
         targeting_type: 'single',
         range: 1,
         area_radius: 0,
@@ -192,7 +192,7 @@ exports.ABILITY_DEFS = [
         is_special: true,
         is_unblockable: true,
         effects: [
-            { type: 'damage', formula: 'flat', value: 16 },
+            { type: 'damage', formula: 'flat', value: 17 },
             { type: 'push', direction: 'away_from_caster', distance: 2 },
         ],
     },
@@ -216,7 +216,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'assassinate',
         name: 'Kill Shot',
-        description: 'Instantly kills an adjacent enemy at or below 22 health. Fails if the target is above that.',
+        description: 'Instantly kills an adjacent enemy at or below 22 health. Can\'t be cast if the target is above that.',
         targeting_type: 'single',
         range: 1,
         area_radius: 0,
@@ -228,7 +228,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'dagger_toss',
         name: 'Dagger Toss',
-        description: 'Throws a dagger for 16 unblockable damage at an enemy within 4 tiles.',
+        description: 'Throws a dagger for 16 unblockable damage at an enemy within 4 steps.',
         targeting_type: 'single',
         range: 4,
         area_radius: 0,
@@ -256,7 +256,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'arrow',
         name: 'Arrow',
-        description: 'Deals 11 damage from up to 6 tiles away.',
+        description: 'Deals 11 damage from up to 6 steps away.',
         targeting_type: 'single',
         range: 6,
         area_radius: 0,
@@ -280,7 +280,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'pinning',
         name: 'Pinning Shot',
-        description: 'Deals 7 blockable damage to an enemy within 6 tiles and roots them for 2 turns.',
+        description: 'Deals 7 blockable damage to an enemy within 6 steps and roots them for 2 turns.',
         targeting_type: 'single',
         range: 6,
         area_radius: 0,
@@ -295,7 +295,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'longshot',
         name: 'Longshot',
-        description: 'Deals 15 blockable damage to an enemy up to 8 tiles away.',
+        description: 'Deals 15 blockable damage to an enemy up to 8 steps away.',
         targeting_type: 'single',
         range: 8,
         area_radius: 0,
@@ -308,7 +308,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'bolt',
         name: 'Flame Blast',
-        description: 'Deals 10 damage to an enemy within 5 tiles.',
+        description: 'Deals 10 damage to an enemy within 5 steps.',
         targeting_type: 'single',
         range: 5,
         area_radius: 0,
@@ -320,7 +320,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'ffh',
         name: 'Ring of Fire',
-        description: 'Deals 14 unblockable damage in a ring around any tile within 5, allies included. The centre tile is spared.',
+        description: 'Deals 14 unblockable damage in a ring around any tile within 5 steps, allies included. The centre tile is spared.',
         targeting_type: 'aoe',
         range: 5,
         area_radius: 1,
@@ -333,7 +333,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'flame_jet',
         name: 'Flame Jet',
-        description: 'Deals 16 unblockable damage to an enemy within 4 tiles.',
+        description: 'Fires a 4-tile line in a straight direction (up, down, sideways or diagonal), dealing 16 unblockable damage to EVERY unit on it, allies included. Can only reach units in a straight line from the caster.',
         targeting_type: 'line',
         range: 4,
         area_radius: 0,
@@ -345,7 +345,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'ignite',
         name: 'Ignite',
-        description: 'Deals 5 unblockable damage to an enemy within 5 tiles and sets them burning for 3 turns.',
+        description: 'Deals 5 unblockable damage to an enemy within 5 steps and sets them burning for 3 turns.',
         targeting_type: 'single',
         range: 5,
         area_radius: 0,
@@ -361,7 +361,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'eldritch',
         name: 'Demon Blast',
-        description: 'Deals 11 damage to an enemy within 4 tiles.',
+        description: 'Deals 11 unblockable damage to an enemy within 4 steps.',
         targeting_type: 'single',
         range: 4,
         area_radius: 0,
@@ -373,7 +373,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'fear',
         name: 'Fear',
-        description: 'Drives an enemy within 4 tiles 3 tiles away from you and roots them for 2 turns.',
+        description: 'Drives an enemy within 4 steps 3 tiles away from you and roots them for 2 turns.',
         targeting_type: 'single',
         range: 4,
         area_radius: 0,
@@ -388,7 +388,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'grasp',
         name: 'Shadow Grasp',
-        description: 'Deals 9 unblockable damage to an enemy within 5 tiles, drags them 3 tiles toward you and roots them for 1 turn.',
+        description: 'Deals 9 unblockable damage to an enemy within 5 steps, drags them 3 steps toward you and roots them for 1 turn.',
         targeting_type: 'single',
         range: 5,
         area_radius: 0,
@@ -404,7 +404,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'drain',
         name: 'Essence Drain',
-        description: 'Drains 10 unblockable health from an enemy within 4 tiles, restoring 8 health to yourself.',
+        description: 'Drains 10 unblockable health from an enemy within 4 steps, restoring 8 health to yourself.',
         targeting_type: 'single',
         range: 4,
         area_radius: 0,
@@ -417,7 +417,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'missile',
         name: 'Ice Blast',
-        description: 'Deals 10 damage to an enemy within 5 tiles.',
+        description: 'Deals 10 damage to an enemy within 5 steps.',
         targeting_type: 'single',
         range: 5,
         area_radius: 0,
@@ -429,7 +429,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'freeze',
         name: 'Freeze',
-        description: 'Freezes an enemy within 4 tiles for 2 turns. A frozen unit cannot move or act.',
+        description: 'Freezes an enemy within 4 steps for 2 turns. A frozen unit cannot move or act.',
         targeting_type: 'single',
         range: 4,
         area_radius: 0,
@@ -441,7 +441,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'blizzard',
         name: 'Ring of Frost',
-        description: 'Freezes every unit in a ring around any tile within 3 for 1 turn, allies included. The centre tile is spared.',
+        description: 'Freezes every unit in a ring around any tile within 3 steps for 1 turn, allies included. The centre tile is spared.',
         targeting_type: 'aoe',
         range: 3,
         area_radius: 1,
@@ -456,7 +456,7 @@ exports.ABILITY_DEFS = [
     {
         slug: 'cold_snap',
         name: 'Cold Snap',
-        description: 'Deals 9 unblockable damage to an enemy within 5 tiles and freezes them for 1 turn.',
+        description: 'Deals 9 unblockable damage to an enemy within 5 steps and freezes them for 1 turn.',
         targeting_type: 'single',
         range: 5,
         area_radius: 0,
@@ -498,7 +498,7 @@ const ANCHOR_WIZ = anchorWith(2);
 // Warded: implemented at match build — units with the 'warded' flag start
 // with a long-lived 'shielded' status (consumed by the first hit as usual).
 const WARDED = { slug: 'warded', name: 'Warded', description: 'Begin the match with a shield that fully negates the first damaging hit against you — its damage and any effect it carries, even an unblockable one — then breaks. Costs 2 maximum health.', passiveFlag: 'warded', stat: 'maxHealth', value: -2 };
-const THORNS = { slug: 'thorns', name: 'Thorns', description: 'When an adjacent enemy hits you, they take 3 damage.', passiveFlag: 'thorns' };
+const THORNS = { slug: 'thorns', name: 'Thorns', description: 'When an adjacent enemy hits you, they take 3 damage. Fighter deals 5 instead. Adjacent means the 4 neighbouring tiles — a blow from a diagonal never triggers it.', passiveFlag: 'thorns' };
 // Undying pays a max-health tax for the free life — without it the passive was
 // a strict upgrade on every class that could take it.
 const undyingWith = (hp) => ({
@@ -546,13 +546,20 @@ const WIZARD_PASSIVES = [STALWART_4, OPPORTUNIST, CHANNELER];
 const SORCERER_PASSIVES = [STALWART_3, OPPORTUNIST, UNDYING_5];
 const WARLOCK_PASSIVES = [STALWART_1, OPPORTUNIST, SIPHON];
 exports.UNIT_DEFS = [
-    { slug: 'fighter', name: 'Fighter', max_health: 52, armor_class: 12, movement_range: 3, abilities: ['sword', 'second_wind'], passives: [], special_options: ['second_wind', 'concussive', 'shield_bash'], passive_options: FIGHTER_PASSIVES, unlock_level: 1, asset_key: 'unit_fighter', is_active: true },
-    { slug: 'barbarian', name: 'Barbarian', max_health: 55, armor_class: 10, movement_range: 3, abilities: ['strike', 'whirlwind'], passives: [], special_options: ['whirlwind', 'shockwave', 'roar'], passive_options: BARBARIAN_PASSIVES, unlock_level: 1, asset_key: 'unit_barbarian', is_active: true },
-    { slug: 'ranger', name: 'Ranger', max_health: 38, armor_class: 11, movement_range: 3, abilities: ['arrow', 'piercing'], passives: [], special_options: ['piercing', 'pinning', 'longshot'], passive_options: RANGER_PASSIVES, unlock_level: 1, asset_key: 'unit_ranger', is_active: true },
-    { slug: 'rogue', name: 'Rogue', max_health: 45, armor_class: 8, movement_range: 4, abilities: ['twin', 'assassinate'], passives: [], special_options: ['assassinate', 'dagger_toss', 'expose'], passive_options: ROGUE_PASSIVES, unlock_level: 1, asset_key: 'unit_rogue', is_active: true },
-    { slug: 'cleric', name: 'Cleric', max_health: 50, armor_class: 9, movement_range: 3, abilities: ['mace', 'heal'], passives: [], special_options: ['heal', 'ward', 'purify'], passive_options: CLERIC_PASSIVES, unlock_level: 3, asset_key: 'unit_cleric', is_active: true },
-    { slug: 'wizard', name: 'Wizard', max_health: 34, armor_class: 11, movement_range: 3, abilities: ['missile', 'freeze'], passives: [], special_options: ['freeze', 'blizzard', 'cold_snap'], passive_options: WIZARD_PASSIVES, unlock_level: 3, asset_key: 'unit_wizard', is_active: true },
-    { slug: 'sorcerer', name: 'Sorcerer', max_health: 34, armor_class: 9, movement_range: 3, abilities: ['bolt', 'ffh'], passives: [], special_options: ['ffh', 'flame_jet', 'ignite'], passive_options: SORCERER_PASSIVES, unlock_level: 3, asset_key: 'unit_sorcerer', is_active: true },
-    { slug: 'warlock', name: 'Warlock', max_health: 43, armor_class: 9, movement_range: 3, abilities: ['eldritch', 'fear'], passives: [], special_options: ['fear', 'grasp', 'drain'], passive_options: WARLOCK_PASSIVES, unlock_level: 3, asset_key: 'unit_warlock', is_active: true },
+    { slug: 'fighter', name: 'Fighter', max_health: 52, armor_class: 12, movement_range: 3, abilities: ['sword', 'second_wind'], passives: [], special_options: ['second_wind', 'concussive', 'shield_bash'], passive_options: FIGHTER_PASSIVES, asset_key: 'unit_fighter', is_active: true },
+    { slug: 'barbarian', name: 'Barbarian', max_health: 55, armor_class: 9, movement_range: 3, abilities: ['strike', 'whirlwind'], passives: [], special_options: ['whirlwind', 'shockwave', 'roar'], passive_options: BARBARIAN_PASSIVES, asset_key: 'unit_barbarian', is_active: true },
+    { slug: 'ranger', name: 'Ranger', max_health: 38, armor_class: 11, movement_range: 3, abilities: ['arrow', 'piercing'], passives: [], special_options: ['piercing', 'pinning', 'longshot'], passive_options: RANGER_PASSIVES, asset_key: 'unit_ranger', is_active: true },
+    { slug: 'rogue', name: 'Rogue', max_health: 45, armor_class: 8, movement_range: 4, abilities: ['twin', 'assassinate'], passives: [], special_options: ['assassinate', 'dagger_toss', 'expose'], passive_options: ROGUE_PASSIVES, asset_key: 'unit_rogue', is_active: true },
+    { slug: 'cleric', name: 'Cleric', max_health: 50, armor_class: 9, movement_range: 3, abilities: ['mace', 'heal'], passives: [], special_options: ['heal', 'ward', 'purify'], passive_options: CLERIC_PASSIVES, asset_key: 'unit_cleric', is_active: true },
+    { slug: 'wizard', name: 'Wizard', max_health: 32, armor_class: 11, movement_range: 3, abilities: ['missile', 'freeze'], passives: [], special_options: ['freeze', 'blizzard', 'cold_snap'], passive_options: WIZARD_PASSIVES, asset_key: 'unit_wizard', is_active: true },
+    { slug: 'sorcerer', name: 'Sorcerer', max_health: 34, armor_class: 9, movement_range: 3, abilities: ['bolt', 'ffh'], passives: [], special_options: ['ffh', 'flame_jet', 'ignite'], passive_options: SORCERER_PASSIVES, asset_key: 'unit_sorcerer', is_active: true },
+    { slug: 'warlock', name: 'Warlock', max_health: 43, armor_class: 9, movement_range: 3, abilities: ['eldritch', 'fear'], passives: [], special_options: ['fear', 'grasp', 'drain'], passive_options: WARLOCK_PASSIVES, asset_key: 'unit_warlock', is_active: true },
 ];
+/**
+ * Loadout rule for two units of the same class on one team (owner, 2026-12-02,
+ * tester request). true: each unit picks its own special and passive. false: the
+ * old rule, the twins share the FIRST one's choice (applied when a team is saved
+ * and again when a match builds its units). Rulebook PAS-11.
+ */
+exports.PER_UNIT_LOADOUTS = true;
 //# sourceMappingURL=gameData.js.map

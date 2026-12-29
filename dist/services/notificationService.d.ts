@@ -1,4 +1,4 @@
-export type NotificationType = 'YOUR_TURN' | 'MATCH_FOUND' | 'MATCH_COMPLETED' | 'CHALLENGE_RECEIVED' | 'CHALLENGE_ACCEPTED' | 'ACHIEVEMENT_UNLOCKED';
+export type NotificationType = 'YOUR_TURN' | 'MATCH_FOUND' | 'MATCH_COMPLETED' | 'CHALLENGE_RECEIVED' | 'CHALLENGE_ACCEPTED' | 'ACHIEVEMENT_UNLOCKED' | 'FRIEND_REQUEST_RECEIVED' | 'FRIEND_REQUEST_ACCEPTED';
 /**
  * Send a push notification. NEVER REJECTS — and that is a hard guarantee the
  * callers depend on.
@@ -12,4 +12,7 @@ export type NotificationType = 'YOUR_TURN' | 'MATCH_FOUND' | 'MATCH_COMPLETED' |
  */
 export declare function notifyUser(userId: string, type: NotificationType, data?: Record<string, string>): Promise<void>;
 export declare function notifyMatchPlayers(playerOneId: string, playerTwoId: string, type: NotificationType, data?: Record<string, string>): Promise<void>;
+/** Fetch Expo receipts and deactivate tokens Expo reports as unregistered. */
+export declare function checkReceipts(receiptTokens: Map<string, string>): Promise<void>;
+export declare function deactivateToken(errorMessage: string): Promise<void>;
 //# sourceMappingURL=notificationService.d.ts.map

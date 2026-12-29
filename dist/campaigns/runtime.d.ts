@@ -15,6 +15,20 @@ export declare const CAMPAIGN_HP_SCALE: Record<CampaignDifficulty, number>;
  */
 export declare const PLAYER_HP_DELTA: Record<number, number>;
 export declare const MAX_CAMPAIGN_LEVEL = 10;
+export interface GrowthRung {
+    /** Added to max health (and starting health) at this level. */
+    maxHp: number;
+    /** Added to EACH damage effect of the unit's BASIC attack. Specials are
+     *  never touched — that is what keeps the anchor's contract checkable. */
+    basicDamage: number;
+}
+/** The growth a class has accrued by `level`. Below L6 this is always zero —
+ *  the anchor. Unknown classes take the field row. */
+export declare function campaignGrowthFor(classSlug: string, level: number): GrowthRung;
+/** Player-facing summary for the level-up screen — BUILT from the constants
+ *  above so the screen and the engine cannot drift (the DEEP_GIFTS pattern).
+ *  Returns the DELTA gained on reaching `level`, or null if nothing changed. */
+export declare function campaignGrowthDelta(classSlug: string, level: number): string | null;
 /** L10 perk: every party special gets a second charge — usable twice per
  *  encounter, back to back if the player likes (owner call 2026-08-17: charges,
  *  NOT a recharge cooldown — a cooldown forces burning the first use early to
@@ -28,7 +42,7 @@ export declare const hasSecondSpecialChargeAtLevel: (level: number) => boolean;
  *  whole AC spread). Damage is a flag consumed by abilityExecutor's giftBonus
  *  (+GIFT_DAMAGE_BONUS per damage effect); movement/armor are build-time stat
  *  deltas. ONE source of truth — sim, UI copy, and build all read this. */
-export declare const GIFT_MOVEMENT_BONUS = 1;
+export declare const GIFT_MOVEMENT_BONUS = 2;
 export declare const GIFT_ARMOR_BONUS = 3;
 export declare const DEEP_GIFTS: {
     readonly damage: {
@@ -37,8 +51,8 @@ export declare const DEEP_GIFTS: {
     };
     readonly movement: {
         readonly name: "Gift of Stride";
-        readonly description: "+1 movement range.";
-        readonly movementRange: 1;
+        readonly description: "+2 movement range.";
+        readonly movementRange: 2;
     };
     readonly armor: {
         readonly name: "Gift of Stone";
@@ -89,5 +103,27 @@ boonKeys?: string[],
  *  (buildBattery --scale) can probe a dozen rungs per minute instead of
  *  editing the campaign file and re-verifying contentHash per probe.
  *  Never set by live play — the mobile runner does not pass it. */
-hpScaleOverride?: number): EncounterBuild;
+hpScaleOverride?: number, 
+/** [PLACE1] Which placement tile each party slot takes: `placementOrder[i]`
+ *  is the INDEX into `enc.playerPlacement` for party slot `i`. Undefined =
+ *  identity (slot i -> tile i), which is exactly the historical behaviour,
+ *  so every existing caller and every sim is byte-identical without it.
+ *
+ *  ⚠ WHY THIS EXISTS. The default is not merely arbitrary, it is INVERTED:
+ *  in every Unlit Beacon encounter tiles 0-1 are the BACK rank and 2-3 the
+ *  FRONT, while party order is hero -> companions. A Fighter hero therefore
+ *  starts at the back and whatever was picked fourth (often the caster) is
+ *  shoved to the front (owner repro 2026-08-31). The fix is player agency,
+ *  not a new default — the player picks on the encounter board, seeing the
+ *  enemies and terrain. */
+placementOrder?: number[]): EncounterBuild;
+/**
+ * [Owner 12-04] The party level on ARRIVAL at `nodeId`, as the `levelup`
+ * stops give it — the stops are the only source of the run level. On a
+ * levelup node this is the level BEFORE that stop. Walks every path from the
+ * start; if paths disagree the highest wins (the level-parity test keeps them
+ * equal). Used to repair runs saved under older stop layouts. undefined for
+ * an unknown node.
+ */
+export declare function stopLevelAtNode(campaign: CampaignDefinition, nodeId: string): number | undefined;
 //# sourceMappingURL=runtime.d.ts.map

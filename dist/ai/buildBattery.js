@@ -33,6 +33,8 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.isEarlyEncounter = exports.ACCEPTANCE_EARLY = exports.ACCEPTANCE = exports.MAX_WALL_SHARE = exports.WALL_FLOOR = void 0;
+exports.boonChoicesBefore = boonChoicesBefore;
 exports.sampleBuild = sampleBuild;
 /**
  * buildBattery.ts — [E2.0] Balance measurement by BUILD SAMPLING.
@@ -73,19 +75,33 @@ const node_crypto_1 = require("node:crypto");
 const node_child_process_1 = require("node:child_process");
 const fs = __importStar(require("node:fs"));
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'nightmare'];
-/** Mirrors teamService / simHarness: a real player cannot field 3+ of a class. */
-const MAX_PER_CLASS = 2;
-const TARGET_BANDS = {
-    easy: [0.80, 0.95], medium: [0.65, 0.80], hard: [0.45, 0.65], nightmare: [0.15, 0.45],
-};
+/**
+ * A campaign party is FOUR DISTINCT CLASSES — one hero plus three companions,
+ * no duplicates.
+ *
+ * This used to read `MAX_PER_CLASS = 2` with the comment "mirrors teamService /
+ * simHarness: a real player cannot field 3+ of a class". That is the ARENA
+ * rule, and this harness only ever sims campaigns, so it was sampling parties
+ * that cannot exist: the setup screen (mobile `app/campaign/[slug].tsx`) filters
+ * the hero out of the companion grid and stores companions in a set, so a
+ * duplicate class is unreachable in play.
+ *
+ * It mattered — only 43% of draws under the old rule were legal campaign
+ * parties, so well over half of every sampled cell was measuring comps no
+ * player can field, and duplicate-heavy comps (which arena work shows behave
+ * very differently, e.g. warlock²+barbarian²) were dragging the distribution.
+ * Any campaign balance verdict produced by this file before 2026-08-21 was
+ * computed over that polluted sample and should be re-run.
+ */
+const PARTY_SIZE = 4;
 /** A build below this is "walled" — it cannot progress, and the party is
  *  locked for the whole campaign so it cannot re-comp around the problem.
  *  Owner-accepted 2026-08-18 as a best guess: reasoned from the difficulty
- *  philosophy, NOT calibrated from play like the bands above. If a WALLS
- *  verdict ever looks wrong, check the named walled builds the report prints —
+ *  philosophy, NOT calibrated from play. If a WALLS verdict ever looks wrong,
+ *  check the named walled builds the report prints —
  *  incoherent parties mean this cap is too tight; parties a player would
  *  actually field mean the cell really is bricking them. */
-const WALL_FLOOR = {
+exports.WALL_FLOOR = {
     easy: 0.40, medium: 0.25, hard: 0.10, nightmare: 0.05,
 };
 /**
@@ -107,26 +123,81 @@ const WALL_FLOOR = {
  *  - hard: loosened. Some comps should genuinely struggle.
  *  - nightmare: loose. The owner's bar is "only beatable with certain
  *    strategies", which literally describes a high wall share. Selectivity is
- *    the product here, not a defect. NIGHTMARE_BEST_MIN still guarantees some
- *    build actually cracks every cell, so "loose" never means "unsolvable".
+ *    the product here, not a defect. The ACCEPTANCE floor still guarantees a
+ *    real subset of builds cracks every cell, so "loose" never means
+ *    "unsolvable".
  */
-const MAX_WALL_SHARE = {
+exports.MAX_WALL_SHARE = {
     easy: 0.10, medium: 0.15, hard: 0.25, nightmare: 0.50,
 };
-/** Nightmare is judged on solvability: some build must genuinely crack it. */
-const NIGHTMARE_BEST_MIN = 0.40;
-/** Draw one legal build: comp (max 2/class), then a loadout per unit, then the
- *  fork state. Level gates which parts exist, matching choicesForLevel. */
-function sampleBuild(rng, campaign, level) {
+/**
+ * Boon-granting choice nodes a player MUST already have passed to be standing
+ * at `encounterId` — i.e. the only boons that encounter's cell may hand out.
+ *
+ * ⚠ This exists because of a real bug (2026-08-21). `sampleBuild` used to walk
+ * EVERY choice node in the campaign and apply the whole boon set to every cell,
+ * so an encounter was fought with rewards from choices that happen later in the
+ * story. Measured on unlitbeacon e1/nightmare/melee at L1: 43% with no boons
+ * (correct), 73% with one, 88% with both — the entire gap between this tool's
+ * 86% for that cell and campaignSim's 29%. `startShielded: 'all'` alone is
+ * worth ~30 points at L1, where nobody has a special yet.
+ *
+ * A choice node counts as "before" the encounter iff it can still REACH the
+ * encounter node — computed on the reversed edge set, so it is correct for
+ * branching graphs and not just the linear chains the trilogy happens to use.
+ * The node itself is excluded: you make a choice on the way TO a fight, and
+ * its reward lands on the next one.
+ */
+function boonChoicesBefore(campaign, encounterId) {
+    const nodes = campaign.nodes ?? {};
+    const edges = (n) => n.kind === 'choice' ? n.choices.map((c) => c.next)
+        : n.kind === 'end' ? []
+            : [n.next];
+    // Nodes that can reach ANY node staging this encounter (BFS on reversed edges).
+    const targets = Object.entries(nodes)
+        .filter(([, n]) => n.kind === 'encounter' && n.encounter === encounterId)
+        .map(([id]) => id);
+    if (!targets.length)
+        throw new Error(`No node stages encounter "${encounterId}" in ${campaign.slug}`);
+    const back = new Map();
+    for (const [id, n] of Object.entries(nodes)) {
+        for (const to of edges(n))
+            (back.get(to) ?? back.set(to, []).get(to)).push(id);
+    }
+    const canReach = new Set();
+    const queue = [...targets];
+    while (queue.length) {
+        for (const prev of back.get(queue.pop()) ?? []) {
+            if (canReach.has(prev))
+                continue;
+            canReach.add(prev);
+            queue.push(prev);
+        }
+    }
+    const out = [];
+    for (const id of canReach) {
+        const n = nodes[id];
+        if (n?.kind !== 'choice')
+            continue;
+        const granting = n.choices.filter((c) => c.grantBoon).map((c) => c.grantBoon);
+        if (granting.length)
+            out.push(granting);
+    }
+    return out;
+}
+/** Draw one legal build: comp (four distinct classes), a loadout per unit, and
+ *  the fork state EARNED BY THIS POINT in the story. Level gates which loadout
+ *  parts exist, matching choicesForLevel; `encounterId` gates the boons. */
+function sampleBuild(rng, campaign, level, encounterId) {
     const classes = Object.keys(defaultData_js_1.DEFAULT_UNITS);
     const pick = (a) => a[Math.floor(rng() * a.length)];
+    // Four distinct classes; slugs[0] is the hero, the rest are companions (the
+    // order is load-bearing — choicesForLevel front-loads main + first companion).
     const slugs = [];
-    const counts = {};
-    while (slugs.length < 4) {
+    while (slugs.length < PARTY_SIZE) {
         const c = pick(classes);
-        if ((counts[c] ?? 0) >= MAX_PER_CLASS)
+        if (slugs.includes(c))
             continue;
-        counts[c] = (counts[c] ?? 0) + 1;
         slugs.push(c);
     }
     const choices = slugs.map((slug, i) => {
@@ -141,18 +212,10 @@ function sampleBuild(rng, campaign, level) {
             out.deepGiftSlug = pick(Object.keys(runtime_js_1.DEEP_GIFTS));
         return out;
     });
-    // Fork state, read from the campaign's OWN graph: every choice node that
-    // grants a boon contributes at most one, so the sampled run is a run a real
-    // player could actually have. Campaigns with no boons yield [].
-    const boonKeys = [];
-    for (const node of Object.values(campaign.nodes ?? {})) {
-        if (node.kind !== 'choice')
-            continue;
-        const opts = node.choices ?? [];
-        const granting = opts.filter((o) => o.grantBoon).map((o) => o.grantBoon);
-        if (granting.length)
-            boonKeys.push(pick(granting));
-    }
+    // Fork state: one option from each boon-granting choice the player has
+    // already reached at this point in the story (NOT the whole campaign — see
+    // boonChoicesBefore). Encounters before the first fork correctly yield [].
+    const boonKeys = boonChoicesBefore(campaign, encounterId).map(pick);
     const label = slugs.map((s, i) => {
         const c = choices[i];
         const bits = [c.specialSlug, c.passiveSlug, c.deepGiftSlug].filter(Boolean).join('/');
@@ -166,36 +229,81 @@ const median = (a) => {
     return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 /**
- * ⚠ THE BAND IS CHECKED ON THE MEAN, NOT THE MEDIAN — and that was a real
- * design correction, not an arbitrary pick. Two reasons:
+ * ACCEPTANCE — judge the GOOD teams, not the average team.
+ * (Owner, 2026-08-21: "I don't care about weak teams doing poorly, I care about
+ * how better teams do... if 50% of possible teams on nightmare have less than
+ * 5% wins, that's fine, get good, play better teams. But there needs to be a
+ * subset of good teams that can meet those percents, different demands for how
+ * many of those teams need to be successful, based on difficulty level.")
  *
- *  1. The bands in this file and campaignSim were CALIBRATED against the mean
- *     of the 3 representative parties. Judging a different statistic against
- *     them is not apples-to-apples: measured on the shipped moonberry, the same
- *     2,000 builds put 12/20 cells in band by mean but only 2/20 by median.
- *     Nearly all of that gap was the statistic, not the content.
- *  2. Build-space distributions are frequently BIMODAL — a build either works
- *     or is bricked (the same cliff behaviour D2 found in content tuning). On a
- *     bimodal sample the median snaps to whichever mode holds 50%+ and swings
- *     wildly: moonberry e2/nightmare is mean 32% vs median 10%.
+ * ⚠ THIS REPLACED A MEAN-IN-BAND CHECK, and the replacement is the point.
+ * The old check asked whether the AVERAGE sampled build sat in a win-rate band.
+ * That is the wrong question twice over: a pile of hopeless comps drags a cell
+ * that is well-tuned for good comps, and the bands themselves were calibrated
+ * against the mean of campaignSim's three representative parties — which,
+ * measured over all 70 legal comps on unlitbeacon e1, sit at percentiles 57,
+ * 26 and 19, a mean 12.3 points BELOW the true comp-space mean. Every band
+ * verdict inherited that bias. Asking a question about the distribution's
+ * upper half sidesteps the anchor problem entirely.
  *
- * The median is still REPORTED because the mean/median gap is itself the
- * bimodality signal, and wallShare is what actually captures "how many builds
- * are bricked" — that job never belonged to the band check.
+ * Two bounds per cell:
+ *   FLOOR   — at least `share` of sampled builds must reach win rate `target`.
+ *             Weak builds failing costs the cell nothing; that IS the comp
+ *             metagame. This subsumes the old nightmare solvability check
+ *             (which demanded exactly one build clear 40%) by demanding a real
+ *             subset instead of a single lucky draw.
+ *   CEILING — the MEDIAN build must not exceed `ceiling`, or the cell is soft
+ *             no matter how the good builds do. Without this, "10% of builds
+ *             beat 40%" passes trivially on a fight everyone wins.
  */
+exports.ACCEPTANCE = {
+    easy: { target: 0.80, share: 0.50, ceiling: 0.95 },
+    medium: { target: 0.65, share: 0.35, ceiling: 0.80 },
+    hard: { target: 0.45, share: 0.20, ceiling: 0.65 },
+    nightmare: { target: 0.40, share: 0.10, ceiling: 0.45 },
+};
+/**
+ * EARLY-ENCOUNTER RELAXATION (owner, 2026-08-21: "for the first 2 rounds it
+ * should be easier. should still require decent play, but you don't have all
+ * your tools, it'll be boring to get stuck there").
+ *
+ * Keyed on LEVEL, not encounter index, because level is the actual cause: at
+ * L1 nobody has a special, at L2 only the hero and first companion do (see
+ * choicesForLevel). That covers e1-e2 in the 5-encounter trilogy and e1-e3 in
+ * the 12-encounter campaigns, whose e3 is also L2.
+ *
+ * BOTH bounds loosen, roughly halfway to the next-easier tier. The ceiling has
+ * to move too: a fight deliberately made gentler would otherwise be flagged
+ * TOO EASY for complying.
+ */
+exports.ACCEPTANCE_EARLY = {
+    easy: { target: 0.80, share: 0.65, ceiling: 1.00 },
+    medium: { target: 0.65, share: 0.50, ceiling: 0.90 },
+    hard: { target: 0.45, share: 0.35, ceiling: 0.80 },
+    nightmare: { target: 0.40, share: 0.20, ceiling: 0.60 },
+};
+/** L<=2 — the party does not have its full kit yet. */
+const isEarlyEncounter = (level) => level <= 2;
+exports.isEarlyEncounter = isEarlyEncounter;
 function summarize(row) {
     const wrs = row.builds.map((b) => b.winRate);
-    const [lo, hi] = TARGET_BANDS[row.difficulty];
-    const floor = WALL_FLOOR[row.difficulty];
+    const early = (0, exports.isEarlyEncounter)(row.level);
+    const { target, share, ceiling } = (early ? exports.ACCEPTANCE_EARLY : exports.ACCEPTANCE)[row.difficulty];
+    const floor = exports.WALL_FLOOR[row.difficulty];
     const walled = row.builds.filter((b) => b.winRate < floor);
     const mean = wrs.reduce((s, x) => s + x, 0) / wrs.length;
     const med = median(wrs);
     const best = Math.max(...wrs);
+    const solveShare = wrs.filter((w) => w >= target).length / wrs.length;
     const wallShare = walled.length / wrs.length;
-    const bandOk = mean >= lo && mean <= hi;
-    const wallOk = wallShare <= MAX_WALL_SHARE[row.difficulty];
-    const solvable = row.difficulty !== 'nightmare' || best >= NIGHTMARE_BEST_MIN;
-    return { mean, med, best, min: Math.min(...wrs), wallShare, walled, bandOk, wallOk, solvable, ok: bandOk && wallOk && solvable, lo, hi };
+    const floorOk = solveShare >= share; // enough good teams can win it
+    const ceilOk = med <= ceiling; // the typical team cannot walk it
+    const wallOk = wallShare <= exports.MAX_WALL_SHARE[row.difficulty];
+    return {
+        mean, med, best, min: Math.min(...wrs), wallShare, walled, early,
+        target, share, ceiling, solveShare,
+        floorOk, ceilOk, wallOk, ok: floorOk && ceilOk && wallOk,
+    };
 }
 // ─── CLI ─────────────────────────────────────────────────────────────────────
 // Guarded like campaignSim: this module exports sampleBuild for reuse/testing,
@@ -206,14 +314,17 @@ const getArg = (f) => { const i = args.indexOf(f); return i !== -1 ? args[i + 1]
 const pct = (n) => (n * 100).toFixed(0).padStart(3) + '%';
 function report(rows, header) {
     console.log(`\n${header}\n`);
-    console.log('enc  difficulty  builds   mean  median  min  best  walled   band        verdict');
+    console.log('enc  lvl difficulty  builds  median   solve%  need   ceil  walled  verdict');
     const bad = [];
     for (const row of rows) {
         const s = summarize(row);
-        const flags = [!s.bandOk && 'BAND', !s.wallOk && 'WALLS', !s.solvable && 'UNSOLVABLE'].filter(Boolean).join('+');
+        // TOO HARD = not enough good teams can win it. TOO EASY = the median team
+        // walks it. These are opposite fixes, so never collapse them into one flag.
+        const flags = [!s.floorOk && 'TOO HARD', !s.ceilOk && 'TOO EASY', !s.wallOk && 'WALLS'].filter(Boolean).join('+');
         if (!s.ok)
             bad.push(`${row.encounter}/${row.difficulty}(${flags})`);
-        console.log(`${row.encounter.padEnd(4)} ${row.difficulty.padEnd(10)} ${String(row.builds.length).padStart(6)}  ${pct(s.mean)}  ${pct(s.med)}  ${pct(s.min)}  ${pct(s.best)}  ${(s.wallShare * 100).toFixed(0).padStart(3)}%  [${pct(s.lo)},${pct(s.hi)}]  ${s.ok ? 'OK' : '⚠ ' + flags}`
+        console.log(`${row.encounter.padEnd(4)} L${String(row.level).padEnd(2)} ${row.difficulty.padEnd(10)} ${String(row.builds.length).padStart(6)}  ${pct(s.med)}   ${(s.solveShare * 100).toFixed(0).padStart(3)}%>=${(s.target * 100).toFixed(0)}%  ${(s.share * 100).toFixed(0).padStart(3)}%  <=${(s.ceiling * 100).toFixed(0).padStart(3)}%  ${(s.wallShare * 100).toFixed(0).padStart(3)}%  ${s.ok ? 'OK' : '⚠ ' + flags}`
+            + (s.early ? '  [early]' : '')
             // A large mean/median gap means the build space is BIMODAL: the cell is
             // not "medium difficulty", it is easy for some builds and a brick wall
             // for others. Tune the brick, not the average.
@@ -225,7 +336,7 @@ function report(rows, header) {
             }
         }
     }
-    console.log(`\n${bad.length ? `⚠ ${bad.length} cell(s) failing: ${bad.join(', ')}` : '✓ every cell passes (median in band, walls under cap, nightmare solvable)'}`);
+    console.log(`\n${bad.length ? `⚠ ${bad.length} cell(s) failing: ${bad.join(', ')}` : '✓ every cell passes (enough good teams win it, the median team cannot walk it, no wall)'}`);
     return bad.length === 0;
 }
 if (isMain) {
@@ -308,7 +419,7 @@ if (isMain) {
                 // Seed from (campaign, cell, buildIndex): reproducible, and shard 0 and
                 // shard 1 draw disjoint build indices so they never duplicate work.
                 const seed = parseInt((0, node_crypto_1.createHash)('sha1').update(`${campaignSlug}|${encounter}|${difficulty}|${i}`).digest('hex').slice(0, 8), 16);
-                const b = sampleBuild((0, simHarness_js_1.makeRng)(seed), campaign, level);
+                const b = sampleBuild((0, simHarness_js_1.makeRng)(seed), campaign, level, encounter);
                 const r = (0, campaignSim_js_1.simEncounterCell)(campaignSlug, encounter, difficulty, b.label, b.slugs, {
                     games, level, seed, choicesOverride: b.choices, boonKeys: b.boonKeys,
                 });

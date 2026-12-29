@@ -4,6 +4,7 @@ exports.isoDate = isoDate;
 exports.getLeaderboard = getLeaderboard;
 exports.refreshLeaderboardSnapshot = refreshLeaderboardSnapshot;
 exports.isUserInTopN = isUserInTopN;
+const initialState_js_1 = require("../game/initialState.js");
 const pool_js_1 = require("../db/pool.js");
 // ---------------------------------------------------------------
 // Get the most recent daily snapshot (top 10)
@@ -45,9 +46,11 @@ async function getLeaderboard() {
      FROM users u
      LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
        AND m.status = 'completed'
+     WHERE u.deleted_at IS NULL AND u.id <> $1
      GROUP BY u.id
-     ORDER BY u.elo DESC
-     LIMIT 10`);
+     HAVING COUNT(m.id) > 0
+     ORDER BY u.elo DESC, u.id
+     LIMIT 10`, [initialState_js_1.FABLE_PLAYER_ID]);
     return liveResult.rows.map((r, i) => ({
         rank: i + 1,
         userId: r.id,
@@ -62,21 +65,22 @@ async function getLeaderboard() {
 // Refresh snapshot — called by daily cron job
 // ---------------------------------------------------------------
 async function refreshLeaderboardSnapshot() {
-    const now = new Date().toISOString();
-    const result = await (0, pool_js_1.query)(`SELECT u.id, u.username, u.elo,
-            COUNT(CASE WHEN (m.winner_id = u.id) THEN 1 END)::int AS win_count,
-            COUNT(m.id)::int AS match_count
-     FROM users u
-     LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
-       AND m.status = 'completed'
-     GROUP BY u.id
-     ORDER BY u.elo DESC
-     LIMIT 10`);
-    if (result.rows.length === 0)
-        return;
-    const values = result.rows.map((r, i) => `('${now}', ${i + 1}, '${r.id}', '${r.username.replace(/'/g, "''")}', ${r.elo}, ${r.win_count}, ${r.match_count})`).join(', ');
+    // Single parameterised INSERT ... SELECT (audit S6: no hand-built SQL).
     await (0, pool_js_1.query)(`INSERT INTO leaderboard_snapshots (snapshotted_at, rank, user_id, username, elo, win_count, match_count)
-     VALUES ${values}`);
+     SELECT $1::timestamptz, ROW_NUMBER() OVER (ORDER BY t.elo DESC, t.id), t.id, t.username, t.elo, t.win_count, t.match_count
+     FROM (
+       SELECT u.id, u.username, u.elo,
+              COUNT(CASE WHEN (m.winner_id = u.id) THEN 1 END)::int AS win_count,
+              COUNT(m.id)::int AS match_count
+       FROM users u
+       LEFT JOIN matches m ON (m.player_one_id = u.id OR m.player_two_id = u.id)
+         AND m.status = 'completed'
+       WHERE u.deleted_at IS NULL AND u.id <> $2
+       GROUP BY u.id
+       HAVING COUNT(m.id) > 0
+       ORDER BY u.elo DESC, u.id
+       LIMIT 10
+     ) t`, [new Date().toISOString(), initialState_js_1.FABLE_PLAYER_ID]);
 }
 // ---------------------------------------------------------------
 // Check if a user is in the current top 10 (for achievements)

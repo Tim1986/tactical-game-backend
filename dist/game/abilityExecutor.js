@@ -1,10 +1,15 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GIFT_DAMAGE_BONUS = exports.VENGEFUL_BONUS_BY_CLASS = exports.OPPORTUNIST_BONUS_BY_CLASS = exports.BURNING_DAMAGE_PER_STACK = exports.WEAKENED_DAMAGE_REDUCTION = void 0;
+exports.GIFT_DAMAGE_BONUS = exports.VENGEFUL_BONUS_BY_CLASS = exports.OPPORTUNIST_BONUS_BY_CLASS = exports.THORNS_DAMAGE_BY_CLASS = exports.BURNING_DAMAGE_PER_STACK = exports.WEAKENED_DAMAGE_REDUCTION = void 0;
 exports.missChanceOf = missChanceOf;
 exports.applyEntryHazard = applyEntryHazard;
 exports.executeAbility = executeAbility;
+exports.resolveTargets = resolveTargets;
+exports.isImmovable = isImmovable;
 exports.takeDamage = takeDamage;
+exports.certainBasicDamageBonus = certainBasicDamageBonus;
+exports.executeThreshold = executeThreshold;
+exports.executeWouldFail = executeWouldFail;
 exports.applyStartOfTurnStatusDamage = applyStartOfTurnStatusDamage;
 exports.decrementStatusDurations = decrementStatusDurations;
 exports.willDieToStartTick = willDieToStartTick;
@@ -26,7 +31,7 @@ exports.WEAKENED_DAMAGE_REDUCTION = 4;
  * attack; puzzle matches carry a pre-scripted outcome queue (MatchState.rollScript)
  * so the whole fight is deterministic — the script is disclosed to the player.
  */
-function rollMisses(state, missChance) {
+function rollMisses(state, missChance, attackerOwnerId, defenderOwnerId) {
     let missed;
     if (state.rollScript) {
         const i = state.rollIndex ?? 0;
@@ -36,10 +41,40 @@ function rollMisses(state, missChance) {
     else {
         missed = Math.random() < missChance;
     }
+    // Luck is attributed wherever the outcome CAME FROM CHANCE — including a
+    // replayed script, which is the offline client handing back rolls it already
+    // made. Only an authored puzzle fate is excluded (see MatchState.luck).
+    if (!state.rollScriptAuthored) {
+        recordLuck(state, attackerOwnerId, defenderOwnerId, !missed, missChance);
+    }
     // Record for the offline client's dry-run capture (see MatchState.rollLog).
     if (state.rollLog)
         state.rollLog.push(missed ? 'miss' : 'hit');
     return missed;
+}
+/**
+ * Attribute one roll's variance to the two players (MatchState.luck).
+ *
+ * `actual - expected`, where actual is 1 for a hit and expected is the roll's
+ * own hit probability. That choice is deliberate over a log-likelihood
+ * "surprise" score: it stays additive and keeps a unit the player can read —
+ * the running total IS "hits above expectation". It is also exactly
+ * zero-sum between the two sides, so one number describes the whole match.
+ *
+ * ⚠ DISPLAY ONLY. Nothing may branch on this. If a future change makes a roll,
+ * a stat or an AI decision read `state.luck`, that is luck SMOOTHING, which is
+ * the one thing this feature was explicitly not to be.
+ */
+function recordLuck(state, attackerOwnerId, defenderOwnerId, hit, missChance) {
+    // A unit rolling against its own side (never possible today) would net to
+    // zero anyway; skip rather than record two cancelling entries.
+    if (!attackerOwnerId || !defenderOwnerId || attackerOwnerId === defenderOwnerId)
+        return;
+    const delta = (hit ? 1 : 0) - (1 - missChance);
+    const luck = (state.luck ??= {});
+    luck[attackerOwnerId] = (luck[attackerOwnerId] ?? 0) + delta;
+    luck[defenderOwnerId] = (luck[defenderOwnerId] ?? 0) - delta;
+    state.luckRolls = (state.luckRolls ?? 0) + 1;
 }
 /** Per-attack dodge chance: 5% per AC point above 6, capped at 1.0. */
 function missChanceOf(ac) {
@@ -66,13 +101,18 @@ function applyEntryHazard(state, unit, events) {
     if (!hz)
         return;
     if (hz.type === 'fire') {
+        // Two burn ticks however the unit got there (owner ruling 2026-12-04): a
+        // unit entering on its OWN turn has that turn's end-of-turn decrement still
+        // to come, so it gets one extra turn to land both start-of-turn ticks.
+        const ownTurn = state.turnContext?.actingUnitId === unit.instanceId;
+        const burnTurns = FIRE_HAZARD_BURN_TURNS + (ownTurn ? 1 : 0);
         const existing = unit.statusEffects.find((se) => se.slug === 'burning');
         if (existing) {
-            existing.turnsRemaining = Math.max(existing.turnsRemaining, FIRE_HAZARD_BURN_TURNS);
+            existing.turnsRemaining = Math.max(existing.turnsRemaining, burnTurns);
             existing.stacks = Math.min(existing.stacks + 1, 3);
         }
         else {
-            unit.statusEffects.push({ slug: 'burning', turnsRemaining: FIRE_HAZARD_BURN_TURNS, stacks: 1, sourceUnitInstanceId: unit.instanceId });
+            unit.statusEffects.push({ slug: 'burning', turnsRemaining: burnTurns, stacks: 1, sourceUnitInstanceId: unit.instanceId });
         }
         events.push({ type: 'STATUS_APPLIED', sourceUnitInstanceId: unit.instanceId, targetUnitInstanceId: unit.instanceId, statusSlug: 'burning', message: 'Scorched by the flames' });
     }
@@ -120,17 +160,26 @@ function executeAbility(ctx) {
     }
 }
 function executeSingleHit(ctx, target, dealsDamage, needsHitRoll) {
-    if (dealsDamage && hasStatusEffect(target, 'shielded')) {
-        consumeShield(ctx, target);
-        return;
-    }
-    // Per-attack dodge roll: exposed units never dodge; unblockable skips roll (needsHitRoll=false).
+    // ⚠ DODGE RESOLVES BEFORE THE SHIELD (owner ruling 2026-08-28, DGE-5).
+    // It used to be the other way round, which made an attack on a shielded unit
+    // functionally unblockable: the shield was consumed with no roll at all, so
+    // the target could not dodge and the attacker could strip a Warded unit with
+    // its cheapest attack at zero risk. Now a shielded unit dodges like anyone
+    // else, and a MISS leaves the shield standing. Known and accepted balance
+    // consequence: Warded and the Cleric's Ward are both stronger.
+    // Exposed units never dodge; unblockable skips the roll (needsHitRoll=false)
+    // and still consumes the shield, which is DGE-5's "even from an unblockable
+    // hit" — that clause is about the SHIELD, not about dodging.
     if (needsHitRoll && !hasStatusEffect(target, 'exposed')) {
         const dodge = missChanceOf(target.armorClass ?? 6);
-        if (dodge > 0 && rollMisses(ctx.state, dodge)) {
+        if (dodge > 0 && rollMisses(ctx.state, dodge, ctx.caster.ownerPlayerId, target.ownerPlayerId)) {
             ctx.events.push({ type: 'DODGED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Dodged' });
             return;
         }
+    }
+    if (dealsDamage && hasStatusEffect(target, 'shielded')) {
+        consumeShield(ctx, target);
+        return;
     }
     for (const effect of ctx.ability.effects) {
         applyEffect(ctx, target, effect);
@@ -144,13 +193,17 @@ function executeMultiHit(ctx, target, needsHitRoll) {
             applyEffect(ctx, target, effect);
             continue;
         }
-        // Shield absorbs the first damage hit and is consumed; subsequent hits resolve normally.
-        if (hasStatusEffect(target, 'shielded')) {
-            consumeShield(ctx, target);
+        // Same order as the single-hit path: the blow must LAND before the shield
+        // has anything to absorb, so a dodged blow leaves the shield up and the
+        // NEXT blow of the same ability meets it.
+        if (dodge > 0 && rollMisses(ctx.state, dodge, ctx.caster.ownerPlayerId, target.ownerPlayerId)) {
+            ctx.events.push({ type: 'DODGED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Dodged' });
             continue;
         }
-        if (dodge > 0 && rollMisses(ctx.state, dodge)) {
-            ctx.events.push({ type: 'DODGED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Dodged' });
+        // Shield absorbs the first landed damage hit and is consumed; subsequent
+        // hits resolve normally.
+        if (hasStatusEffect(target, 'shielded')) {
+            consumeShield(ctx, target);
             continue;
         }
         applyEffect(ctx, target, effect);
@@ -230,6 +283,25 @@ function weakenedAdjustedDamage(ctx, rawValue) {
     return hasStatusEffect(ctx.caster, 'weakened') ? Math.max(0, rawValue - exports.WEAKENED_DAMAGE_REDUCTION) : rawValue;
 }
 const THORNS_DAMAGE = 3;
+/** Per-class Thorns override, same pattern as OPPORTUNIST/VENGEFUL_BONUS_BY_CLASS.
+ *  Thorns is shared by Fighter, Barbarian and Ranger, so a GLOBAL bump would
+ *  hand most of its value to Barbarian (11 of the 15 thorns builds in the
+ *  contain2 top-100 are Barbarian, vs 1 Fighter). Per-class keeps a Fighter
+ *  buff on the Fighter. The harness patches this via a preset's `thornsByClass`.
+ *
+ *  ⚠ THIS MAP IS KEYED ON definitionSlug, WHICH CAMPAIGN ENEMIES SHARE WITH THE
+ *  PLAYER CLASS THEY ARE BUILT ON. A campaign enemy is constructed from
+ *  DEFAULT_UNITS[baseClass] and inherits that class's slug, so the Sealed Deep
+ *  zombie (baseClass 'fighter', passive 'thorns') silently picked up the
+ *  2026-08-23 Fighter buff and started returning 5 instead of 3 — a 67% buff to
+ *  an enemy nobody had tuned, which bricked melee parties in every encounter it
+ *  appears in. Enemies now carry an explicit `thornsDamage`, checked FIRST, so
+ *  arena tuning of a player class can never again leak into campaign content.
+ *  (The same chassis-sharing applies to OPPORTUNIST/VENGEFUL_BONUS_BY_CLASS —
+ *  ghouls run the rogue chassis, skeleton berserkers the barbarian. Those
+ *  predate this and are left as-is deliberately; if either class is ever
+ *  retuned, check the campaign enemies built on it.) */
+exports.THORNS_DAMAGE_BY_CLASS = { fighter: 5 };
 const OPPORTUNIST_BONUS = 4;
 /**
  * Per-class Opportunist override, mirroring the per-class Undying HP tax
@@ -319,6 +391,14 @@ function channelerBonus(ctx) {
 function giftBonus(ctx) {
     return hasPassive(ctx.caster, 'gift_damage') ? exports.GIFT_DAMAGE_BONUS : 0;
 }
+/** CAMPAIGN_GROWTH's damage rung (Gate 1): a per-class flat bonus on each
+ *  damage effect of the caster's BASIC attack only — specials are never
+ *  touched, which is what keeps the arena anchor checkable. Both fields are
+ *  absent in arena and below L6, so this is a no-op everywhere else. */
+function growthBasicBonus(ctx) {
+    const u = ctx.caster;
+    return u.basicDamageBonus && u.basicAbilitySlug === ctx.ability.slug ? u.basicDamageBonus : 0;
+}
 /**
  * Break a final damage number into its base and each modifier, so the combat
  * log can explain WHY a hit did what it did. Returns [] when nothing modified
@@ -330,9 +410,10 @@ function damageBreakdown(ctx, target, base) {
     const ven = vengefulBonus(ctx);
     const chan = channelerBonus(ctx);
     const gift = giftBonus(ctx);
+    const grow = growthBasicBonus(ctx);
     const weak = hasStatusEffect(ctx.caster, 'weakened')
         ? Math.min(exports.WEAKENED_DAMAGE_REDUCTION, base) : 0;
-    if (opp === 0 && ven === 0 && chan === 0 && gift === 0 && weak === 0)
+    if (opp === 0 && ven === 0 && chan === 0 && gift === 0 && grow === 0 && weak === 0)
         return [];
     const parts = [{ label: 'base', amount: base - weak }];
     if (weak > 0)
@@ -345,7 +426,31 @@ function damageBreakdown(ctx, target, base) {
         parts.push({ label: 'Channeler', amount: chan });
     if (gift > 0)
         parts.push({ label: 'Deep Gift', amount: gift });
+    if (grow > 0)
+        parts.push({ label: 'Veteran', amount: grow });
     return parts;
+}
+/**
+ * The flat bonus added to EACH damage effect of `unit`'s basic attack, counting
+ * only the modifiers that are already certain before the attack is declared.
+ *
+ * ⚠ FOR DISPLAY. The inspect panel showed the ability's raw value, so a unit
+ * carrying the Deep Gift of Fangs and a Veteran rung read "12" and then dealt
+ * 15, and the player could not know what an attack was worth before spending it
+ * (owner 2026-08-31: "I need to know how much damage I do before I attack").
+ * Exported so the panel cannot grow a second copy of the damage rules — the
+ * seam this file keeps getting bitten by.
+ *
+ * ⚠ CERTAIN MODIFIERS ONLY. Opportunist (needs a target), Vengeful (needs the
+ * caster below half) and Channeler (needs an unspent move) are all conditional
+ * and are deliberately excluded: a number promised before the attack must be
+ * one the attack will actually deliver.
+ */
+function certainBasicDamageBonus(unit, abilitySlug) {
+    const u = unit;
+    const gift = hasPassive(unit, 'gift_damage') ? exports.GIFT_DAMAGE_BONUS : 0;
+    const growth = u.basicDamageBonus && u.basicAbilitySlug === abilitySlug ? u.basicDamageBonus : 0;
+    return gift + growth;
 }
 /** Thorns: an adjacent attacker whose hit landed takes 3 damage back. */
 function applyThornsRetaliation(ctx, target) {
@@ -357,18 +462,63 @@ function applyThornsRetaliation(ctx, target) {
         return;
     if ((0, boardUtils_js_1.manhattanDistance)(ctx.caster.position, target.position) !== 1)
         return;
-    takeDamage(ctx.caster, THORNS_DAMAGE, ctx.events, target.instanceId, (actual) => {
+    const thorns = target.thornsDamage ?? exports.THORNS_DAMAGE_BY_CLASS[target.definitionSlug] ?? THORNS_DAMAGE;
+    takeDamage(ctx.caster, thorns, ctx.events, target.instanceId, (actual) => {
         ctx.events.push({ type: 'DAMAGE_DEALT', sourceUnitInstanceId: target.instanceId, targetUnitInstanceId: ctx.caster.instanceId, value: actual, message: 'Thorns' });
     });
 }
+/**
+ * The HP at or below which an execute effect (Kill Shot) actually kills, for
+ * THIS target. Returns undefined for a non-execute effect.
+ *
+ * [Gate 1] The threshold takes a percentage FLOOR when one is set (campaign
+ * L6+), so it does not shrink relative to scaled HP pools.
+ *
+ * ⚠ EXPORTED because three places must agree on this number, or the player is
+ * lied to (owner 2026-08-28: Kill Shot offered a full-health enemy as a legal
+ * target and then consumed the once-per-battle special doing nothing):
+ *   1. applyDamage below — what actually happens.
+ *   2. processUseAbility's validation — refuses the cast outright.
+ *   3. the client's targeting tint + tap handler — never offers the target.
+ * Never re-derive it; import this.
+ */
+function executeThreshold(effect, target) {
+    if (effect.healthThreshold === undefined)
+        return undefined;
+    return Math.max(effect.healthThreshold, Math.round((effect.healthThresholdPercent ?? 0) * target.maxHealth));
+}
+/**
+ * True when `ability` is an execute that CANNOT kill `target` at its current
+ * health — i.e. casting it would burn the special for nothing. Abilities with
+ * no execute effect are never "blocked" by this.
+ */
+function executeWouldFail(ability, target) {
+    for (const e of ability.effects) {
+        if (e.type !== 'damage' || e.healthThreshold === undefined)
+            continue;
+        const t = executeThreshold(e, target);
+        if (t !== undefined && target.currentHealth > t)
+            return true;
+    }
+    return false;
+}
 function applyDamage(ctx, target, effect) {
-    if (effect.healthThreshold !== undefined && target.currentHealth > effect.healthThreshold) {
+    const execThreshold = executeThreshold(effect, target);
+    if (execThreshold !== undefined && target.currentHealth > execThreshold) {
         ctx.events.push({ type: 'ATTACK_MISSED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Kill Shot failed — target HP too high' });
         return;
     }
     const isExecute = effect.healthThreshold !== undefined;
-    const damage = weakenedAdjustedDamage(ctx, effect.value) + opportunistBonus(ctx, target) + vengefulBonus(ctx) + channelerBonus(ctx) + giftBonus(ctx);
-    const parts = damageBreakdown(ctx, target, effect.value);
+    // Percent-of-target-max damage (campaign enemies; see CampaignEnemy). The
+    // FRACTION replaces the effect's flat value as the base — status/passive
+    // modifiers still apply on top, so Weakened still blunts it and the target's
+    // own passives keep their meaning. min 1 so a fraction never rounds to a
+    // no-op hit.
+    const baseValue = ctx.caster.damagePercentOfTargetMax != null
+        ? Math.max(1, Math.round(target.maxHealth * ctx.caster.damagePercentOfTargetMax))
+        : effect.value;
+    const damage = weakenedAdjustedDamage(ctx, baseValue) + opportunistBonus(ctx, target) + vengefulBonus(ctx) + channelerBonus(ctx) + giftBonus(ctx) + growthBasicBonus(ctx);
+    const parts = damageBreakdown(ctx, target, baseValue);
     const actualDamage = takeDamage(target, damage, ctx.events, ctx.caster.instanceId, (actual) => {
         // Only attach the breakdown when the hit was NOT capped by remaining HP —
         // a partial (overkill) hit would make base+bonuses not sum to `actual`, and
@@ -380,25 +530,31 @@ function applyDamage(ctx, target, effect) {
         applyThornsRetaliation(ctx, target);
         // Siphon: the caster leeches a little health each time one of its abilities
         // damages an ENEMY (never friendly fire), capped at its max.
-        if (hasPassive(ctx.caster, 'siphon') && ctx.caster.isAlive
-            && target.ownerPlayerId !== ctx.caster.ownerPlayerId) {
-            const heal = Math.min(SIPHON_HEAL, ctx.caster.maxHealth - ctx.caster.currentHealth);
-            if (heal > 0) {
-                ctx.caster.currentHealth += heal;
-                ctx.events.push({ type: 'HEALING_DONE', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: ctx.caster.instanceId, value: heal, message: 'Siphon' });
-            }
+        applySiphon(ctx, target);
+    }
+}
+/** Siphon: heal SIPHON_HEAL when one of the caster's abilities damages an enemy (incl. lifesteal). */
+function applySiphon(ctx, target) {
+    if (hasPassive(ctx.caster, 'siphon') && ctx.caster.isAlive
+        && target.ownerPlayerId !== ctx.caster.ownerPlayerId) {
+        const heal = Math.min(SIPHON_HEAL, ctx.caster.maxHealth - ctx.caster.currentHealth);
+        if (heal > 0) {
+            ctx.caster.currentHealth += heal;
+            ctx.events.push({ type: 'HEALING_DONE', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: ctx.caster.instanceId, value: heal, message: 'Siphon' });
         }
     }
 }
 function applyLifesteal(ctx, target, effect) {
-    const damage = weakenedAdjustedDamage(ctx, effect.value) + opportunistBonus(ctx, target) + vengefulBonus(ctx) + giftBonus(ctx);
+    const damage = weakenedAdjustedDamage(ctx, effect.value) + opportunistBonus(ctx, target) + vengefulBonus(ctx) + giftBonus(ctx) + growthBasicBonus(ctx);
     const parts = damageBreakdown(ctx, target, effect.value);
     const actualDamage = takeDamage(target, damage, ctx.events, ctx.caster.instanceId, (actual) => {
         const parts2 = actual === damage ? parts : [];
         ctx.events.push({ type: 'DAMAGE_DEALT', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, value: actual, message: `${actual} damage`, ...(parts2.length ? { damageParts: parts2 } : {}) });
     });
-    if (actualDamage > 0)
+    if (actualDamage > 0) {
         applyThornsRetaliation(ctx, target);
+        applySiphon(ctx, target);
+    }
     if (ctx.caster.isAlive) {
         const healAmount = Math.min(effect.healValue, ctx.caster.maxHealth - ctx.caster.currentHealth);
         if (healAmount > 0) {
@@ -491,7 +647,7 @@ function applyPull(ctx, target, effect) {
     if (!target.isAlive)
         return;
     if (isImmovable(target)) {
-        ctx.events.push({ type: 'PUSH_RESISTED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Resisted' });
+        ctx.events.push({ type: 'PUSH_RESISTED', sourceUnitInstanceId: ctx.caster.instanceId, targetUnitInstanceId: target.instanceId, message: 'Resisted pull' });
         return;
     }
     const options = (0, boardUtils_js_1.calculatePullOptions)(target.position, ctx.caster.position, effect.distance, blockedFor(ctx, target));
@@ -539,8 +695,13 @@ function applyMoveSelf(ctx) {
     applyEntryHazard(ctx.state, ctx.caster, ctx.events); // leapt into the fire (A2)
 }
 function applyModifyCooldown(_ctx, target, effect) {
-    const current = target.cooldowns[effect.abilitySlug] ?? 0;
-    target.cooldowns[effect.abilitySlug] = Math.max(0, current + effect.delta);
+    // '*' = every ability but the basic (abilities[0]) — ABL-16. A unit with no
+    // special is untouched; a cooldown never goes below 0.
+    const slugs = effect.abilitySlug === '*' ? target.abilities.slice(1) : [effect.abilitySlug];
+    for (const slug of slugs) {
+        const current = target.cooldowns[slug] ?? 0;
+        target.cooldowns[slug] = Math.max(0, current + effect.delta);
+    }
 }
 /**
  * "Is this tile occupied by someone other than the unit being displaced?" —

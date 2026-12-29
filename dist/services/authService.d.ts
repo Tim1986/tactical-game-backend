@@ -35,11 +35,26 @@ export declare function logout(_userId: string): Promise<void>;
  * code is stored (hashed) and emailed.
  */
 export declare function requestPasswordReset(email: string): Promise<void>;
+/** Store a fresh code, send it, and give the throttle back if delivery failed. */
+export declare function issueResetCode(userId: string, email: string): Promise<void>;
 /**
  * Complete a password reset: verify the emailed code, set the new password,
  * and revoke every existing session (token_version bump).
  */
 export declare function resetPassword(email: string, code: string, newPassword: string): Promise<void>;
+/** Logout: stop pushes to this device. Keyed by the token itself (the app may already have dropped its session). */
+/**
+ * Audit 9: logout must work with the session already gone, but must not
+ * silence a token that was re-registered after the DELETE was issued.
+ *  - userId (from a valid bearer, when the app still has one): only that
+ *    user's row is touched, so a new account's registration is safe.
+ *  - issuedAt (client clock when logout started): rows registered or
+ *    refreshed after that moment are left alone. Clamped to now.
+ */
+export declare function deactivatePushToken(token: string, opts?: {
+    userId?: string;
+    issuedAt?: Date;
+}): Promise<void>;
 export declare function savePushToken(userId: string, token: string, platform: 'ios' | 'android'): Promise<void>;
 export declare function devLogin(): Promise<LoginResult>;
 export declare class AuthError extends Error {

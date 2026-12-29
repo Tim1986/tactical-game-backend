@@ -1,14 +1,18 @@
 import type { PuzzleDefinition } from '../types.js';
 /**
- * Puzzle #8 — "Close the Distance" (REACH — a distinct lesson).
+ * Puzzle #8 — "Keep the Flame" (TEMPO — an ally heals the target).
  *
- * Target Wizard (21 HP) is at the far edge. Your Sorcerer's Flame Blast can't
- * reach from where it stands — step forward one tile first, THEN fire (9), while
- * the Ranger's Longshot (12) reaches from home. 9 + 12 = 21. The wounded Rogue
- * is bait the AI takes.
+ * #22's channel with the finish moved to a line ability. The enemy Cleric acts
+ * between your units and returns 27 to the Ranger, more than the Sorcerer's
+ * Flame Jet can take off. Freeze the Cleric and the 16 is enough against 14.
  *
- * Tier-0 fate. Vocabulary 2 (positioning + focus). Solver: 2 ideas, greedy
- * fails, random 0.7%.
+ * Geometry constraints worth copying: the Cleric is at FULL health so it values
+ * its charge above itself (trap #1), and it is deliberately off the Sorcerer's
+ * RANK — Flame Jet is a line ability, so the Sorcerer and the Ranger must share
+ * a row for the shot to exist at all, and putting the Cleric on that row would
+ * have made it collateral and changed the puzzle into something else.
+ *
+ * Slack: 16 against 14. Vocabulary 2. Tier-0 fate. 2v2.
  */
 export declare const PUZZLE_008: PuzzleDefinition;
 //# sourceMappingURL=puzzle-008.d.ts.map

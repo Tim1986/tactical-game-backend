@@ -83,8 +83,8 @@ export declare const TurnActionSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObj
         x: number;
     };
     type: "USE_ABILITY";
-    unitInstanceId: string;
     abilitySlug: string;
+    unitInstanceId: string;
     pushDestination?: {
         y: number;
         x: number;
@@ -95,8 +95,8 @@ export declare const TurnActionSchema: z.ZodDiscriminatedUnion<"type", [z.ZodObj
         x: number;
     };
     type: "USE_ABILITY";
-    unitInstanceId: string;
     abilitySlug: string;
+    unitInstanceId: string;
     pushDestination?: {
         y: number;
         x: number;
@@ -193,8 +193,8 @@ export declare const SubmitTurnSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -205,8 +205,8 @@ export declare const SubmitTurnSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -232,8 +232,8 @@ export declare const SubmitTurnSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -262,8 +262,8 @@ export declare const SubmitTurnSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -364,8 +364,8 @@ export declare const SubmitRodActionSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -376,14 +376,15 @@ export declare const SubmitRodActionSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
         } | undefined;
     }>]>;
     seq: z.ZodNumber;
+    turnNumber: z.ZodOptional<z.ZodNumber>;
 }, "strip", z.ZodTypeAny, {
     action: {
         type: "MOVE";
@@ -398,8 +399,8 @@ export declare const SubmitRodActionSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -413,6 +414,7 @@ export declare const SubmitRodActionSchema: z.ZodObject<{
         };
     };
     seq: number;
+    turnNumber?: number | undefined;
 }, {
     action: {
         type: "MOVE";
@@ -427,8 +429,8 @@ export declare const SubmitRodActionSchema: z.ZodObject<{
             x: number;
         };
         type: "USE_ABILITY";
-        unitInstanceId: string;
         abilitySlug: string;
+        unitInstanceId: string;
         pushDestination?: {
             y: number;
             x: number;
@@ -442,5 +444,13 @@ export declare const SubmitRodActionSchema: z.ZodObject<{
         };
     };
     seq: number;
+    turnNumber?: number | undefined;
 }>;
+export declare const SubmitRodEndTurnSchema: z.ZodObject<{
+    turnNumber: z.ZodOptional<z.ZodNumber>;
+}, "passthrough", z.ZodTypeAny, z.objectOutputType<{
+    turnNumber: z.ZodOptional<z.ZodNumber>;
+}, z.ZodTypeAny, "passthrough">, z.objectInputType<{
+    turnNumber: z.ZodOptional<z.ZodNumber>;
+}, z.ZodTypeAny, "passthrough">>;
 //# sourceMappingURL=turnActionSchema.d.ts.map
